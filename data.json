@@ -146,18 +146,6 @@
    "yt": ""
   },
   {
-   "id": "mvbk6kqz4vz",
-   "name": "ماسنجر",
-   "cat": "تطبيقات",
-   "ver": "",
-   "size": "",
-   "url": "https://play.google.com/store/apps/details?id=com.facebook.orca",
-   "desc": "رسائل ومكالمات فيديو من فيسبوك.",
-   "shots": [],
-   "icon": "https://www.google.com/s2/favicons?domain=messenger.com&sz=128",
-   "date": 1792190889604
-  },
-  {
    "id": "mvbk6kqzvrw",
    "name": "سناب شات",
    "cat": "تطبيقات",
@@ -3372,7 +3360,7 @@
    "icon": "uploads/mvbicpaqisr-1000246136.webp"
   }
  ],
- "ver": 1796161297537,
+ "ver": 1796161313012,
  "sections": [],
  "bans": [],
  "admins": [
