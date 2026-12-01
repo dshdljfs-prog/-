@@ -35,7 +35,15 @@
  },
  "apps": [
   {
-   "shots": [],
+   "shots": [
+    "uploads/mx581lmsqvj-1000302377.jpg",
+    "uploads/mx581nu6gjm-1000302374.jpg",
+    "uploads/mx581pqo01a-1000302371.jpg",
+    "uploads/mx581ryhpm1-1000302362.jpg",
+    "uploads/mx581u7k1tf-1000302365.jpg",
+    "uploads/mx581wakn0e-1000302368.jpg",
+    "uploads/mx581y8vklm-1000302359.jpg"
+   ],
    "name": "Safe Buddy",
    "cat": "تطبيقات",
    "ver": "1.0",
@@ -3364,7 +3372,7 @@
    "icon": "uploads/mvbicpaqisr-1000246136.webp"
   }
  ],
- "ver": 1796161230174,
+ "ver": 1796161297537,
  "sections": [],
  "bans": [],
  "admins": [
