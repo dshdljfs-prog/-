@@ -170,18 +170,6 @@
    "date": 1792190889602
   },
   {
-   "id": "mvbk6kqzvmm",
-   "name": "سبوتيفاي",
-   "cat": "تطبيقات",
-   "ver": "",
-   "size": "",
-   "url": "https://play.google.com/store/apps/details?id=com.spotify.music",
-   "desc": "ملايين الأغاني والبودكاست.",
-   "shots": [],
-   "icon": "https://www.google.com/s2/favicons?domain=spotify.com&sz=128",
-   "date": 1792190889601
-  },
-  {
    "id": "mvbk6kqzwtb",
    "name": "كاب كات",
    "cat": "أدوات",
@@ -3360,7 +3348,7 @@
    "icon": "uploads/mvbicpaqisr-1000246136.webp"
   }
  ],
- "ver": 1796161313012,
+ "ver": 1796161323747,
  "sections": [],
  "bans": [],
  "admins": [
