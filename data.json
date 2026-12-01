@@ -36,6 +36,28 @@
  "apps": [
   {
    "shots": [
+    "uploads/mx57tatxf4i-1000302377.jpg",
+    "uploads/mx57td6hbh7-1000302374.jpg",
+    "uploads/mx57tfv3t3n-1000302371.jpg",
+    "uploads/mx57thr4ykv-1000302362.jpg",
+    "uploads/mx57tjw71en-1000302365.jpg",
+    "uploads/mx57tmd4od4-1000302368.jpg",
+    "uploads/mx57ttapxvg-1000302359.jpg"
+   ],
+   "name": "Safe Buddy",
+   "cat": "تطبيقات",
+   "ver": "1.0",
+   "size": "3MB",
+   "url": "",
+   "desc": "📱 Safe Buddy | رفيقك الآمن\n\nتطبيق الابن من عيلة Family Guard، مصمم عشان تحس بالأمان وأهلك معاك.\n\n✨ إيه اللي بيعمله:\n• اقتران سريع بموبايل الأب بكود بسيط\n• بيشتغل بدون إنترنت، الاتصال بالبلوتوث\n• مشاركة الشاشة بس لما أنت توافق\n• إشعار واضح بيظهر طول وقت المشاركة، وتقدر توقفها في أي وقت\n\n🔒 مفيش حاجة بتحصل في الخفاء. أنت دايمًا عارف وموافق.\n\n💻 تطوير وبرمجة: بوده المكسيكي\n\n#SafeBuddy #FamilyGuard #أمان_الأسرة",
+   "yt": "",
+   "feat": false,
+   "icon": "uploads/mx57oxr4w1v-1000300884.jpg",
+   "id": "mx57vyjvvc8",
+   "date": 1796161006507
+  },
+  {
+   "shots": [
     "uploads/mvuznh7bqnk-1000271023.jpg",
     "uploads/mvuznjelqcs-1000270463.jpg",
     "uploads/mvuznlfkx6f-1000270462.jpg"
@@ -3344,7 +3366,7 @@
    "icon": "uploads/mvbicpaqisr-1000246136.webp"
   }
  ],
- "ver": 1796160896307,
+ "ver": 1796161008172,
  "sections": [],
  "bans": [],
  "admins": [
@@ -3478,6 +3500,11 @@
   "mvuzpvyzc34": {
    "dl": 50,
    "n": 5,
+   "avg": 5
+  },
+  "mx57vyjvvc8": {
+   "dl": 20,
+   "n": 20,
    "avg": 5
   }
  },
