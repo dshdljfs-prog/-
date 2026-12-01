@@ -118,18 +118,6 @@
    "yt": ""
   },
   {
-   "id": "mvbk6kqzj31",
-   "name": "فيسبوك",
-   "cat": "تطبيقات",
-   "ver": "",
-   "size": "",
-   "url": "https://play.google.com/store/apps/details?id=com.facebook.katana",
-   "desc": "تواصل مع أصدقائك وتابع الأخبار.",
-   "shots": [],
-   "icon": "https://www.google.com/s2/favicons?domain=facebook.com&sz=128",
-   "date": 1792190889605
-  },
-  {
    "id": "mvbk6kqz4vz",
    "name": "ماسنجر",
    "cat": "تطبيقات",
@@ -3356,7 +3344,7 @@
    "icon": "uploads/mvbicpaqisr-1000246136.webp"
   }
  ],
- "ver": 1794183136590,
+ "ver": 1796160896307,
  "sections": [],
  "bans": [],
  "admins": [
