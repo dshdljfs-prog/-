@@ -91,6 +91,10 @@ function fillCodes(){document.querySelectorAll('.adc').forEach(function(el){if(e
 var RSA={name:'RSA-OAEP',hash:'SHA-256'};
 function bytesB64(buf){var a=new Uint8Array(buf),s='';for(var i=0;i<a.length;i++)s+=String.fromCharCode(a[i]);return btoa(s)}
 function b64Bytes(s){var b=atob(s),a=new Uint8Array(b.length);for(var i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return a}
+
+function ckGet(){var k=ls('ck');if(!k){k=bytesB64(crypto.getRandomValues(new Uint8Array(32)));ls('ck',k)}return k}
+async function sealSym(kb,obj){var k=await crypto.subtle.importKey('raw',b64Bytes(kb),{name:'AES-GCM'},false,['encrypt']),iv=crypto.getRandomValues(new Uint8Array(12)),ct=await crypto.subtle.encrypt({name:'AES-GCM',iv:iv},k,new TextEncoder().encode(JSON.stringify(obj)));return 'C1:'+JSON.stringify({i:bytesB64(iv),c:bytesB64(ct)})}
+async function openSym(kb,txt){var o=JSON.parse(txt.slice(3)),k=await crypto.subtle.importKey('raw',b64Bytes(kb),{name:'AES-GCM'},false,['decrypt']),pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64Bytes(o.i)},k,b64Bytes(o.c));return JSON.parse(new TextDecoder().decode(pt))}
 async function genKeys(){var kp=await crypto.subtle.generateKey({name:'RSA-OAEP',modulusLength:2048,publicExponent:new Uint8Array([1,0,1]),hash:'SHA-256'},true,['encrypt','decrypt']);ls('rsa_priv',JSON.stringify(await crypto.subtle.exportKey('jwk',kp.privateKey)));return crypto.subtle.exportKey('jwk',kp.publicKey)}
 async function seal(obj){var k=await crypto.subtle.generateKey({name:'AES-GCM',length:256},true,['encrypt']),iv=crypto.getRandomValues(new Uint8Array(12)),ct=await crypto.subtle.encrypt({name:'AES-GCM',iv:iv},k,new TextEncoder().encode(JSON.stringify(obj))),raw=await crypto.subtle.exportKey('raw',k),pk=await crypto.subtle.importKey('jwk',S.pub,RSA,false,['encrypt']),wk=await crypto.subtle.encrypt({name:'RSA-OAEP'},pk,raw);return 'E1:'+JSON.stringify({i:bytesB64(iv),c:bytesB64(ct),k:bytesB64(wk)})}
 async function openSeal(txt){var pr=ls('rsa_priv');if(!pr)return null;var o=JSON.parse(txt.slice(3)),sk=await crypto.subtle.importKey('jwk',JSON.parse(pr),RSA,false,['decrypt']),raw=await crypto.subtle.decrypt({name:'RSA-OAEP'},sk,b64Bytes(o.k)),k=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']),pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64Bytes(o.i)},k,b64Bytes(o.c));return JSON.parse(new TextDecoder().decode(pt))}
@@ -199,7 +203,7 @@ async function pollLog(){if(!S.logTopic||!isAdm)return;
    if(j.event!=='message'||!j.id||SEEN[j.id])continue;var m=String(j.message||''),tm=(j.time||0)*1000;
    if(m.indexOf('E1:')===0){var o;try{o=await openSeal(m)}catch(e){o=undefined}
     if(o===null){pend++;continue}SEEN[j.id]=1;if(!o)continue;
-    if(o.t==='reg'){await upUser(o,tm);nu++}else if(o.t==='vis'){await upVis(o,tm);nv++}else if(o.t==='msg'){MSGS.unshift({id:j.id,time:tm,n:o.n,c:o.c,m:o.m,u:o.u,read:false});nm++}
+    if(o.t==='reg'){await upUser(o,tm);nu++}else if(o.t==='vis'){await upVis(o,tm);nv++}else if(o.t==='msg'){if(o.m&&o.u&&typeof o.m==='string'&&o.m.length<=4000&&(!o.ts||Math.abs(Date.now()-+o.ts)<86400000)&&!MSGS.some(function(x){return x.u===o.u&&x.m===o.m&&Math.abs(x.time-tm)<600000})&&MSGS.filter(function(x){return x.u===o.u&&x.time>Date.now()-300000}).length<8){MSGS.unshift({id:j.id,time:tm,n:String(o.n||''),c:String(o.c||''),m:String(o.m),u:String(o.u),k:String(o.k||''),read:false});nm++}}
    }else{SEEN[j.id]=1;LOG.push({id:j.id,time:tm,msg:m});n++}}
   PEND=pend;
   if(n||nm||nu||nv){LOG.sort(function(a,b){return b.time-a.time});LOG=LOG.slice(0,500);MSGS.sort(function(a,b){return b.time-a.time});MSGS=MSGS.slice(0,300);USERS.sort(function(a,b){return b.l-a.l});USERS=USERS.slice(0,1000);persist()}
@@ -408,11 +412,12 @@ function maskIp(ip){return /^\d+\.\d+\./.test(ip)?ip.replace(/^(\d+\.\d+)\..*/,'
 /* chat (visitor side) */
 function chatL(){try{return JSON.parse(ls('chat')||'[]')}catch(e){return[]}}
 function chatSave(a){ls('chat',JSON.stringify(a.slice(-100)))}
-async function pollRep(){if(!S.logTopic||blocked)return;try{var r=await fetch('https://ntfy.sh/'+S.logTopic+'-r-'+uid()+'/json?poll=1&since=all',{cache:'no-store'});if(!r.ok)return;var a=chatL(),n=0,seen=a.map(function(x){return x.id});
- (await r.text()).split('\n').forEach(function(l){try{var j=JSON.parse(l);if(j.event!=='message'||seen.indexOf(j.id)>-1)return;var x=JSON.parse(j.message);a.push({id:j.id,w:'a',m:String(x.m||''),ts:(j.time||0)*1000,nw:1});n++}catch(e){}});
- if(n){chatSave(a);$('fab').classList.add('nw');msg('💬 ردّ جديد: '+a[a.length-1].m.slice(0,60),1)}}catch(e){}}
+async function pollRep(){if(!S.logTopic||blocked)return;try{var r=await fetch('https://ntfy.sh/'+S.logTopic+'-r-'+uid()+'/json?poll=1&since=all',{cache:'no-store'});if(!r.ok)return;var a=chatL(),n=0,last='',seen=a.map(function(x){return x.id}),ck=ls('ck'),L=(await r.text()).split('\n');
+ for(var i=0;i<L.length;i++){var l=L[i];if(!l||!l.trim())continue;var j;try{j=JSON.parse(l)}catch(e){continue}if(j.event!=='message'||!j.id||seen.indexOf(j.id)>-1)continue;var x;try{x=JSON.parse(j.message)}catch(e){continue}if(!x||typeof x.e!=='string'||x.e.indexOf('C1:')!==0||!ck)continue;var d;try{d=await openSym(ck,x.e)}catch(e){continue}var mm=String((d&&d.m)||'');if(!mm)continue;a.push({id:j.id,w:'a',m:mm,ts:(j.time||0)*1000,nw:1});n++;last=mm}
+ if(n){chatSave(a);$('fab').classList.add('nw');msg('💬 ردّ جديد: '+last.slice(0,60),1)}}catch(e){}}
 function thread(){var a=chatL();a.forEach(function(x){delete x.nw});chatSave(a);$('fab').classList.remove('nw');
  return a.length?'<div style="max-height:220px;overflow:auto;margin:10px 0">'+a.map(function(x){return '<div class="rp'+(x.w==='u'?' me':'')+'">'+esc(x.m)+'<br><small>'+new Date(x.ts).toLocaleString('ar-EG')+'</small></div>'}).join('')+'</div>':''}
+async function zReply(u,txt){if(!S.logTopic)throw {message:'فعّل السجل أولًا'};var mq=null;MSGS.forEach(function(x){if(x.u===u)mq=x});var k=mq&&mq.k;if(!k)throw {message:'المستخدم ده مش بعت رسالة جديدة بعد التحديث، فمفيش مفتاح يتشفّر بيه الرد. اطلب منه يبعت رسالة جديدة الأول.'};var body=await sealSym(k,{m:txt});var r=await fetch('https://ntfy.sh/'+S.logTopic+'-r-'+u,{method:'POST',body:body});if(!r||!r.ok)throw {message:'تعذّر إرسال الرد'};return true}
 function replyTo(u,n){if(!S.logTopic){msg('فعّل السجل أولًا');return}modal('<h3 style="margin-top:24px">↩ الرد على '+esc(n||'مستخدم')+'</h3><div class="f"><textarea id="r_t" rows="4" maxlength="500" placeholder="اكتب ردك، يوصل للمستخدم كإشعار وفي الشات"></textarea><button class="btn" data-reply-send="'+esc(u)+'">إرسال الرد</button></div>')}
 /* comments */
 function topicC(){return S.logTopic?S.logTopic+'-c':''}
@@ -466,7 +471,7 @@ function mainExtra(d){
  if(d.cmDel!==undefined){var r={k:'d',g:cur,u:uid(),ts:Date.now()};postC(r);LIVEC.push(r);CST=0;cmRender();return true}
  if(d.cmRep){postC({k:'r',c:d.cmRep,u:uid(),ts:Date.now()});msg('تم إرسال البلاغ ✔',1);return true}
  if(d.replySend){var t=($('r_t')||{}).value;t=String(t||'').trim();if(!t)return true;var u=d.replySend,nm=(MSGS.find(function(x){return x.u===u})||{}).n||'';
-  fetch('https://ntfy.sh/'+S.logTopic+'-r-'+u,{method:'POST',body:JSON.stringify({m:t})}).then(function(x){if(!x.ok)throw 0;closeM();msg('تم إرسال الرد ✔',1)}).catch(function(){msg('تعذّر إرسال الرد')});return true}
+  zReply(u,t).then(function(){closeM();msg('تم إرسال الرد ✔',1)}).catch(function(e){msg((e&&e.message)||'تعذّر إرسال الرد')});return true}
  if(d.ipbanGo!==undefined){if(!need('ban')||!VIPU)return true;var ms=+$('b_d').value,why=$('b_r').value.trim(),v=VIPU;closeM();
   commit(function(){S.bans.push({id:id(),hi:v.hi,lbl:'🌐 '+maskIp(v.ip),why:why,t:Date.now(),until:ms?Date.now()+ms:0});alog('حظر IP '+maskIp(v.ip)+' ('+(why||'-')+')')});return true}
  return false}
@@ -510,7 +515,7 @@ function zChat(i){if(blocked)return;if(!me()){userModal('سجّل دخولك أ�
  zDraw();pollRep().then(zDraw);clearInterval(zChatT);zChatT=setInterval(function(){pollRep().then(zDraw)},8000)}
 function zDraw(){var b=$('zmsgs');if(!b)return;zGrants();var L=chatL();b.innerHTML=(L.length?'':'<div class="zb sy">ابدأ المحادثة، المطوّر هيرد عليك هنا</div>')+L.map(function(x){var g=x.w==='a'&&x.m.indexOf('✅GRANT|')===0;return '<div class="zb '+(g?'sy':x.w==='u'?'me':'')+'">'+(g?'✅ تمت الموافقة على طلبك — زر التحميل ظهر في صفحة التطبيق':(x.w==='a'?'<div class="zbadge">👑 المطوّر</div><br>':'')+esc(x.m.replace(/\[#\w+\]/,'')))+'<small>'+new Date(x.ts).toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'})+'</small></div>'}).join('');b.scrollTop=b.scrollHeight}
 async function zSend(){var t=$('zt'),m=t.value.trim();if(!m)return;var u=me(),a=zFind(zChatApp),tag=zChatApp?'[#'+zChatApp+']':'',first=!!zChatApp&&!chatL().some(function(x){return x.w==='u'&&x.m.indexOf(tag)>-1}),body=first?'💎 طلب شراء «'+(a?a.name:'')+'» '+(a&&a.price?'('+a.price+') ':'')+tag+'\n'+m:m;t.value='';
- try{await sendSealed({t:'msg',n:u.n,c:u.p,m:body,u:uid(),ts:Date.now()});var L=chatL();L.push({id:'u'+Date.now(),w:'u',m:body,ts:Date.now()});chatSave(L);zDraw()}catch(e){msg(ae(e))}}
+ try{await sendSealed({t:'msg',n:u.n,c:u.p,m:body,u:uid(),k:ckGet(),ts:Date.now()});var L=chatL();L.push({id:'u'+Date.now(),w:'u',m:body,ts:Date.now()});chatSave(L);zDraw()}catch(e){msg(ae(e))}}
 /* app tools (fetch info / upload with auto info / paid) */
 async function zFetch(){var u=url($('z_lk').value);if(!u){msg('رابط غير صحيح');return}grab();F=F||{shots:[]};msg('جاري جلب المعلومات...',1);var ok=0;
  try{var r=await fetch('https://api.allorigins.win/get?url='+encodeURIComponent(u)),j=await r.json(),doc=new DOMParser().parseFromString(j.contents||'','text/html'),mt=function(n){var e=doc.querySelector('meta[property="'+n+'"],meta[name="'+n+'"]');return e?e.getAttribute('content'):''},ti=mt('og:title')||(doc.title||'').trim(),ic=mt('og:image');if(!ic){var l=doc.querySelector('link[rel~="icon"]');ic=l?l.getAttribute('href'):''}
@@ -552,7 +557,7 @@ function zAChat(u){if(!need('msg'))return;zAU=u;var C=zConvs().find(function(x){
 function zADraw(){var b=$('zamsgs');if(!b)return;var u=zAU,ch=0;MSGS.forEach(function(x){if(x.u===u&&!x.read){x.read=true;ch=1}});if(ch)persist();
  var L=MSGS.filter(function(x){return x.u===u}).map(function(x){return {w:'u',m:String(x.m),ts:x.time,id:x.id}}).concat((ACH()[u]||[]).map(function(x){return {w:'a',m:x.m,ts:x.ts}})).sort(function(a,b){return a.ts-b.ts});
  b.innerHTML=L.map(function(x){var buy=x.w==='u'&&/\[#\w+\]/.test(x.m);return '<div class="zb '+(x.w==='a'?'me':'')+'">'+esc(x.m.replace(/\[#\w+\]/,''))+(buy?'<br><button class="btn" style="padding:4px 12px;margin-top:6px" data-z-ok="'+x.id+'">✅ موافقة وإرسال رابط التحميل</button>':'')+'<small>'+new Date(x.ts).toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'})+'</small></div>'}).join('')||'<div class="zb sy">لا رسائل</div>';b.scrollTop=b.scrollHeight}
-async function zASend(){var t=$('zat'),m=t.value.trim();if(!m||!S.logTopic)return;t.value='';try{var r=await fetch('https://ntfy.sh/'+S.logTopic+'-r-'+zAU,{method:'POST',body:JSON.stringify({m:m})});if(!r.ok)throw 0;var A=ACH();(A[zAU]=A[zAU]||[]).push({m:m,ts:Date.now()});ls('ach',JSON.stringify(A));zADraw()}catch(e){msg('تعذّر إرسال الرد')}}
+async function zASend(){var t=$('zat'),m=t.value.trim();if(!m||!S.logTopic)return;t.value='';try{await zReply(zAU,m);var A=ACH();(A[zAU]=A[zAU]||[]).push({m:m,ts:Date.now()});ls('ach',JSON.stringify(A));zADraw()}catch(e){msg('تعذّر إرسال الرد')}}
 function zNotify(x){if(zAU&&$('zachat')){zADraw();return}var b=$('zmb');if(b)b.remove();b=document.createElement('div');b.id='zmb';b.className='zbar';b.style.bottom='80px';b.innerHTML='💬 رسالة جديدة من '+esc(x.n)+' <button data-z-ach="'+x.u+'">فتح الشات</button>';document.body.appendChild(b);setTimeout(function(){if(b.parentNode)b.remove()},15000)}
 var _pl=pollLog;pollLog=async function(){var n=MSGS.length;await _pl();if(isAdm&&MSGS.length>n&&MSGS[0]&&MSGS[0].u&&Date.now()-MSGS[0].time<600000)zNotify(MSGS[0])};
 /* v5 */
@@ -948,7 +953,7 @@ var _me=mainExtra;mainExtra=function(d){var k;
  if(d.zCx!==undefined){clearInterval(zChatT);var cv=$('zchat');if(cv)cv.remove();return true}
  if(d.zSend!==undefined){zSend();return true}
  if(d.zOk){var mq=MSGS.find(function(x){return x.id===d.zOk});if(!mq)return true;var ai=(mq.m.match(/\[#(\w+)\]/)||[])[1],ap=zFind(ai);if(!ap||!ap.sp){msg('رابط التحميل الخاص غير محفوظ لهذا التطبيق');return true}if(!ls('rsa_priv')){msg('محتاج مفتاح الاستلام على هذا الجهاز');return true}
-  openSeal(ap.sp).then(function(o){if(!o||!url(o.u)){msg('تعذّر فك تشفير الرابط');return}return fetch('https://ntfy.sh/'+S.logTopic+'-r-'+mq.u,{method:'POST',body:JSON.stringify({m:'✅GRANT|'+ai+'|'+o.u})}).then(function(r){if(!r.ok)throw 0;msg('تمت الموافقة وأُرسل رابط التحميل للمشتري ✔',1)})}).catch(function(){msg('تعذّر الإرسال')});return true}
+  openSeal(ap.sp).then(function(o){if(!o||!url(o.u)){msg('تعذّر فك تشفير الرابط');return}return zReply(mq.u,'✅GRANT|'+ai+'|'+o.u).then(function(){msg('تمت الموافقة وأُرسل رابط التحميل للمشتري ✔',1)})}).catch(function(){msg('تعذّر الإرسال')});return true}
  if(d.saveApp!==undefined&&F&&F.paid&&F.pu){if(!S.pub){msg('فعّل تسجيل المستخدمين من تبويب المستخدمون أولًا لتشفير رابط التطبيق المدفوع');return true}var pu=url(F.pu);if(!pu){msg('رابط التحميل الخاص غير صحيح');return true}
   seal({u:pu}).then(function(s){F.sp=s;F.pu='';F.url='';var e=$('f_url');if(e)e.value='';var b=document.querySelector('[data-save-app]');if(b)b.click()}).catch(function(e){msg(ae(e))});return true}
  try{return _me(d)}catch(e){console.error('extra',e);msg('خطأ: '+(e&&e.message));return true}};
