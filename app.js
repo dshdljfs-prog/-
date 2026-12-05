@@ -171,11 +171,15 @@ function route(){
  fillCodes();updUser();applyLock();
 }
 function modal(h){var m=$('modal');m.innerHTML='<div class="box"><button class="x" data-close>✕</button>'+h+'</div>';m.classList.remove('hidden');fillCodes();if(cur&&$('cms'))cmRender()}
-function closeM(){clearInterval(timer);cur=null;$('modal').classList.add('hidden');$('modal').innerHTML=''}
+function closeM(){clearInterval(timer);cur=null;$('modal').classList.add('hidden');$('modal').innerHTML='';try{if(/^#app=/.test(location.hash))history.replaceState(null,'',location.pathname+location.search)}catch(e){}}
 function drawer(o){$('dr').classList.toggle('open',o);$('ov').classList.toggle('hidden',!o)}
-function openApp(i){var x=S.apps.find(function(a){return a.id===i});if(!x)return;cur=i;var rh=ratingHTML(i),yt=ytId(x.yt);
+function appURL(i){return location.origin+location.pathname+'#app='+encodeURIComponent(i)}
+function shareApp(i){var a=S.apps.find(function(x){return x.id===i});if(!a)return;var U=appURL(i),tx='تطبيق «'+a.name+'» على '+S.cfg.name+' — افتحه وحمّله من هنا:';if(navigator.share){try{navigator.share({title:a.name,text:tx,url:U}).catch(function(){});return}catch(e){}}if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(tx+'\n'+U).then(function(){msg('تم نسخ لينك التطبيق ✔',1)}).catch(function(){prompt('انسخ اللينك:',U)});return}prompt('انسخ اللينك:',U)}
+function openHashApp(){var m=String(location.hash||'').match(/^#app=([^&]+)/);if(!m)return;var id=decodeURIComponent(m[1]);if(!S.apps.some(function(a){return a.id===id}))return;openApp(id)}
+window.addEventListener('hashchange',function(){if(/^#app=/.test(location.hash))openHashApp()});
+function openApp(i){var x=S.apps.find(function(a){return a.id===i});if(!x)return;cur=i;try{history.replaceState(null,'','#app='+encodeURIComponent(i))}catch(e){}var rh=ratingHTML(i),yt=ytId(x.yt);
  modal('<div style="display:flex;gap:12px;align-items:center;margin-top:14px">'+(x.icon?'<img src="'+esc(im(x.icon))+'" width="72" height="72" style="border-radius:16px;object-fit:cover">':'<span style="font-size:3rem">📦</span>')+'<div><h2 style="margin:0">'+esc(x.name)+'</h2><div id="rsum">'+rh.sum+'</div></div></div>'+
- '<div class="info"><div>🏷 '+esc(x.cat)+'</div><div><span class="sz">'+DL+esc(x.size||'—')+'</span></div><div>🔖 '+esc(x.ver||'—')+'</div></div>'+
+ '<div class="info"><div>🏷 '+esc(x.cat)+'</div><div><span class="sz">'+DL+esc(x.size||'—')+'</span></div><div>🔖 '+esc(x.ver||'—')+'</div></div>'+'<button class="btn ol" data-share-app="'+esc(i)+'" style="width:100%;margin:6px 0 10px">🔗 مشاركة التطبيق</button>'+
  (x.shots&&x.shots.length?'<div class="shots">'+x.shots.map(function(s){return '<img src="'+esc(im(s))+'" alt="" loading="lazy" decoding="async">'}).join('')+'</div>':'')+
  (yt?'<div class="vid"><iframe src="https://www.youtube-nocookie.com/embed/'+yt+'" loading="lazy" allowfullscreen allow="encrypted-media; picture-in-picture; fullscreen" referrerpolicy="strict-origin-when-cross-origin" title="شرح التطبيق"></iframe></div>':'')+
  '<p style="white-space:pre-wrap">'+esc(x.desc)+'</p>'+ad('mid')+
@@ -949,7 +953,7 @@ var _me=mainExtra;mainExtra=function(d){var k;
  if(d.zPgSave!==undefined){if(!need('pub'))return true;var t=$('zp_t').value.trim(),h=$('zp_h').value;var pa=[];document.querySelectorAll('[data-zpa]').forEach(function(e){if(e.checked)pa.push(e.dataset.zpa)});if(!t||(!h.trim()&&!pa.length)){msg('اكتب عنوان الصفحة وكودًا أو اختر تطبيقات');return true}var n={id:zPF.id||id(),title:t,html:h,apps:pa,menu:$('zp_m').checked};zPF={};commit(function(){var P=PGs(),i=P.findIndex(function(x){return x.id===n.id});if(i>-1)P[i]=n;else P.push(n)});return true}
  if(d.zFetch!==undefined){zFetch();return true}
  if(d.zUpl!==undefined){zUpl();return true}
- if(d.zBuy){zChat(d.zBuy);return true}
+ if(d.zBuy){zChat(d.zBuy);return true}  if(d.shareApp!==undefined){shareApp(d.shareApp);return true}
  if(d.zCx!==undefined){clearInterval(zChatT);var cv=$('zchat');if(cv)cv.remove();return true}
  if(d.zSend!==undefined){zSend();return true}
  if(d.zOk){var mq=MSGS.find(function(x){return x.id===d.zOk});if(!mq)return true;var ai=(mq.m.match(/\[#(\w+)\]/)||[])[1],ap=zFind(ai);if(!ap||!ap.sp){msg('رابط التحميل الخاص غير محفوظ لهذا التطبيق');return true}if(!ls('rsa_priv')){msg('محتاج مفتاح الاستلام على هذا الجهاز');return true}
@@ -1006,7 +1010,7 @@ async function loadData(){
  if(d&&d.apps){S=ensure(d);baseVer=S.ver||0;
   if(role&&role!=='owner'&&!adm()){role=null;isAdm=false;try{sessionStorage.removeItem('adm')}catch(e){}}}
  try{IPV=await getIp()}catch(e){}try{await checkBan()}catch(e){}
- route();loadRT();if(!blocked){visPing();pollRep();if(chatL().some(function(x){return x.nw}))$('fab').classList.add('nw')}if(isAdm&&!F&&!$('admin').contains(document.activeElement))renderAdmin();if(isAdm)pollLog();
+ route();loadRT();if(!blocked){visPing();pollRep();if(chatL().some(function(x){return x.nw}))$('fab').classList.add('nw')}if(isAdm&&!F&&!$('admin').contains(document.activeElement))renderAdmin();if(isAdm)pollLog();try{openHashApp()}catch(e){}
  hideLdg()}
 window.addEventListener('unhandledrejection',function(){msg('حدث خطأ غير متوقع، حاول مرة أخرى')});
 route();renderAdmin();track();loadRT();loadData();setTimeout(hideLdg,7000);
