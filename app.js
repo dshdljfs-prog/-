@@ -995,7 +995,7 @@ async function loadData(){
  var d=null,g=gh();
  if(g&&g.repo&&g.token)d=await remoteData();
  if(!d&&RAW)d=await fj(RAW+'data.json?t='+Date.now());
- if(!d)d=await fj('data.json?t='+Date.now());
+ if(!d)d=await fj('data.json');
  var l=null;try{l=JSON.parse(ls('bk')||'null')}catch(e){}
  if(l&&l.ver&&(!d||!d.ver||l.ver>d.ver))d=l;
  if(d&&d.apps){S=ensure(d);baseVer=S.ver||0;
