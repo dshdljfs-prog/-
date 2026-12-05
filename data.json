@@ -265,7 +265,7 @@
    "icon": "uploads/mvbicpaqisr-1000246136.webp"
   }
  ],
- "ver": 1796443832869,
+ "ver": 1796444417324,
  "sections": [],
  "bans": [],
  "admins": [
@@ -497,12 +497,20 @@
    "x": "إخراج مدير من اللوحة"
   }
  ],
- "pages": [],
+ "pages": [
+  {
+   "id": "advertise",
+   "title": "أعلن معانا",
+   "html": "<!doctype html>\n<html lang=\"ar\" dir=\"rtl\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n<title>أعلن معانا — متجر بوده المكسيكي</title>\n<style>\n:root{--gold:#fbbf24;--gold2:#d97706;--txt:#fff3d6;--mut:#c9b892;--line:#f59e0b33}\n*{box-sizing:border-box}\nbody{margin:0;background:radial-gradient(1200px 600px at 50% -10%,#241a06,#0d0b08 60%);color:var(--txt);font-family:system-ui,-apple-system,\"Segoe UI\",Tahoma,Arial,sans-serif;line-height:1.75}\n.wrap{max-width:640px;margin:0 auto;padding:18px 16px 44px}\nheader{text-align:center;padding:6px 0 10px}\nh1{margin:6px 0;font-size:1.55rem;color:var(--gold)}\n.lead{margin:0;color:var(--mut);font-size:.97rem}\n.card{background:linear-gradient(160deg,#171208,#1f1708);border:1px solid var(--line);border-radius:18px;padding:16px;margin:14px 0}\n.card h2{margin:0 0 6px;font-size:1.08rem;color:var(--gold)}\n.price{display:inline-block;background:linear-gradient(90deg,var(--gold),var(--gold2));color:#1a1205;font-weight:800;border-radius:99px;padding:2px 14px;margin:6px 0 8px;font-size:.93rem}\n.card p{margin:0;font-size:.95rem}\nol,ul{margin:8px 0 0;padding-inline-start:20px;font-size:.95rem}\n.rule{display:flex;gap:8px;align-items:flex-start;margin:6px 0;font-size:.95rem}\n.dot{color:var(--gold)}\n.cta{display:block;width:100%;margin:20px 0 8px;background:linear-gradient(90deg,var(--gold),var(--gold2));color:#1a1205;border:0;border-radius:16px;padding:16px;font-size:1.05rem;font-weight:800;cursor:pointer}\n.note{color:var(--mut);font-size:.85rem;text-align:center;margin:10px 0 0}\nfooter{color:var(--mut);font-size:.8rem;text-align:center;margin-top:18px}\n</style>\n</head>\n<body>\n<div class=\"wrap\">\n<header>\n<h1>أعلن معانا 📣</h1>\n<p class=\"lead\">عندك تطبيق أو خدمة وعايز ناس أكتر تعرفها؟ اعلن معانا في متجر بوده المكسيكي.</p>\n</header>\n\n<div class=\"card\">\n<h2>🟡 الشريط العلوي</h2>\n<span class=\"price\">150 جنيه في الشهر</span>\n<p>شريط بيظهر أعلى الصفحة الرئيسية للمتجر، فيه اسم إعلانك واللينك بتاعه، وأي حد يفتح الرئيسية بيشوفه.</p>\n</div>\n\n<div class=\"card\">\n<h2>💎 كارت مميز في الصفحة الرئيسية</h2>\n<span class=\"price\">100 جنيه في الشهر</span>\n<p>كارت لإعلانك وسط تطبيقات الصفحة الرئيسية بشكل واضح، وبيوصل الزائر لصفحتك أو تطبيقك.</p>\n</div>\n\n<div class=\"card\">\n<h2>إزاي تحجز؟</h2>\n<ol>\n<li>ابعتلنا من شات الدعم من الزر اللي تحت.</li>\n<li>قوللنا إعلانك: اسم التطبيق أو الخدمة، واللينك، والمكان اللي تحبه.</li>\n<li>المكان بيتحجز بعد الدفع وبعد موافقة بوده المكسيكي على الإعلان.</li>\n</ol>\n</div>\n\n<div class=\"card\">\n<h2>شروط بسيطة</h2>\n<div class=\"rule\"><span class=\"dot\">•</span><span>الإعلان لازم يكون تطبيق أو خدمة.</span></div>\n<div class=\"rule\"><span class=\"dot\">•</span><span>بوده المكسيكي من حقه يرفض أي إعلان.</span></div>\n<div class=\"rule\"><span class=\"dot\">•</span><span>الدفع والتأكيد بيتعملوا مع الدعم، مفيش دفع على الموقع.</span></div>\n</div>\n\n<button class=\"cta\" onclick=\"adGo()\">اطلب إعلانك من الدعم 💬</button>\n<p class=\"note\">الأسعار شهرية.</p>\n<footer>متجر بوده المكسيكي</footer>\n</div>\n<script>\nfunction adGo(){\n  var done=false;\n  function onMsg(e){ if(e && e.data==='adchat-ok'){ done=true; } }\n  window.addEventListener('message', onMsg);\n  try{ parent.postMessage('adchat','*'); }catch(err){}\n  setTimeout(function(){\n    window.removeEventListener('message', onMsg);\n    if(!done){\n      var t=encodeURIComponent('عايز أحجز إعلان في متجر بوده المكسيكي');\n      try{ window.open('https://wa.me/201276461885?text='+t,'_blank'); }catch(err){}\n    }\n  },1200);\n}\n</script>\n</body>\n</html>\n",
+   "apps": [],
+   "menu": true
+  }
+ ],
  "ed": {
   "ov": [],
   "mv": [],
   "css": "",
-  "js": ""
+  "js": "\n(function(){\n function adOpen(){try{var a=document.querySelector('[data-z-pg=\"advertise\"]');if(a){a.click();return true}}catch(e){}return false}\n try{if(location.hash==='#advertise'){setTimeout(adOpen,700)}}catch(e){}\n try{window.addEventListener('hashchange',function(){try{if(location.hash==='#advertise')adOpen()}catch(e){}})}catch(e){}\n try{window.addEventListener('message',function(e){\n   if(!e||e.data!=='adchat')return;\n   try{if(e.source)e.source.postMessage('adchat-ok','*')}catch(x){}\n   try{var c=document.querySelector('#zpg [data-z-pgx]');if(c)c.click()}catch(x){}\n   try{var f=document.getElementById('fab');if(f)f.click()}catch(x){}\n })}catch(e){}\n})();\n"
  },
  "opw": {
   "salt": "06955f2a909672760d7eacae",
