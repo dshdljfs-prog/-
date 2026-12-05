@@ -175,6 +175,7 @@ function closeM(){clearInterval(timer);cur=null;$('modal').classList.add('hidden
 function drawer(o){$('dr').classList.toggle('open',o);$('ov').classList.toggle('hidden',!o)}
 function appURL(i){return location.origin+location.pathname+'#app='+encodeURIComponent(i)}
 function shareApp(i){var a=S.apps.find(function(x){return x.id===i});if(!a)return;var U=appURL(i),tx='تطبيق «'+a.name+'» على '+S.cfg.name+' — افتحه وحمّله من هنا:';var fb=function(){if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(tx+'\n'+U).then(function(){msg('تم نسخ لينك التطبيق ✔',1)}).catch(function(){prompt('انسخ اللينك:',U)})}else prompt('انسخ اللينك:',U)};if(/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)&&navigator.share){try{navigator.share({title:a.name,text:tx,url:U}).then(function(){},fb);return}catch(e){}}fb()}
+document.addEventListener('click',function(e){var b=e.target&&e.target.closest?e.target.closest('[data-share-app]'):null;if(b){e.preventDefault();shareApp(b.getAttribute('data-share-app'))}},true);
 function openHashApp(){var m=String(location.hash||'').match(/^#app=([^&]+)/);if(!m)return;var id=decodeURIComponent(m[1]);if(!S.apps.some(function(a){return a.id===id}))return;openApp(id)}
 window.addEventListener('hashchange',function(){if(/^#app=/.test(location.hash))openHashApp()});
 function openApp(i){var x=S.apps.find(function(a){return a.id===i});if(!x)return;cur=i;try{history.replaceState(null,'','#app='+encodeURIComponent(i))}catch(e){}var rh=ratingHTML(i),yt=ytId(x.yt);
@@ -953,7 +954,7 @@ var _me=mainExtra;mainExtra=function(d){var k;
  if(d.zPgSave!==undefined){if(!need('pub'))return true;var t=$('zp_t').value.trim(),h=$('zp_h').value;var pa=[];document.querySelectorAll('[data-zpa]').forEach(function(e){if(e.checked)pa.push(e.dataset.zpa)});if(!t||(!h.trim()&&!pa.length)){msg('اكتب عنوان الصفحة وكودًا أو اختر تطبيقات');return true}var n={id:zPF.id||id(),title:t,html:h,apps:pa,menu:$('zp_m').checked};zPF={};commit(function(){var P=PGs(),i=P.findIndex(function(x){return x.id===n.id});if(i>-1)P[i]=n;else P.push(n)});return true}
  if(d.zFetch!==undefined){zFetch();return true}
  if(d.zUpl!==undefined){zUpl();return true}
- if(d.zBuy){zChat(d.zBuy);return true}  if(d.shareApp!==undefined){shareApp(d.shareApp);return true}
+ if(d.zBuy){zChat(d.zBuy);return true}
  if(d.zCx!==undefined){clearInterval(zChatT);var cv=$('zchat');if(cv)cv.remove();return true}
  if(d.zSend!==undefined){zSend();return true}
  if(d.zOk){var mq=MSGS.find(function(x){return x.id===d.zOk});if(!mq)return true;var ai=(mq.m.match(/\[#(\w+)\]/)||[])[1],ap=zFind(ai);if(!ap||!ap.sp){msg('رابط التحميل الخاص غير محفوظ لهذا التطبيق');return true}if(!ls('rsa_priv')){msg('محتاج مفتاح الاستلام على هذا الجهاز');return true}
