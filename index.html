@@ -28,6 +28,10 @@ button,input,textarea,select{font:inherit;color:inherit}
 .banner{background:var(--bn);border-radius:14px;padding:22px 16px;text-align:center;color:#ffe600;margin-bottom:14px;background-size:cover;background-position:center;min-height:110px;display:flex;flex-direction:column;justify-content:center}
 .banner h1{margin:0;font-size:2.1rem;-webkit-text-stroke:1.5px #2a0a20;text-shadow:0 3px 0 #2a0a20}
 .banner p{margin:8px auto 0;background:#fff;color:#111;border-radius:8px;padding:2px 14px;font-weight:700;display:inline-block}
+.bh{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:nowrap;max-width:100%;background:rgba(0,0,0,.42);border-radius:12px;padding:6px 12px;box-shadow:0 2px 10px rgba(0,0,0,.35)}
+.bh h1{margin:0;min-width:0}
+.blogo{width:44px;height:44px;object-fit:contain;flex:0 0 auto;background:#0b0d0b;border-radius:12px;padding:3px;box-shadow:inset 0 0 0 1px rgba(46,224,106,.4)}
+@media (max-width:430px){.banner h1{font-size:1.5rem;white-space:nowrap}.blogo{width:40px;height:40px;border-radius:11px}}
 .tk{direction:ltr;overflow:hidden;background:var(--g);color:#fff;border-radius:8px;margin-bottom:14px;display:flex;align-items:center}
 .tk div{flex:1;overflow:hidden;position:relative;height:38px}
 .tk span{position:absolute;left:0;white-space:nowrap;line-height:38px;direction:rtl;unicode-bidi:plaintext;animation:tkm linear infinite;will-change:transform}
@@ -146,4 +150,4 @@ footer{text-align:center;color:var(--mut);padding:24px 0;font-size:.85rem}
 
 <script src="app.js"></script>
 </body>
-  </html>
+</html>
