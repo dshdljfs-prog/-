@@ -148,7 +148,7 @@ function sideHTML(){var h='';
  return h}
 function route(){
  var c=S.cfg,t=c.t;document.documentElement.dataset.th=c.theme;document.title=c.name;
- $('banner').innerHTML='<h1>'+esc(c.name)+'</h1><div><p>'+esc(c.sub)+'</p></div>';
+ $('banner').innerHTML='<div class="bh"><img class="blogo" src="logo-boda.webp" alt="شعار BODA CHAT" width="44" height="44" decoding="async"><h1>'+esc(c.name)+'</h1></div><div><p>'+esc(c.sub)+'</p></div>';
  $('banner').style.backgroundImage=c.banner?'url('+im(c.banner)+')':'';
  $('soc').innerHTML=S.chan.slice(0,6).map(function(x){return '<a href="'+esc(url(x.url))+'" target="_blank" rel="noopener" title="'+esc(x.name)+'" style="--c:'+esc(chColor(x))+'">'+chIcon(x)+'</a>'}).join('');
  var tk=S.ticker.filter(function(x){return !x.exp||x.exp>Date.now()}),tx=tk.map(function(x){return x.text}).join('   ✦   ');
