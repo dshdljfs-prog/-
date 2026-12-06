@@ -177,15 +177,36 @@ footer{text-align:center;color:var(--mut);padding:24px 0;font-size:.85rem}
 </script>
 <!-- SEO:APPS-LD:START --><script type="application/ld+json">{"@context":"https://schema.org","@type":"ItemList","@id":"https://dshdljfs-prog.github.io/-/#apps","name":"تطبيقات وألعاب متجر بوده المكسيكي","numberOfItems":5,"itemListElement":[{"@type":"ListItem","position":1,"name":"Guardian Hub","url":"https://dshdljfs-prog.github.io/-/app/mx58vkf8h0j/"},{"@type":"ListItem","position":2,"name":"Safe Buddy","url":"https://dshdljfs-prog.github.io/-/app/mx57yqz7gee/"},{"@type":"ListItem","position":3,"name":"أكلتنا | Oklatna 🍽️❤️","url":"https://dshdljfs-prog.github.io/-/app/mvuzpvyzc34/"},{"@type":"ListItem","position":4,"name":"تطبيق تشفير وفك تشفير","url":"https://dshdljfs-prog.github.io/-/app/mv8s9eeas6v/"},{"@type":"ListItem","position":5,"name":"ستامبل جايز","url":"https://dshdljfs-prog.github.io/-/app/mvbk6kqzn4h/"}]}</script><!-- SEO:APPS-LD:END -->
 <script>(function(){var T="بوده المكسيكي (BODA EL MEXICANO) | متجر بوده المكسيكي: تصميم تطبيقات ومواقع ومونتاج";var t=document.querySelector("title");function f(){if(document.title!==T)document.title=T}if(t){new MutationObserver(f).observe(t,{childList:true,characterData:true,subtree:true})}document.addEventListener("DOMContentLoaded",f);window.addEventListener("load",function(){f();setTimeout(f,1500)})})();</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="store-v2.css">
 </head>
 <body>
-<div class="top"><div class="soc" id="soc"></div><div style="display:flex;gap:8px"><button class="sq" id="ubtn" data-user title="تسجيل الدخول">👤</button><button class="sq" id="menu" data-menu>☰</button></div></div>
+<header class="hdr">
+  <button class="hb" id="menu" data-menu title="القائمة" aria-label="القائمة">☰</button>
+  <a class="brand" href="./" title="الرئيسية"><img src="logo-boda.webp" alt="شعار متجر بوده المكسيكي" width="34" height="34" decoding="async"><span class="bt">متجر بوده المكسيكي</span></a>
+  <div class="hsearch"><span class="si">🔍</span><input id="q" autocomplete="off" aria-label="ابحث عن تطبيق أو لعبة"></div>
+  <div class="soc" id="soc"></div>
+  <button class="hb acct" id="ubtn" data-user title="حسابك" aria-label="حسابك">👤</button>
+</header>
+<div id="tkw"></div>
 <div class="wrap">
   <div class="banner" id="banner"></div>
-  <div id="tkw"></div>
-  <div class="nav"><span class="home" id="home">🏠 الرئيسية</span><input id="q" autocomplete="off"></div>
+  <span id="home" hidden></span>
   <div id="admin" class="hidden"></div>
-  <div class="layout"><div id="main"></div><aside id="side"></aside></div>
+  <div class="layout">
+    <div id="main">
+      <div class="skel" aria-hidden="true">
+        <div class="sk sk-hero"></div>
+        <div class="sk sk-h"></div>
+        <div class="sk-row"><div class="sk sk-t"></div><div class="sk sk-t"></div><div class="sk sk-t"></div><div class="sk sk-t"></div><div class="sk sk-t"></div><div class="sk sk-t"></div></div>
+        <div class="sk sk-h"></div>
+        <div class="sk-grid"><div class="sk sk-c"></div><div class="sk sk-c"></div><div class="sk sk-c"></div><div class="sk sk-c"></div></div>
+      </div>
+    </div>
+    <aside id="side"></aside>
+  </div>
   <!-- SEO:APPS-LIST:START -->
   <section id="allapps" style="max-width:1180px;margin:24px auto 0;padding:18px;border:1px solid var(--bd);border-radius:16px;background:var(--card)">
     <h2 style="margin:0 0 8px;font-size:1.3rem">كل التطبيقات والألعاب في المتجر</h2>
@@ -206,6 +227,13 @@ footer{text-align:center;color:var(--mut);padding:24px 0;font-size:.85rem}
   </section>
   <footer id="foot"></footer>
 </div>
+<nav class="bnav" aria-label="تنقل سريع">
+  <button class="bi on" data-cat="الكل"><span>🏠</span>الرئيسية</button>
+  <button class="bi" data-cat="ألعاب"><span>🎮</span>ألعاب</button>
+  <button class="bi" data-cat="تطبيقات"><span>📱</span>تطبيقات</button>
+  <button class="bi" data-cat="⭐ المفضلة"><span>♥</span>المفضلة</button>
+  <button class="bi" data-user><span>👤</span>حسابي</button>
+</nav>
 <button class="gear" id="gear" title="الإعدادات">⚙</button>
 <div id="ov" class="hidden" data-dc></div>
 <div id="dr" class="drawer"></div>
@@ -214,8 +242,24 @@ footer{text-align:center;color:var(--mut);padding:24px 0;font-size:.85rem}
 <button class="fab" id="fab" data-contact title="تواصل">💬</button>
 <button class="sq hidden" id="aback" data-admshow style="position:fixed;bottom:84px;left:14px;z-index:61;width:48px;height:48px">🔐</button>
 <div id="lock" class="lock hidden"></div>
-<div id="ldg" class="lock"><div class="lk"><div class="lki">⏳</div><p>جاري التحميل...</p></div></div>
 
+<script>
+(function(){
+  function sync(){
+    var on=document.querySelector('.chips .chip.on'),c=on?(on.getAttribute('data-cat')||'الكل'):'الكل';
+    var bs=document.querySelectorAll('.bnav .bi');
+    for(var i=0;i<bs.length;i++)bs[i].classList.toggle('on',(bs[i].getAttribute('data-cat')||'')===c);
+  }
+  document.addEventListener('click',function(e){
+    var t=e.target&&e.target.closest?e.target.closest('[data-cat]'):null;
+    if(t)setTimeout(sync,30);
+  },true);
+  document.addEventListener('DOMContentLoaded',function(){
+    sync();var m=document.getElementById('main');
+    if(m&&window.MutationObserver)new MutationObserver(sync).observe(m,{childList:true,subtree:true});
+  });
+})();
+</script>
 <script src="app.js"></script>
 </body>
 </html>
