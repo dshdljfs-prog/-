@@ -572,15 +572,8 @@ function zDraw(){var b=$('zmsgs');if(!b)return;zGrants();var L=chatL();b.innerHT
 async function zSend(){var t=$('zt'),m=t.value.trim();if(!m)return;var u=me(),a=zFind(zChatApp),tag=zChatApp?'[#'+zChatApp+']':'',first=!!zChatApp&&!chatL().some(function(x){return x.w==='u'&&x.m.indexOf(tag)>-1}),body=first?' طلب شراء «'+(a?a.name:'')+'» '+(a&&a.price?'('+a.price+') ':'')+tag+'\n'+m:m;t.value='';
  try{await sendSealed({t:'msg',n:u.n,c:u.p,m:body,u:uid(),k:ckGet(),ts:Date.now()});var L=chatL();L.push({id:'u'+Date.now(),w:'u',m:body,ts:Date.now()});chatSave(L);zDraw()}catch(e){msg(ae(e))}}
 /* app tools (fetch info / upload with auto info / paid) */
-async function zFetch(){var u=url($('z_lk').value);if(!u){msg('رابط غير صحيح');return}grab();F=F||{shots:[]};msg('جاري جلب المعلومات...',1);var ok=0;
- try{var r=await fetch('https://api.allorigins.win/get?url='+encodeURIComponent(u)),j=await r.json(),doc=new DOMParser().parseFromString(j.contents||'','text/html'),mt=function(n){var e=doc.querySelector('meta[property="'+n+'"],meta[name="'+n+'"]');return e?e.getAttribute('content'):''},ti=mt('og:title')||(doc.title||'').trim(),ic=mt('og:image');if(!ic){var l=doc.querySelector('link[rel~="icon"]');ic=l?l.getAttribute('href'):''}
- if(ic&&!/^https?:/.test(ic))try{ic=new URL(ic,u).href}catch(e){}
- if(!F.name&&ti)F.name=ti.replace(/ - Apps on Google Play$/,'');if(ic){F.icon=ic;ok=1}if(!F.desc)F.desc=mt('og:description')||mt('description');if(ti)ok=1}catch(e){}
- F.url=F.url||u;try{var h=await fetch(u,{method:'HEAD'}),l2=+h.headers.get('content-length');if(l2){F.size=zSize(l2);ok=1}}catch(e){}
- renderAdmin();msg(ok?'تم جلب المعلومات — راجعها وعدّلها قبل النشر ':'تعذّر الجلب تلقائيًا، كمّل البيانات يدويًا',ok)}
-function zUpl(){if(!need('pub'))return;grab();var i=document.createElement('input');i.type='file';i.onchange=async function(){var f=i.files[0];if(!f)return;F=F||{shots:[]};F.size=zSize(f.size);var m=f.name.match(/v?(\d+(?:\.\d+)+)/i);if(m&&!F.ver)F.ver=m[1];if(!F.name)F.name=f.name.replace(/\.[^.]+$/,'').replace(/[_\-.]+/g,' ');F.zi={fn:f.name,ty:f.type||'—',b:f.size,mod:f.lastModified};msg('جاري الرفع...',1);try{F.url=await up(f);msg('تم الرفع وتعبئة المعلومات — عدّل ما تشاء',1)}catch(e){msg(ae(e))}renderAdmin()};i.click()}
-document.addEventListener('input',function(e){var t=e.target,k=t.id;if(k&&k.indexOf('z_')===0&&k!=='z_lk'){F=F||{shots:[]};if(k==='z_paid')F.paid=t.checked;if(k==='z_price')F.price=t.value;if(k==='z_pu')F.pu=t.value}});
-function zAppTools(){var f=F||{},zi=f.zi;return zPrevPanel(f)+'<div class="pn"><h3>'+ico('bolt')+' أدوات ذكية للتطبيق</h3><div class="f"><input id="z_lk" dir="ltr" placeholder="الصق رابط التطبيق (Google Play أو موقع أو رابط مباشر)"><button class="btn" data-z-fetch>'+ico('search')+' جلب الأيقونة والمعلومات تلقائيًا</button><button class="btn ol" data-z-seed>'+ico('book')+' إضافة تطبيقات وألعاب مشهورة (رابط التحميل الرسمي)</button><button class="btn ol" data-z-seed2>'+ico('book')+' إضافة أكثر من 200 تطبيق ولعبة مشهورة</button><button class="btn ol" data-z-seedp>'+ico('diamond')+' إضافة 20 لعبة وتطبيق مدفوع (رابط الشراء الرسمي)</button><button class="btn ol" data-z-icons>'+ico('image')+' تعبئة أيقونات التطبيقات المشهورة فورًا</button><button class="btn ol" data-z-upl>'+ico('folder')+' رفع ملف + تعبئة الحجم والمعلومات تلقائيًا</button>'+(zi?'<div class="info"><div>'+ico('file')+' '+esc(zi.fn)+'</div><div>'+ico('apps')+' '+zSize(zi.b)+'</div><div>'+ico('calendar')+' '+fd(zi.mod)+'</div></div>':'')+'<small style="color:var(--mut)">كل ما يتعبّأ تلقائيًا (الاسم، الإصدار، الحجم، الأيقونة) تقدر تعدّله في النموذج تحت قبل النشر.</small></div></div><div class="pn"><h3>'+ico('diamond')+' تطبيق مدفوع</h3><div class="f"><label><input type="checkbox" id="z_paid" style="width:auto"'+(f.paid?' checked':'')+'> مدفوع (ما يتحمّل إلا بموافقتي بعد الشات)</label><input id="z_price" placeholder="السعر مثل 5$" value="'+esc(f.price||'')+'"><input id="z_pu" dir="ltr" placeholder="'+(f.sp?'الرابط الخاص محفوظ ومشفّر — اكتب رابطًا جديدًا لتغييره':'رابط التحميل الخاص (يُشفَّر ولا يظهر للزوار)')+'" value="'+esc(f.pu||'')+'"></div></div>'}
+document.addEventListener('input',function(e){var t=e.target,k=t.id;if(k&&k.indexOf('z_')===0){F=F||{shots:[]};if(k==='z_paid')F.paid=t.checked;if(k==='z_price')F.price=t.value;if(k==='z_pu')F.pu=t.value}});
+function zAppTools(){var f=F||{};return zPrevPanel(f)+'<div class="pn"><h3>'+ico('diamond')+' تطبيق مدفوع</h3><div class="f"><label><input type="checkbox" id="z_paid" style="width:auto"'+(f.paid?' checked':'')+'> مدفوع (ما يتحمّل إلا بموافقتي بعد الشات)</label><input id="z_price" placeholder="السعر مثل 5$" value="'+esc(f.price||'')+'"><input id="z_pu" dir="ltr" placeholder="'+(f.sp?'الرابط الخاص محفوظ ومشفّر — اكتب رابطًا جديدًا لتغييره':'رابط التحميل الخاص (يُشفَّر ولا يظهر للزوار)')+'" value="'+esc(f.pu||'')+'"></div></div>'}
 function zEdTab(){var E=EDs();return '<div class="pn"><h3>'+ico('wrench')+' محرر الموقع</h3><small style="color:var(--mut)">شغّل وضع التحرير ثم اضغط على أي نص أو صورة أو أيقونة في الموقع لتعديلها أو استبدالها أو إخفائها.</small><button class="btn" style="width:100%;margin-top:8px" data-z-edon>'+ico('pencil')+' تشغيل وضع التحرير</button></div><div class="pn"><h3>'+ico('palette')+' CSS مخصص</h3><div class="f"><textarea id="ze_css" rows="6" dir="ltr" placeholder=".banner{...}">'+esc(E.css)+'</textarea><button class="btn" data-z-csave>حفظ ونشر</button></div></div>'+
  (can('own')?'<div class="pn"><h3>'+ico('gear')+' أكواد التحديث (JavaScript)</h3><small style="color:var(--mut)">تشتغل تلقائيًا عند كل زائر. أي تعديل هنا يتحدّث في الموقع بعد النشر بدون لمس الملف.</small><div class="f"><textarea id="ze_js" rows="7" dir="ltr">'+esc(E.js)+'</textarea><button class="btn" data-z-jsave>حفظ ونشر</button></div></div>':'')+
  '<div class="pn"><small style="color:var(--mut)">لو الموقع باظ بسبب تعديل: افتح الموقع بإضافة <b dir="ltr">?safe=1</b> في آخر الرابط لإيقاف كل التعديلات مؤقتًا، ثم احذفها من هنا.</small><button class="btn dg" style="width:100%;margin-top:8px" data-z-edall>'+ico('sparkle')+' حذف كل تعديلات المحرر (نص/نقل/إخفاء/CSS/JS)</button></div><div class="pn"><h3>'+ico('updown')+' العناصر المنقولة ('+(E.mv||[]).length+')</h3>'+((E.mv||[]).map(function(m,k){return '<div class="it"><span dir="ltr" style="font-size:.75rem">'+esc(m.k.slice(-30))+' '+ico('arrowleft')+' '+m.p+'</span><button class="btn dg" data-z-mvdel="'+k+'">إلغاء</button></div>'}).join('')||'<div class="empty" style="padding:10px">لا يوجد</div>')+'</div><div class="pn"><h3>العناصر المعدّلة ('+E.ov.length+')</h3>'+(E.ov.map(function(o,k){return '<div class="it"><span dir="ltr" style="font-size:.75rem">'+esc(o.k.slice(-40))+(o.h?' · مخفي':'')+'</span><button class="btn dg" data-z-edel="'+k+'">حذف</button></div>'}).join('')||'<div class="empty" style="padding:10px">لا يوجد</div>')+'</div>'}
@@ -597,11 +590,6 @@ window.addEventListener('click',function(e){if(!zEd)return;var t=e.target;if(t.c
  if(c){if(c.classList.contains('sc'))si=dd(c,'data-sec');else{ai=c.getAttribute('data-app')||dd(c,'data-app');pi=ai?'':dd(c,'data-post')}}
  zCur={k:k,ic:o.ic,ai:ai,si:si,pi:pi};
  modal('<h3 style="margin-top:24px">'+ico('pencil')+' تعديل العنصر</h3><div class="f">'+(leaf?'<textarea id="ze_t" rows="3">'+esc(o.t!==undefined?o.t:t.textContent)+'</textarea><button class="btn ol" data-z-eic>'+ico('camera')+' استبدال الإيموجي/الأيقونة بصورة من الجهاز'+(o.ic?' '+ico('check')+'':'')+'</button>':'')+(img?'<input id="ze_i" dir="ltr" placeholder="رابط صورة جديدة" value="'+esc(o.i||'')+'"><button class="btn ol" data-z-eup>'+ico('camera')+' رفع صورة</button>':'')+'<label><input type="checkbox" id="ze_h" style="width:auto"'+(o.h?' checked':'')+'> إخفاء العنصر</label><button class="btn" data-z-esave>حفظ ونشر</button><button class="btn ol" data-z-emv>'+ico('updown')+' نقل لمكان آخر</button><button class="btn dg" data-z-ereset>إرجاع الأصل</button>'+(ai||si||pi?'<button class="btn dg" data-z-delit>'+ico('trash')+' حذف '+(si?'القسم':ai?'التطبيق':'المقال')+' نهائيًا من الموقع</button>':'')+'</div>')},true);
-var ZD={'com.whatsapp':'whatsapp.com','org.telegram.messenger':'telegram.org','com.instagram.android':'instagram.com','com.zhiliaoapp.musically':'tiktok.com','com.google.android.youtube':'youtube.com','com.facebook.katana':'facebook.com','com.facebook.orca':'messenger.com','com.snapchat.android':'snapchat.com','com.discord':'discord.com','com.spotify.music':'spotify.com','com.netflix.mediaclient':'netflix.com','com.lemon.lvoverseas':'capcut.com','com.android.chrome':'chrome.com','org.videolan.vlc':'videolan.org','com.duolingo':'duolingo.com','com.mojang.minecraftpe':'minecraft.net','com.tencent.ig':'pubgmobile.com','com.dts.freefireth':'ff.garena.com','com.activision.callofduty.shooter':'callofduty.com','com.roblox.client':'roblox.com','com.supercell.clashofclans':'clashofclans.com','com.supercell.clashroyale':'clashroyale.com','com.supercell.brawlstars':'brawlstars.com','com.kiloo.subwaysurf':'sybo.com','com.king.candycrushsaga':'king.com','com.innersloth.spacemafia':'innersloth.com','com.miHoYo.GenshinImpact':'genshin.hoyoverse.com','com.mobile.legends':'mobilelegends.com','com.kitkagames.fallbuddies':'stumbleguys.com','com.fingersoft.hillclimb':'fingersoft.com'};
-function zIco(p){return 'https://www.google.com/s2/favicons?domain='+(ZD[p]||'google.com')+'&sz=128'}
-var ZC=[['واتساب','تطبيقات','com.whatsapp','تطبيق المراسلة والمكالمات المجانية الأشهر في العالم.'],['تيليجرام','تطبيقات','org.telegram.messenger','مراسلة سريعة وآمنة مع قنوات ومجموعات ضخمة.'],['إنستجرام','تطبيقات','com.instagram.android','شارك الصور والريلز وتابع أصدقاءك.'],['تيك توك','تطبيقات','com.zhiliaoapp.musically','مقاطع فيديو قصيرة وترندات يومية.'],['يوتيوب','تطبيقات','com.google.android.youtube','شاهد ملايين الفيديوهات والبث المباشر.'],['فيسبوك','تطبيقات','com.facebook.katana','تواصل مع أصدقائك وتابع الأخبار.'],['ماسنجر','تطبيقات','com.facebook.orca','رسائل ومكالمات فيديو من فيسبوك.'],['سناب شات','تطبيقات','com.snapchat.android','صور وفلاتر ورسائل تختفي.'],['ديسكورد','تطبيقات','com.discord','دردشة صوتية ونصية للاعبين والمجتمعات.'],['سبوتيفاي','تطبيقات','com.spotify.music','ملايين الأغاني والبودكاست.'],['نتفليكس','تطبيقات','com.netflix.mediaclient','أفلام ومسلسلات بدون حدود.'],['كاب كات','أدوات','com.lemon.lvoverseas','محرر فيديو احترافي وسهل.'],['جوجل كروم','أدوات','com.android.chrome','متصفح سريع وآمن من جوجل.'],['في إل سي','أدوات','org.videolan.vlc','مشغل فيديو وصوتيات يشغّل كل الصيغ.'],['دولينجو','تطبيقات','com.duolingo','تعلّم اللغات بشكل ممتع.'],['ماين كرافت','ألعاب','com.mojang.minecraftpe','ابنِ واستكشف عوالم لا نهائية.'],['ببجي موبايل','ألعاب','com.tencent.ig','لعبة باتل رويال شهيرة.'],['فري فاير','ألعاب','com.dts.freefireth','باتل رويال سريعة بدقائق.'],['كول أوف ديوتي موبايل','ألعاب','com.activision.callofduty.shooter','أشهر ألعاب التصويب على الموبايل.'],['روبلوكس','ألعاب','com.roblox.client','ملايين الألعاب التي يصنعها اللاعبون.'],['كلاش أوف كلانس','ألعاب','com.supercell.clashofclans','ابنِ قريتك وقُد عشيرتك.'],['كلاش رويال','ألعاب','com.supercell.clashroyale','معارك أوراق استراتيجية سريعة.'],['براول ستارز','ألعاب','com.supercell.brawlstars','معارك جماعية سريعة بشخصيات متنوعة.'],['سبواي سيرفرز','ألعاب','com.kiloo.subwaysurf','اركض واهرب في أشهر لعبة جري.'],['كاندي كراش','ألعاب','com.king.candycrushsaga','لعبة ألغاب حلوى ممتعة.'],['أمونج أس','ألعاب','com.innersloth.spacemafia','اكشف المحتال بين الطاقم.'],['جينشن إمباكت','ألعاب','com.miHoYo.GenshinImpact','عالم مفتوح ومغامرات خيالية.'],['موبايل ليجندز','ألعاب','com.mobile.legends','ألعاب مواجهة جماعية 5 ضد 5.'],['ستامبل جايز','ألعاب','com.kitkagames.fallbuddies','سباقات ومنافسات جماعية مرحة.'],['هيل كلايمب ريسنج','ألعاب','com.fingersoft.hillclimb','سباق فيزيائي على التلال.']];
-var zSeeded=0;
-function zIcons(){var pk={},L=[];ZC.forEach(function(c){pk['https://play.google.com/store/apps/details?id='+c[2]]=c[2]});S.apps.forEach(function(a){if(pk[a.url]&&!a.icon)L.push(a.id)});if(!L.length){msg('كل التطبيقات المشهورة عندها أيقونات',1);return}commit(function(){S.apps.forEach(function(a){if(L.indexOf(a.id)>-1)a.icon=zIco(pk[a.url])})}).then(function(ok){if(ok){renderAdmin();msg('تم تعبئة '+L.length+' أيقونة ',1)}})}
 var zAU='',zAT=null;
 function ACH(){try{return JSON.parse(ls('ach')||'{}')}catch(e){return {}}}
 function zConvs(){var m={};MSGS.forEach(function(x){if(!x.u)return;var c=m[x.u]=m[x.u]||{u:x.u,n:x.n,c:x.c,t:0,un:0,l:''};if(x.time>=c.t){c.t=x.time;c.l=x.m;c.n=x.n;c.c=x.c}if(!x.read)c.un++});return Object.keys(m).map(function(k){return m[k]}).sort(function(a,b){return b.t-a.t})}
@@ -627,233 +615,6 @@ function zPrevUp(){var p=$('zprev');if(!p)return;var f=F||{};p.innerHTML=zTile({
 document.addEventListener('input',function(e){var k=e.target.id;if(k&&k.indexOf('f_')===0)zPrevUp()});
 function zSecTab(){if(!can('own'))return '';return '<div class="pn"><h3>'+ico('key')+' كلمة سر لوحة التحكم (المدير الرئيسي)</h3><div class="f"><input id="zo_c" type="password" dir="ltr" placeholder="كلمة السر الحالية"><input id="zo_n" type="password" dir="ltr" placeholder="كلمة السر الجديدة (8 أحرف على الأقل)"><input id="zo_n2" type="password" dir="ltr" placeholder="تأكيد كلمة السر الجديدة"><button class="btn" data-z-opw>تغيير كلمة السر</button><input id="zo_name" placeholder="الاسم المعروض للمدير الرئيسي في اللوحة" value="'+esc(S.cfg.ownerName||'')+'"><button class="btn ol" data-z-oname>حفظ الاسم</button></div></div><div class="pn"><h3>'+ico('lock')+' كلمات سر المدراء وإخراجهم</h3>'+(S.admins.map(function(a){return '<div class="f" style="border-top:1px solid var(--bd);padding-top:10px;margin-top:10px"><b>'+esc(a.name)+'</b> '+zBadge(a)+'<input id="zap_'+a.id+'" type="password" dir="ltr" placeholder="كلمة سر جديدة (8 أحرف على الأقل)"><div class="act"><button class="btn" data-z-apw="'+a.id+'">'+ico('key')+' تغيير وإخراجه</button><button class="btn ol" data-z-agold="'+a.id+'">'+(a.gold?'إلغاء الترقية':''+ico('star')+' ترقية (شارة ذهبية)')+'</button><button class="btn dg" data-z-akick="'+a.id+'">'+ico('door')+' إخراجه فقط</button></div></div>'}).join('')||'<div class="empty" style="padding:10px">لا يوجد مدراء</div>')+'</div>'}
 function zIcoD(d){return 'https://www.google.com/s2/favicons?domain='+d+'&sz=128'}
-var ZB=`واتساب بيزنس|تطبيقات|com.whatsapp.w4b|business.whatsapp.com
-إكس (تويتر)|تطبيقات|com.twitter.android|x.com
-لينكد إن|تطبيقات|com.linkedin.android|linkedin.com
-ريديت|تطبيقات|com.reddit.frontpage|reddit.com
-بنترست|تطبيقات|com.pinterest|pinterest.com
-فايبر|تطبيقات|com.viber.voip|viber.com
-سكايب|تطبيقات|com.skype.raider|skype.com
-إيمو|تطبيقات|com.imo.android.imoim|imo.im
-تندر|تطبيقات|com.tinder|tinder.com
-سيجنال|تطبيقات|org.thoughtcrime.securesms|signal.org
-جوجل ميت|تطبيقات|com.google.android.apps.tachyon|meet.google.com
-زوم|تطبيقات|us.zoom.videomeetings|zoom.us
-مايكروسوفت تيمز|تطبيقات|com.microsoft.teams|teams.microsoft.com
-لاين|تطبيقات|jp.naver.line.android|line.me
-كاكاو توك|تطبيقات|com.kakao.talk|kakaocorp.com
-تمبلر|تطبيقات|com.tumblr|tumblr.com
-لايكي|تطبيقات|video.like|likee.video
-في كي|تطبيقات|com.vkontakte.android|vk.com
-فيسبوك لايت|تطبيقات|com.facebook.lite|facebook.com
-إنستجرام لايت|تطبيقات|com.instagram.lite|instagram.com
-ثريدز|تطبيقات|com.instagram.barcelona|threads.net
-يوتيوب ميوزك|تطبيقات|com.google.android.apps.youtube.music|music.youtube.com
-يوتيوب كيدز|تطبيقات|com.google.android.apps.youtube.kids|youtubekids.com
-برايم فيديو|تطبيقات|com.amazon.avod.thirdpartyclient|primevideo.com
-ديزني بلس|تطبيقات|com.disney.disneyplus|disneyplus.com
-ديزر|تطبيقات|deezer.android.app|deezer.com
-ساوند كلاود|تطبيقات|com.soundcloud.android|soundcloud.com
-أنغامي|تطبيقات|com.anghami|anghami.com
-أبل ميوزك|تطبيقات|com.apple.android.music|music.apple.com
-تويتش|تطبيقات|tv.twitch.android.app|twitch.tv
-إم إكس بلاير|أدوات|com.mxtech.videoplayer.ad|mxplayer.in
-شازام|تطبيقات|com.shazam.android|shazam.com
-أوديبل|تطبيقات|com.audible.application|audible.com
-شاهد|تطبيقات|net.mbc.shahid|shahid.net
-جيميل|تطبيقات|com.google.android.gm|mail.google.com
-خرائط جوجل|تطبيقات|com.google.android.apps.maps|maps.google.com
-صور جوجل|تطبيقات|com.google.android.apps.photos|photos.google.com
-جوجل درايف|أدوات|com.google.android.apps.docs|drive.google.com
-مترجم جوجل|أدوات|com.google.android.apps.translate|translate.google.com
-جوجل|تطبيقات|com.google.android.googlequicksearchbox|google.com
-جوجل كالندر|أدوات|com.google.android.calendar|calendar.google.com
-جوجل كيب|أدوات|com.google.android.keep|keep.google.com
-جوجل دوكس|أدوات|com.google.android.apps.docs.editors.docs|docs.google.com
-جوجل شيتس|أدوات|com.google.android.apps.docs.editors.sheets|sheets.google.com
-جوجل كلاس روم|تطبيقات|com.google.android.apps.classroom|classroom.google.com
-ملفات جوجل|أدوات|com.google.android.apps.nbu.files|files.google.com
-جيميني|تطبيقات|com.google.android.apps.bard|gemini.google.com
-مايكروسوفت ورد|أدوات|com.microsoft.office.word|office.com
-مايكروسوفت إكسل|أدوات|com.microsoft.office.excel|office.com
-مايكروسوفت باوربوينت|أدوات|com.microsoft.office.powerpoint|office.com
-أوتلوك|تطبيقات|com.microsoft.office.outlook|outlook.com
-ون درايف|أدوات|com.microsoft.skydrive|onedrive.live.com
-دروب بوكس|أدوات|com.dropbox.android|dropbox.com
-أدوبي أكروبات|أدوات|com.adobe.reader|adobe.com
-إيفرنوت|أدوات|com.evernote|evernote.com
-نوشن|أدوات|notion.id|notion.so
-تودوإيست|أدوات|com.todoist|todoist.com
-مايكروسوفت تو دو|أدوات|com.microsoft.todos|todo.microsoft.com
-كانفا|أدوات|com.canva.editor|canva.com
-بيكسارت|أدوات|com.picsart.studio|picsart.com
-لايت روم|أدوات|com.adobe.lrmobile|lightroom.adobe.com
-فوتوشوب إكسبريس|أدوات|com.adobe.psmobile|adobe.com
-سناب سيد|أدوات|com.niksoftware.snapseed|snapseed.com
-في إس كو|أدوات|com.vsco.cam|vsco.co
-إن شوت|أدوات|com.camerasideas.instashot|inshot.com
-كين ماستر|أدوات|com.nexstreaming.app.kinemasterfree|kinemaster.com
-وين رار|أدوات|com.rarlab.rar|rarlab.com
-سبيد تست|أدوات|org.zwanoo.android.speedtest|speedtest.net
-فينج|أدوات|com.overlook.android.fing|fing.com
-شير إت|أدوات|com.lenovo.anyshare.gps|ushareit.com
-تروكولر|أدوات|com.truecaller|truecaller.com
-نورد في بي إن|أدوات|com.nordvpn.android|nordvpn.com
-إكسبريس في بي إن|أدوات|com.expressvpn.vpn|expressvpn.com
-بروتون في بي إن|أدوات|ch.protonvpn.android|protonvpn.com
-أفاست|أدوات|com.avast.android.mobilesecurity|avast.com
-كاسبرسكي|أدوات|com.kms.free|kaspersky.com
-بيت واردن|أدوات|com.x8bit.bitwarden|bitwarden.com
-لاست باس|أدوات|com.lastpass.lpandroid|lastpass.com
-جوجل أوثنتيكيتور|أدوات|com.google.android.apps.authenticator2|google.com
-أوثي|أدوات|com.authy.authy|authy.com
-فايرفوكس|أدوات|org.mozilla.firefox|firefox.com
-بريف|أدوات|com.brave.browser|brave.com
-أوبرا|أدوات|com.opera.browser|opera.com
-مايكروسوفت إيدج|أدوات|com.microsoft.emmx|microsoft.com
-دك دك جو|أدوات|com.duckduckgo.mobile.android|duckduckgo.com
-كيوي براوزر|أدوات|com.kiwibrowser.browser|kiwibrowser.com
-يو سي براوزر|أدوات|com.UCMobile.intl|ucweb.com
-شات جي بي تي|تطبيقات|com.openai.chatgpt|chatgpt.com
-ديب سيك|تطبيقات|com.deepseek.chat|deepseek.com
-بيربليكسيتي|تطبيقات|ai.perplexity.app.android|perplexity.ai
-مايكروسوفت كوبايلوت|تطبيقات|com.microsoft.copilot|copilot.microsoft.com
-كلود|تطبيقات|com.anthropic.claude|claude.ai
-خان أكاديمي|تطبيقات|org.khanacademy.android|khanacademy.org
-كورسيرا|تطبيقات|org.coursera.android|coursera.org
-يوديمي|تطبيقات|com.udemy.android|udemy.com
-بابل|تطبيقات|com.babbel.mobile.android.en|babbel.com
-ميمرايز|تطبيقات|com.memrise.android.memrisecompanion|memrise.com
-كويزليت|تطبيقات|com.quizlet.quizletandroid|quizlet.com
-فوتوماث|تطبيقات|com.microblink.photomath|photomath.com
-أمازون|تطبيقات|com.amazon.mShop.android.shopping|amazon.com
-إيباي|تطبيقات|com.ebay.mobile|ebay.com
-علي إكسبريس|تطبيقات|com.alibaba.aliexpresshd|aliexpress.com
-شي إن|تطبيقات|com.zzkko|shein.com
-تيمو|تطبيقات|com.einnovation.temu|temu.com
-أوبر|تطبيقات|com.ubercab|uber.com
-كريم|تطبيقات|com.careem.acma|careem.com
-بوكينج|تطبيقات|com.booking|booking.com
-إير بي إن بي|تطبيقات|com.airbnb.android|airbnb.com
-تريب أدفايزر|تطبيقات|com.tripadvisor.tripadvisor|tripadvisor.com
-طلبات|تطبيقات|com.talabat|talabat.com
-باي بال|تطبيقات|com.paypal.android.p2pmobile|paypal.com
-باينانس|تطبيقات|com.binance.dev|binance.com
-كوين بيس|تطبيقات|com.coinbase.android|coinbase.com
-ترست وولت|تطبيقات|com.wallet.crypto.trustapp|trustwallet.com
-ميتا ماسك|تطبيقات|io.metamask|metamask.io
-فيت بيت|تطبيقات|com.fitbit.FitbitMobile|fitbit.com
-ستراڤا|تطبيقات|com.strava|strava.com
-ماي فيتنس بال|تطبيقات|com.myfitnesspal.android|myfitnesspal.com
-هيد سبيس|تطبيقات|com.headspace.android|headspace.com
-كالم|تطبيقات|com.calm.android|calm.com
-بوكيمون جو|ألعاب|com.nianticlabs.pokemongo|pokemongolive.com
-بوكيمون يونايت|ألعاب|com.pokemon.unite|unite.pokemon.com
-بوكيمون TCG بوكيت|ألعاب|jp.pokemon.pokemontcgp|tcgpocket.pokemon.com
-ببجي بي جي إم آي|ألعاب|com.pubg.imobile|battlegroundsmobileindia.com
-ببجي نيو ستيت|ألعاب|com.pubg.newstate|newstate.pubg.com
-فري فاير ماكس|ألعاب|com.dts.freefiremax|ff.garena.com
-كول أوف ديوتي وورزون موبايل|ألعاب|com.activision.callofduty.warzone|callofduty.com
-وايلد ريفت|ألعاب|com.riotgames.league.wildrift|wildrift.leagueoflegends.com
-تيم فايت تاكتكس|ألعاب|com.riotgames.league.teamfighttactics|teamfighttactics.leagueoflegends.com
-هونكاي ستار ريل|ألعاب|com.HoYoverse.hkrpgoversea|hsr.hoyoverse.com
-ووذرنج ويفز|ألعاب|com.kurogame.wutheringwaves.global|wutheringwaves.kurogames.com
-هونر أوف كينجز|ألعاب|com.levelinfinite.sgameGlobal|hok.levelinfinite.com
-دلتا فورس|ألعاب|com.garena.game.df|deltaforce.garena.com
-أرينا بريك أوت|ألعاب||arenabreakout.com
-زوبا|ألعاب|com.wildlife.games.battle.royale.free.zooba|zooba.com
-هاي داي|ألعاب|com.supercell.hayday|hayday.com
-بوم بيتش|ألعاب|com.supercell.boombeach|supercell.com
-سكواد باسترز|ألعاب|com.supercell.squad|supercell.com
-كلاش ميني|ألعاب|com.supercell.clashmini|supercell.com
-تمبل ران|ألعاب|com.imangi.templerun|imangi.com
-تمبل ران 2|ألعاب|com.imangi.templerun2|imangi.com
-فروت نينجا|ألعاب|com.halfbrick.fruitninja|halfbrick.com
-جيت باك جويرايد|ألعاب|com.halfbrick.jetpackjoyride|halfbrick.com
-أنجري بيردز|ألعاب|com.rovio.angrybirds|rovio.com
-أنجري بيردز 2|ألعاب|com.rovio.baba|rovio.com
-إي إيه إف سي موبايل|ألعاب|com.ea.gp.fifamobile|ea.com
-نيد فور سبيد نو ليميتس|ألعاب|com.ea.game.nfs14_row|ea.com
-ريل ريسينج 3|ألعاب|com.ea.games.r3_row|ea.com
-بلانتس فرسس زومبيز|ألعاب|com.ea.game.pvzfree_row|ea.com
-بلانتس فرسس زومبيز 2|ألعاب|com.ea.game.pvz2_row|ea.com
-أبيكس ليجندز موبايل|ألعاب|com.ea.gp.apexlegendsmobilefps|ea.com
-أسفلت 9|ألعاب|com.gameloft.android.ANMP.GloftA9HM|gameloft.com
-أسفلت 8|ألعاب|com.gameloft.android.ANMP.GloftA8HM|gameloft.com
-مودرن كومبات 5|ألعاب|com.gameloft.android.ANMP.GloftMBHM|gameloft.com
-جاردن سكيبز|ألعاب|com.playrix.gardenscapes|playrix.com
-هوم سكيبز|ألعاب|com.playrix.homescapes|playrix.com
-فيشدوم|ألعاب|com.playrix.fishdomdd.gplay|playrix.com
-تاون شيب|ألعاب|com.playrix.township|playrix.com
-كاندي كراش سودا|ألعاب|com.king.candycrushsodasaga|king.com
-فارم هيروز ساجا|ألعاب|com.king.farmheroessaga|king.com
-ووردز ويذ فريندز 2|ألعاب|com.zynga.words3|zynga.com
-مونوبولي جو|ألعاب|com.scopely.monopolygo|monopolygo.com
-سوليتير|ألعاب|com.mobilityware.solitaire|mobilityware.com
-سودوكو|ألعاب|com.easybrain.sudoku.android|easybrain.com
-ماي توكينج توم|ألعاب|com.outfit7.mytalkingtomfree|outfit7.com
-ماي توكينج توم فريندز|ألعاب|com.outfit7.mytalkingtomfriends|outfit7.com
-توكينج توم جولد ران|ألعاب|com.outfit7.talkingtomgoldrun|outfit7.com
-ماي توكينج أنجيلا|ألعاب|com.outfit7.mytalkingangelafree|outfit7.com
-رايز أوف كينجدومز|ألعاب|com.lilithgame.roc.gp|rok.lilithgames.com
-لوردز موبايل|ألعاب|com.igg.android.lordsmobile|lordsmobile.igg.com
-كوين ماستر|ألعاب|com.moonactive.coinmaster|coinmaster.com
-دراجون بول دوكان باتل|ألعاب|com.bandainamcogames.dbzdokkanww|bandainamcoent.com
-يوجي أو ديول لينكس|ألعاب|jp.konami.duellinks|konami.com
-رويال ماتش|ألعاب|com.dreamgames.royalmatch|dreamgames.com
-ودوكو|ألعاب|com.tripledot.woodoku|tripledotstudios.com
-تويبلاست|ألعاب|com.peakgames.toonblast|peak.com
-إيت بول بول|ألعاب|com.miniclip.eightballpool|miniclip.com
-كاروم بول|ألعاب|com.miniclip.carrom|miniclip.com
-بلاج إنك|ألعاب|com.miniclip.plagueinc|ndemiccreations.com
-أجار آي أو|ألعاب|com.miniclip.agar.io|agar.io
-سلذر آي أو|ألعاب|air.com.hypah.io.slither|slither.io
-لودو كينج|ألعاب|com.ludo.king|ludoking.com
-ستاندوف 2|ألعاب|com.axlebolt.standoff2|standoff2.com
-شادو فايت 2|ألعاب|com.nekki.shadowfight|nekki.com
-شادو فايت 3|ألعاب|com.nekki.shadowfight3|nekki.com
-دريم ليج سوكر|ألعاب|com.firsttouchgames.dls7|firsttouchgames.com
-مارفل فيوتشر فايت|ألعاب|com.netmarble.mherosgb|netmarble.com
-مارفل سناب|ألعاب|com.nvsgames.snap|marvelsnap.com
-كات ذا روب|ألعاب|com.zeptolab.ctr.ads|zeptolab.com
-سكاي أطفال النور|ألعاب|com.tgc.sky.android|thatskygame.com
-بيكسل جان 3D|ألعاب|com.pixel.gun3d|pixelgun3d.com
-هيل كلايمب ريسنج 2|ألعاب|com.fingersoft.hcr2|fingersoft.com
-مونستر هانتر ناو|ألعاب|com.nianticlabs.monsterhunternow|monsterhunternow.com
-ديابلو إيمورتال|ألعاب|com.blizzard.diablo.immortal|diabloimmortal.blizzard.com
-هيرثستون|ألعاب|com.blizzard.wtcg.hearthstone|hearthstone.blizzard.com
-ورلد أوف تانكس بليتز|ألعاب|net.wargaming.wot.blitz|wotblitz.com
-أزور لين|ألعاب|com.YoStarEN.AzurLane|azurlane.yo-star.com
-أركنايتس|ألعاب|com.YoStarEN.Arknights|arknights.global
-بلو آرشيف|ألعاب|com.nexon.bluearchive|bluearchive.nexon.com
-كوكي رن كينجدوم|ألعاب|com.devsisters.ck|devsisters.com
-بو|ألعاب|me.pou.app|pou.me
-جيومتري داش|ألعاب|com.robtopx.geometryjump|geometrydash.com
-كروسي رود|ألعاب|com.yodo1.crossyroad|crossyroad.com
-ألتوز أدفنتشر|ألعاب|com.noodlecake.altosadventure|altosadventure.com
-مونيومنت فالي|ألعاب|com.ustwo.monumentvalley|monumentvalleygame.com
-ستاردو فالي|ألعاب|com.chucklefish.stardewvalley|stardewvalley.net
-تيراريا|ألعاب|com.and.games505.TerrariaPaid|terraria.org
-هنجري شارك إيفولوشن|ألعاب|com.fgol.HungrySharkEvolution|hungrysharkworld.com
-دراجون سيتي|ألعاب|es.socialpoint.dragoncity|socialpoint.es
-مونستر ليجندز|ألعاب|es.socialpoint.MonsterLegends|socialpoint.es
-ماريو كارت تور|ألعاب|com.nintendo.zaka|mariokarttour.com
-سوبر ماريو ران|ألعاب|com.nintendo.zara|supermariorun.com
-بيتش بجي ريسينج 2|ألعاب|com.vectorunit.red|vectorunit.com
-ترافيك رايدر|ألعاب|com.skgames.trafficrider|skgames.com
-ترك سيميوليتر ألتميت|ألعاب|com.zuuks.truck.simulator.ultimate|zuuks.com
-كار باركينج مالتي بلاير|ألعاب|com.olzhas.carparking.multyplayer|olzhas.com
-ميني ميليشيا|ألعاب|com.appsomniacs.da2|miniclip.com
-سول نايت|ألعاب|com.ChillyRoom.DungeonShooter|chillyroom.com
-ستيت أوف سورفايفل|ألعاب|com.kingsgroup.sos|kingsgroup.com
-إيفوني|ألعاب|com.topgamesinc.evony|evony.com
-وايت أوت سورفايفل|ألعاب|com.gof.global|whiteoutsurvival.com
-لاست وور|ألعاب|com.fun.lastwar.gp|lastwar.com
-ماجيك تايلز 3|ألعاب|com.amanotes.magictiles3|amanotes.com
-تايلز هوب|ألعاب|com.amanotes.beathopper|amanotes.com
-كار إكس دريفت ريسينج 2|ألعاب||carx-online.com
-لاست داي أون إيرث|ألعاب||kefirgames.com`;
-function zB(){return ZB.split('\n').map(function(l){return l.trim().split('|')}).filter(function(p){return p.length>=4})}
 /* v6 */
 var ZP=[
 ["ما هي لغة البرمجة وكيف تختار أولى لغاتك؟","لغة البرمجة هي وسيلة نكتب بها تعليمات يفهمها الحاسوب. لا توجد لغة «أفضل» للجميع؛ الاختيار يعتمد على هدفك. إن أردت بناء مواقع فابدأ بـ HTML وCSS وJavaScript، وإن أردت التعلّم السهل وتحليل البيانات فPython خيار ممتاز، وللتطبيقات الأندرويد Kotlin أو Java، وللألعاب C# مع Unity. نصيحتي: اختر لغة واحدة والتزم بها ثلاثة أشهر قبل أن تقفز لغيرها، فالمفاهيم الأساسية تنتقل معك من لغة لأخرى."],
@@ -969,8 +730,6 @@ var _me=mainExtra;mainExtra=function(d){var k;
  if(d.zMvgo){var mk=zMv,mt=zTg,mp=d.zMvgo;zMv=null;closeM();commit(function(){var E=EDs();E.mv=E.mv||[];E.mv.push({k:mk,to:mt,p:mp})}).then(function(){route()});return true}
  if(d.zMvdel!==undefined){if(need('pub'))commit(function(){EDs().mv.splice(+d.zMvdel,1)}).then(function(){route();renderAdmin()});return true}
  if(d.zDelit!==undefined){var cz=zCur;if(!need('pub'))return true;askConfirm('حذف نهائي من الموقع؟',function(){commit(function(){if(cz.si)S.sections=S.sections.filter(function(x){return x.id!==cz.si});else if(cz.ai)S.apps=S.apps.filter(function(x){return x.id!==cz.ai});else if(cz.pi)S.posts=S.posts.filter(function(x){return x.id!==cz.pi})})});return true}
- if(d.zSeed!==undefined){if(!need('pub'))return true;commit(function(){var hv={},n=0,t=Date.now();S.apps.forEach(function(a){hv[a.url]=a});ZC.forEach(function(c,k){var u='https://play.google.com/store/apps/details?id='+c[2];if(hv[u]){if(!hv[u].icon)hv[u].icon=zIco(c[2]);return}S.apps.push({id:id(),name:c[0],cat:c[1],ver:'',size:'',url:u,desc:c[3],shots:[],icon:zIco(c[2]),date:t-k});n++});zSeeded=n}).then(function(ok){if(ok){renderAdmin();msg('تمت إضافة '+zSeeded+' تطبيق ولعبة — الأيقونات جاهزة مع كل تطبيق',1)}});return true}
- if(d.zIcons!==undefined){if(need('pub'))zIcons();return true}
  if(d.zAch){zAChat(d.zAch);var mb=$('zmb');if(mb)mb.remove();return true}
  if(d.zAcx!==undefined){clearInterval(zAT);zAU='';var av=$('zachat');if(av)av.remove();return true}
  if(d.zAsend!==undefined){zASend();return true}
@@ -980,13 +739,11 @@ var _me=mainExtra;mainExtra=function(d){var k;
  tryLogin('',c0).then(function(r){if(r!=='owner'){msg('كلمة السر الحالية غير صحيحة');return}var sl=rnd();return ph('o:'+n1,sl).then(function(hh){return commit(function(){S.opw={salt:sl,h:hh};alog('تغيير كلمة سر المدير الرئيسي')})}).then(function(ok){if(ok){renderAdmin();msg('تم تغيير كلمة السر — استخدم الجديدة في الدخول',1)}})});return true}
  if(d.zApw){if(!need('own'))return true;var aid=d.zApw,pw=($('zap_'+aid)||{}).value||'';if(pw.length<8){msg('كلمة السر 8 أحرف على الأقل');return true}var sl2=rnd();ph('a:'+pw,sl2).then(function(hh){return commit(function(){var a=S.admins.find(function(x){return x.id===aid});if(a){a.salt=sl2;a.h=hh;a.kv=(a.kv||0)+1}alog('تغيير كلمة سر مدير وإخراجه')})}).then(function(ok){if(ok){renderAdmin();msg('تم تغيير كلمة سر المدير وإخراجه ',1)}});return true}
  if(d.zAkick){if(!need('own'))return true;var kid=d.zAkick;commit(function(){var a=S.admins.find(function(x){return x.id===kid});if(a)a.kv=(a.kv||0)+1;alog('إخراج مدير من اللوحة')}).then(function(ok){if(ok)msg('تم إخراج المدير ',1)});return true}
- if(d.zSeed2!==undefined){if(!need('pub'))return true;commit(function(){var hv={},nm={},n=0,t=Date.now()-1e6;S.apps.forEach(function(a){hv[a.url]=a;nm[a.name]=1});zB().forEach(function(p,k){var u=p[2]?'https://play.google.com/store/apps/details?id='+p[2]:'https://play.google.com/store/search?q='+encodeURIComponent(p[0])+'&c=apps';if(hv[u]||nm[p[0]])return;S.apps.push({id:id(),name:p[0],cat:p[1],ver:'',size:'',url:u,desc:(p[1]==='ألعاب'?'لعبة ':'تطبيق ')+p[0]+' — رابط التحميل الرسمي من متجر Google Play.',shots:[],icon:zIcoD(p[3]),date:t-k});n++});zSeeded=n}).then(function(ok){if(ok){renderAdmin();msg('تمت إضافة '+zSeeded+' تطبيق ولعبة بأيقوناتها ',1)}});return true}
  if(d.contact!==undefined){zChat('');return true}
  if(d.zBc){if(!need('msg'))return true;var bt=$('zb_t').value.trim();if(!bt){msg('اكتب نص الرسالة');return true}zBcSend(d.zBc,bt).then(function(ok){if(ok){renderAdmin();msg('تم الإرسال ',1)}});return true}
  if(d.zBcdel){if(need('msg'))commit(function(){S.bc=(S.bc||[]).filter(function(b){return b.id!==d.zBcdel})}).then(function(){renderAdmin()});return true}
  if(d.zBot!==undefined){var bi=$('zbi'),bx=bi.value.trim();if(!bx||!need('pub'))return true;bi.value='';zBL.push(' '+bx);zBot(bx).then(function(r){zBL.push(' '+r);var l=$('zbl');if(l){l.textContent=zBL.join('\n');l.scrollTop=l.scrollHeight}});return true}
  if(d.zPosts!==undefined){if(!need('pub'))return true;var pn=0;commit(function(){var t=Date.now(),c0=S.cfg.cats[0]||'شرح',hv={},A=[];S.posts.forEach(function(p){hv[p.title]=1});ZP.forEach(function(a,k){if(hv[a[0]])return;A.push({id:id(),title:a[0],cat:c0,body:a[1],img:'',date:t-k*86400000})});pn=A.length;S.posts=A.concat(S.posts)}).then(function(ok){if(ok){renderAdmin();msg('تمت إضافة '+pn+' مقالًا ',1)}});return true}
- if(d.zSeedp!==undefined){if(!need('pub'))return true;var pa=0;commit(function(){if(S.cfg.cats.indexOf('مدفوعة')<0)S.cfg.cats.push('مدفوعة');var hv={},t=Date.now()-2e6;S.apps.forEach(function(a){hv[a.url]=1});ZPA.split('\n').forEach(function(l,k){var p=l.trim().split('|');if(p.length<3)return;var u='https://play.google.com/store/apps/details?id='+p[1];if(hv[u])return;S.apps.push({id:id(),name:p[0],cat:'مدفوعة',ver:'',size:'',url:u,desc:'مدفوع — يُشترى من المتجر الرسمي على Google Play.',shots:[],icon:zIcoD(p[2]),date:t-k});pa++})}).then(function(ok){if(ok){renderAdmin();msg('تمت إضافة '+pa+' عنصرًا في قسم «مدفوعة» ',1)}});return true}
  if(d.zEdall!==undefined){if(!need('pub'))return true;askConfirm('حذف كل تعديلات المحرر؟',function(){commit(function(){S.ed={ov:[],mv:[],css:'',js:''}}).then(function(){route();renderAdmin()})});return true}
  if(d.zInst!==undefined){drawer(false);if(zInst){var ip=zInst;zInst=null;ip.prompt()}else modal('<h3 style="margin-top:24px">'+ico('phone')+' تثبيت التطبيق</h3><p>من قائمة المتصفح (⋮) اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية». وعلى الآيفون: زر المشاركة ثم «إضافة إلى الشاشة الرئيسية».</p>');return true}
  if(d.zNotif!==undefined){drawer(false);var nt=S.cfg.newsTopic;modal('<h3 style="margin-top:24px">'+ico('bell')+' إشعارات حتى والتطبيق مقفول</h3>'+(nt?'<p>1) ثبّت تطبيق <b>ntfy</b> المجاني (من متجر التطبيقات).<br>2) افتحه واضغط «+» ثم اكتب اسم الموضوع التالي:</p><input readonly dir="ltr" style="width:100%" value="'+esc(nt)+'"><p><a class="btn" href="ntfy://ntfy.sh/'+esc(nt)+'">فتح في تطبيق ntfy</a></p><small>بعدها يوصلك إشعار عند نزول أي تطبيق جديد حتى لو الموقع مقفول.</small>':'<p>لم يفعّل المطوّر الإشعارات بعد.</p>'));return true}
@@ -1002,8 +759,6 @@ var _me=mainExtra;mainExtra=function(d){var k;
  if(d.zPgEdit){zPF=JSON.parse(JSON.stringify(PGs().find(function(x){return x.id===d.zPgEdit})||{}));renderAdmin();return true}
  if(d.zPgDel){var pid=d.zPgDel;if(need('pub'))askConfirm('حذف هذه الصفحة؟',function(){commit(function(){S.pages=PGs().filter(function(x){return x.id!==pid})})});return true}
  if(d.zPgSave!==undefined){if(!need('pub'))return true;var t=$('zp_t').value.trim(),h=$('zp_h').value;var pa=[];document.querySelectorAll('[data-zpa]').forEach(function(e){if(e.checked)pa.push(e.dataset.zpa)});if(!t||(!h.trim()&&!pa.length)){msg('اكتب عنوان الصفحة وكودًا أو اختر تطبيقات');return true}var n={id:zPF.id||id(),title:t,html:h,apps:pa,menu:$('zp_m').checked};zPF={};commit(function(){var P=PGs(),i=P.findIndex(function(x){return x.id===n.id});if(i>-1)P[i]=n;else P.push(n)});return true}
- if(d.zFetch!==undefined){zFetch();return true}
- if(d.zUpl!==undefined){zUpl();return true}
  if(d.zBuy){zChat(d.zBuy);return true}
  if(d.zCx!==undefined){clearInterval(zChatT);var cv=$('zchat');if(cv)cv.remove();return true}
  if(d.zSend!==undefined){zSend();return true}
