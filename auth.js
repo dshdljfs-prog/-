@@ -20,7 +20,22 @@
   };
   window.MS_AUTH_RULES = RULES;
 
-  var A = { cfg: false, init: false, failed: false, user: null, db: null, pending: null, syncing: false, t: null };
+  var A = { cfg: false, init: false, failed: false, user: null, db: null, dbOff: false, pending: null, syncing: false, t: null };
+
+  /* Firestore اختياري: لو الداتابيز مش موجودة أو القواعد رافضة، بنشتغل على الجهاز */
+  function fsOff() { if (A.dbOff) return true; try { return localStorage.getItem('ms_fs_off') === '1'; } catch (e) { return false; } }
+  function markFsOff() { A.dbOff = true; try { localStorage.setItem('ms_fs_off', '1'); } catch (e) {} }
+  function withTimeout(pr, ms) {
+    return new Promise(function (res) {
+      var done = false;
+      var t = setTimeout(function () { if (!done) { done = true; res(null); } }, ms);
+      pr.then(function (v) { if (!done) { done = true; clearTimeout(t); res(v); } },
+              function () { if (!done) { done = true; clearTimeout(t); res(null); } });
+    });
+  }
+  function uKey(uid) { return 'ms_user_' + uid; }
+  function uLocal(uid) { try { return JSON.parse(localStorage.getItem(uKey(uid)) || 'null'); } catch (e) { return null; } }
+  function uSave(uid, obj) { try { localStorage.setItem(uKey(uid), JSON.stringify(obj)); } catch (e) {} }
 
   /* ---------- أدوات ---------- */
   function ls(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
@@ -55,16 +70,21 @@
   function favSet(a) { lsSet('fav', a.join(',')); }
 
   function pushFavs() {
-    if (!A.user || !A.db || A.syncing) return;
+    if (!A.user || A.syncing) return;
     clearTimeout(A.t);
     A.t = setTimeout(function () {
-      if (!A.user || !A.db) return;
-      try {
-        A.db.collection('users').doc(A.user.uid).set(
-          { fav: favList(), updated: firebase.firestore.FieldValue.serverTimestamp() },
-          { merge: true }
-        ).catch(function () {});
-      } catch (e) {}
+      if (!A.user) return;
+      var uid = A.user.uid, f = favList();
+      var rec = uLocal(uid) || { name: A.user.name, email: A.user.email, photo: A.user.photo, created: Date.now() };
+      rec.fav = f; rec.updated = Date.now(); uSave(uid, rec);
+      if (A.db && !fsOff()) {
+        try {
+          A.db.collection('users').doc(uid).set(
+            { fav: f, updated: firebase.firestore.FieldValue.serverTimestamp() },
+            { merge: true }
+          ).catch(function () { markFsOff(); });
+        } catch (e) { markFsOff(); }
+      }
     }, 700);
   }
 
@@ -90,29 +110,35 @@
   }
 
   async function syncAccount() {
-    if (!A.user || !A.db) return;
-    var local = favList(), remote = [], had = false, prof = {
-      name: A.user.name,
-      email: A.user.email,
-      photo: A.user.photo,
-      lastSeen: firebase.firestore.FieldValue.serverTimestamp()
-    };
-    try {
-      var doc = await A.db.collection('users').doc(A.user.uid).get();
-      if (doc && doc.exists) {
-        had = true;
-        var d = doc.data() || {};
-        if (Array.isArray(d.fav)) remote = d.fav.filter(function (x) { return typeof x === 'string'; });
-        if (d.created) prof.created = d.created;
-      }
-    } catch (e) {}
-    if (!had) prof.created = firebase.firestore.FieldValue.serverTimestamp();
+    if (!A.user) return false;
+    var uid = A.user.uid, local = favList(), remote = [], stored = uLocal(uid) || {};
+    var prof = { name: A.user.name, email: A.user.email, photo: A.user.photo, created: stored.created || Date.now(), updated: Date.now() };
+    if (A.db && !fsOff()) {
+      try {
+        var doc = await withTimeout(A.db.collection('users').doc(uid).get(), 5000);
+        if (doc && doc.exists) {
+          var d = doc.data() || {};
+          if (Array.isArray(d.fav)) remote = d.fav.filter(function (x) { return typeof x === 'string'; });
+          if (d.created) prof.created = d.created;
+        }
+      } catch (e) { markFsOff(); }
+    }
+    if (!remote.length && Array.isArray(stored.fav)) remote = stored.fav;
     var union = local.slice();
     remote.forEach(function (x) { if (union.indexOf(x) < 0) union.push(x); });
     A.syncing = true;
     favSet(union);
     A.syncing = false;
-    try { await A.db.collection('users').doc(A.user.uid).set(Object.assign(prof, { fav: union }), { merge: true }); } catch (e) {}
+    prof.fav = union;
+    uSave(uid, prof);
+    if (A.db && !fsOff()) {
+      try {
+        await A.db.collection('users').doc(uid).set(
+          { name: prof.name, email: prof.email, photo: prof.photo, fav: union, created: prof.created, updated: firebase.firestore.FieldValue.serverTimestamp() },
+          { merge: true }
+        );
+      } catch (e) { markFsOff(); }
+    }
     return union.length !== local.length;
   }
 
@@ -314,17 +340,21 @@
     try { if (sessionStorage.getItem('ms_fr')) sessionStorage.removeItem('ms_fr'); } catch (e) {}
     load(SDK + 'firebase-app-compat.js')
       .then(function () { return load(SDK + 'firebase-auth-compat.js'); })
-      .then(function () { return load(SDK + 'firebase-firestore-compat.js'); })
       .then(function () {
         firebase.initializeApp(CFG);
         A.init = true;
-        try {
-          firebase.auth().setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(function () {});
-          A.db = firebase.firestore();
-          try { A.db.enablePersistence({ synchronizeTabs: true }).catch(function () {}); } catch (e) {}
-        } catch (e) {}
+        try { firebase.auth().setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(function () {}); } catch (e) {}
         firebase.auth().onAuthStateChanged(function (u) { onUser(u); });
         try { firebase.auth().getRedirectResult().catch(function () {}); } catch (e) {}
+        /* Firestore اختياري: لو مش موجود أو مقفول، تسجيل الدخول بيكمل عادي */
+        if (!fsOff()) {
+          load(SDK + 'firebase-firestore-compat.js').then(function () {
+            try {
+              A.db = firebase.firestore();
+              try { A.db.enablePersistence({ synchronizeTabs: true }).catch(function () {}); } catch (e) {}
+            } catch (e) { markFsOff(); }
+          }).catch(function () { markFsOff(); });
+        }
       })
       .catch(function () { A.failed = true; paint(); });
   }
