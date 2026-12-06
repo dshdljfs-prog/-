@@ -6,7 +6,7 @@ apps:[],posts:[],sections:[],bans:[],ov:{},cm:[],cmHid:[],alog:[],admins:[],pub:
 ads:{top:{on:false},mid:{on:false},bot:{on:false}},gallery:[],ticker:[],adlinks:[],
 chan:[{id:"c1",name:"مجموعة واتساب",desc:"انضم لمجموعتنا على واتساب",url:"https://chat.whatsapp.com/D4tkhgh8D5KKvQlFhX0Af2?s=cl&p=a&mlu=4&ilr=4",kind:"wa"},
 {id:"c2",name:"الــمـكــ🇲🇽ـسـيـكي🛡",desc:"تابع القناة في واتساب",url:"https://whatsapp.com/channel/0029Vb7xTVb3AzNPUC4TiU2k",kind:"wa"},
-{id:"c3",name:"تيك توك",desc:"@b_o_d_a_04",url:"https://www.tiktok.com/@b_o_d_a_04",kind:"tt"},
+{id:"c3",name:"تيك توك",desc:"@b__o__d__a__04",url:"https://www.tiktok.com/@b__o__d__a__04",kind:"tt"},
 {id:"c4",name:"فيسبوك",desc:"تابع صفحتنا على فيسبوك",url:"https://www.facebook.com/share/1GogYKyH26/",kind:"fb"}]};
 function ensure(d){var D=JSON.parse(JSON.stringify(DEF)),k;d=d||{};for(k in D)if(d[k]===undefined)d[k]=D[k];
  d.cfg=d.cfg||D.cfg;for(k in D.cfg)if(d.cfg[k]===undefined)d.cfg[k]=D.cfg[k];
