@@ -33,7 +33,7 @@ isAdm=!!role;
 /* ---------- helpers ---------- */
 function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){}return null}
 function esc(s){var d=document.createElement('div');d.textContent=s==null?'':String(s);return d.innerHTML}
-function ico(n,c){return '<svg class="ic'+(c?' '+c:'')+'" aria-hidden="true" focusable="false"><use href="#i-'+n+'"/></svg>'}
+function ico(n,c){return '<svg class="ic'+(c?' '+c:'')+'" width="24" height="24" aria-hidden="true" focusable="false"><use href="#i-'+n+'"/></svg>'}
 var CATICON={'ألعاب':'gamepad','تطبيقات':'apps','أدوات':'wrench','شروحات':'book','مدفوعة':'diamond'};
 var CATART={'ألعاب':'linear-gradient(135deg,#7c3aed,#4338ca)','تطبيقات':'linear-gradient(135deg,#0ea5e9,#2563eb)','أدوات':'linear-gradient(135deg,#f59e0b,#ef4444)','شروحات':'linear-gradient(135deg,#10b981,#0d9488)','مدفوعة':'linear-gradient(135deg,#a855f7,#db2777)'};
 function catIcon(k){return CATICON[k]||'apps'}
@@ -43,7 +43,7 @@ function chipLabel(k){return k==='⭐ المفضلة'?'المفضلة':k}
 function lbl(s){try{return String(s==null?'':s).replace(/^[\s\u200d\ufe0f]*(?:\p{Extended_Pictographic}|\p{Emoji_Component})[\s\u200d\ufe0f]*/u,'')}catch(e){return String(s==null?'':s)}}
 function catCards(c){var ks=(c.cats||[]).filter(function(k){return S.apps.some(function(a){return a.cat===k})});if(!ks.length)return '';
  return '<div class="catrow">'+ks.map(function(k){var n=S.apps.filter(function(a){return a.cat===k}).length;
- return '<button class="catcard" data-cat="'+esc(k)+'"><span class="catimg" style="background-image:'+catArt(k)+'"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-'+catIcon(k)+'"/></svg></span><b>'+esc(k)+'</b><small>'+n+' تطبيق</small></button>'}).join('')+'</div>'}
+ return '<button class="catcard" data-cat="'+esc(k)+'"><span class="catimg" style="background-image:'+catArt(k)+'"><svg class="ic" width="24" height="24" aria-hidden="true" focusable="false"><use href="#i-'+catIcon(k)+'"/></svg></span><b>'+esc(k)+'</b><small>'+n+' تطبيق</small></button>'}).join('')+'</div>'}
 function url(u){u=String(u||'').trim();if(/^(https?:\/\/|uploads\/)/i.test(u))return u;if(/^[\w-]+(\.[\w-]+)+/.test(u))return 'https://'+u;return ''}
 function hexB(buf){return Array.from(new Uint8Array(buf)).map(function(x){return x.toString(16).padStart(2,'0')}).join('')}
 function sha(s){return crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)).then(hexB)}
@@ -157,7 +157,7 @@ function appCard(x){var r=agg(x.id),d=dlc(x.id),pubA=can('pub'),ic=x.icon||(x.sh
  '</div></div>'}
 function secApps(sc){var a;if(sc.kind==='cat')a=S.apps.filter(function(x){return x.cat===sc.cat});else if(sc.kind==='feat')a=S.apps.filter(function(x){return x.feat});else if(sc.kind==='new')a=S.apps.slice().sort(function(x,y){return y.date-x.date});else if(sc.kind==='top')a=S.apps.slice().sort(function(x,y){return agg(y.id).avg-agg(x.id).avg});else a=(sc.ids||[]).map(function(i){return S.apps.find(function(x){return x.id===i})}).filter(Boolean);return a}
 function tile(x){var i=x.icon||(x.shots&&x.shots[0]);return '<div class="tl" data-app="'+x.id+'"><span class="tli" '+(i?'style="background-image:url('+esc(im(i))+')"':'')+'>'+(i?'':''+ico('apps')+'')+'</span><b>'+esc(x.name)+'</b><small>'+esc((x.desc||'').slice(0,90))+'</small></div>'}
-function secHTML(sc){var a=secApps(sc);if(!a.length)return '';return '<div class="sc"><div class="sch" data-sec="'+sc.id+'"><span class="secimg" style="background-image:'+catArt(sc.cat)+'"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-'+(sc.cat?catIcon(sc.cat):'apps')+'"/></svg></span><h2>'+esc(sc.title)+'</h2><span class="chev">'+ico('chevron')+'</span></div><div class="row">'+a.slice(0,sc.kind==='manual'?40:12).map(tile).join('')+'</div></div>'}
+function secHTML(sc){var a=secApps(sc);if(!a.length)return '';return '<div class="sc"><div class="sch" data-sec="'+sc.id+'"><span class="secimg" style="background-image:'+catArt(sc.cat)+'"><svg class="ic" width="24" height="24" aria-hidden="true" focusable="false"><use href="#i-'+(sc.cat?catIcon(sc.cat):'apps')+'"/></svg></span><h2>'+esc(sc.title)+'</h2><span class="chev">'+ico('chevron')+'</span></div><div class="row">'+a.slice(0,sc.kind==='manual'?40:12).map(tile).join('')+'</div></div>'}
 function grid(list){return list.length?'<div class="grid">'+list.map(appCard).join('')+'</div>':'<div class="empty">لا توجد تطبيقات مطابقة.</div>'}
 function sideHTML(){var h='';
  if(S.chan.length)h+='<div class="sb"><h3>'+ico('mega')+' تابعنا على</h3>'+S.chan.map(function(c){return '<a class="ch" href="'+esc(url(c.url))+'" target="_blank" rel="noopener" style="--c:'+esc(chColor(c))+'"><span class="chi">'+chIcon(c)+'</span><span class="cht"><b>'+esc(c.name)+'</b><small>'+esc(c.desc)+'</small></span><span class="go">‹</span></a>'}).join('')+'</div>';
