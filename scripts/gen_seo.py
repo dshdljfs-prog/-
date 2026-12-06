@@ -1,0 +1,383 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""مولّد صفحات البحث لمتجر بوده المكسيكي.
+
+بيقرا data.json ويطلّع:
+  - app/<id>/index.html  صفحة ثابتة لكل تطبيق (عنوان، وصف، صور، بيانات منظمة، رابط تحميل)
+  - sitemap.xml          خريطة الموقع
+  - تحديث قسم التطبيقات في index.html بين العلامات SEO:APPS-LIST / SEO:APPS-LD
+
+التطبيقات اللي في seo-noindex.txt أو اسمها فيه "مهكر/مود" بتتعمل بصفحة noindex
+وبتتشال من الخريطة ومن قايمة الرئيسية.
+
+بيشتغل من غير أي مكتبات خارجية. التشغيل: python3 scripts/gen_seo.py
+"""
+import json
+import os
+import re
+import html
+import datetime
+import shutil
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+BASE = "https://dshdljfs-prog.github.io/-/"
+SITE_NAME = "متجر بوده المكسيكي"
+AUTHOR = "بوده المكسيكي"
+MOD_RE = re.compile(r"مهكر|مود|modded|mod apk", re.I)
+
+
+def esc(s):
+    return html.escape(str(s or ""), quote=True)
+
+
+def txt(s):
+    return html.escape(str(s or ""), quote=False)
+
+
+def absu(u):
+    u = (u or "").strip()
+    if not u:
+        return ""
+    if re.match(r"^https?://", u):
+        return u
+    return BASE + u.lstrip("/")
+
+
+def is_http(u):
+    return bool(re.match(r"^https?://", (u or "").strip()))
+
+
+def plain(desc):
+    s = re.sub(r"[ \t]+", " ", str(desc or ""))
+    s = re.sub(r"\s+", " ", s)
+    return s.strip()
+
+
+def clip(s, n):
+    s = plain(s)
+    if len(s) <= n:
+        return s
+    cut = s[:n]
+    if " " in cut:
+        cut = cut[: cut.rfind(" ")]
+    return cut + "…"
+
+
+def iso_date(ms):
+    try:
+        return datetime.datetime.utcfromtimestamp(int(ms) / 1000).strftime("%Y-%m-%d")
+    except Exception:
+        return datetime.date.today().strftime("%Y-%m-%d")
+
+
+def paras(desc):
+    out = []
+    for block in re.split(r"\n\s*\n|\n", str(desc or "")):
+        b = block.strip()
+        if b:
+            out.append("<p>%s</p>" % txt(b))
+    return "\n".join(out)
+
+
+CAT_MAP = {
+    "تطبيقات": "UtilitiesApplication",
+    "ألعاب": "GameApplication",
+    "أدوات": "UtilitiesApplication",
+    "شروحات": "EducationalApplication",
+    "مدفوعة": "BusinessApplication",
+}
+
+STYLE = """
+:root{--bg:#fff;--card:#fff;--tx:#161616;--mut:#6b7280;--bd:#e5e7eb;--soft:#f5f5f7;--a:#9b3fc4;--g:linear-gradient(90deg,#9b3fc4,#e0506a);--top:#121214}
+@media (prefers-color-scheme:dark){:root{--bg:#0e0e12;--card:#17171d;--tx:#f1f1f4;--mut:#a0a3b1;--bd:#2a2a33;--soft:#22222b}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:"Segoe UI",Tahoma,Arial,sans-serif;line-height:1.8}
+a{color:var(--a)}
+.top{background:var(--top);border-bottom:3px solid var(--a);padding:10px 16px}
+.top .in{max-width:900px;margin:0 auto;display:flex;align-items:center;gap:10px;justify-content:space-between;flex-wrap:wrap}
+.top a.brand{color:#fff;text-decoration:none;font-weight:700;font-size:1.05rem}
+.top a.brand img{height:32px;vertical-align:middle;border-radius:8px;background:#0b0d0b;padding:2px;margin-inline-end:8px}
+.top .lnk a{color:#e9d5ff;text-decoration:none;margin-inline-start:14px;font-size:.95rem}
+main{max-width:900px;margin:0 auto;padding:18px 16px 40px}
+.crumb{font-size:.9rem;color:var(--mut);margin:6px 0 14px}
+.crumb a{color:var(--mut);text-decoration:none}
+.hero{display:flex;gap:16px;align-items:center;flex-wrap:wrap;border:1px solid var(--bd);background:var(--card);border-radius:18px;padding:16px;margin-bottom:18px}
+.hero img.ic{width:96px;height:96px;object-fit:contain;border-radius:18px;background:var(--soft);padding:6px;flex:0 0 auto}
+.hero h1{margin:0 0 6px;font-size:1.5rem;line-height:1.4}
+.hero .sub{margin:0;color:var(--mut);font-size:.95rem}
+.tags{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.tag{background:var(--soft);border:1px solid var(--bd);border-radius:99px;padding:2px 12px;font-size:.85rem;color:var(--mut)}
+.btn{display:inline-block;background:var(--g);color:#fff;text-decoration:none;font-weight:700;border-radius:12px;padding:12px 26px;margin:6px 0}
+.btn.alt{background:var(--soft);color:var(--tx);border:1px solid var(--bd);font-weight:600;padding:10px 20px}
+.lead{font-size:1.05rem;background:var(--soft);border-inline-start:4px solid var(--a);border-radius:10px;padding:10px 14px}
+section.block{border:1px solid var(--bd);background:var(--card);border-radius:16px;padding:16px;margin:16px 0}
+section.block h2{font-size:1.15rem;margin:0 0 10px}
+.desc p{margin:0 0 10px}
+.shots{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+.shots img{width:100%;border-radius:12px;border:1px solid var(--bd);display:block}
+.rel{display:flex;gap:10px;flex-wrap:wrap}
+.rel a{display:flex;align-items:center;gap:8px;border:1px solid var(--bd);border-radius:12px;padding:8px 12px;text-decoration:none;color:var(--tx);background:var(--soft);font-size:.95rem}
+.rel a img{width:32px;height:32px;border-radius:8px;object-fit:contain;background:#fff}
+footer{border-top:1px solid var(--bd);margin-top:26px;padding:16px 0 0;color:var(--mut);font-size:.9rem}
+footer a{color:var(--mut)}
+"""
+
+
+def page(app, related, noindex):
+    aid = app["id"]
+    name = app.get("name") or "تطبيق"
+    cat = app.get("cat") or "تطبيقات"
+    ver = app.get("ver") or ""
+    size = app.get("size") or ""
+    desc = app.get("desc") or ""
+    icon = absu(app.get("icon") or "icon-192.png")
+    shots = [absu(s) for s in (app.get("shots") or []) if s]
+    apk = absu(app.get("url") or "")
+    url = BASE + "app/%s/" % aid
+    date = iso_date(app.get("date"))
+    title = ("%s — تحميل APK | %s" % (name, SITE_NAME)) if apk else ("%s | %s" % (name, SITE_NAME))
+    mdesc = clip("تحميل %s %s من %s. %s" % (name, ver, SITE_NAME, desc), 158)
+    catmap = CAT_MAP.get(cat, "UtilitiesApplication")
+    robots = "noindex,follow" if noindex else "index,follow,max-image-preview:large"
+
+    ld = {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": name,
+        "url": url,
+        "inLanguage": "ar",
+        "operatingSystem": "Android",
+        "applicationCategory": catmap,
+        "description": clip(desc, 320),
+        "image": icon,
+        "datePublished": date,
+        "author": {"@type": "Person", "name": AUTHOR, "url": BASE + "about.html"},
+        "publisher": {"@type": "Organization", "name": SITE_NAME, "url": BASE},
+        "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EGP", "availability": "https://schema.org/InStock"},
+    }
+    if ver:
+        ld["softwareVersion"] = ver
+    if shots:
+        ld["screenshot"] = shots[:4]
+    if apk:
+        ld["downloadUrl"] = apk
+    crumb = {
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+            {"@type": "ListItem", "position": 1, "name": "الرئيسية", "item": BASE},
+            {"@type": "ListItem", "position": 2, "name": cat, "item": BASE},
+            {"@type": "ListItem", "position": 3, "name": name, "item": url},
+        ],
+    }
+
+    rel_html = ""
+    if related:
+        items = []
+        for r in related:
+            ri = absu(r.get("icon") or "icon-192.png")
+            items.append(
+                '<a href="%s"><img src="%s" alt="%s" loading="lazy" width="32" height="32">%s</a>'
+                % (BASE + "app/%s/" % r["id"], esc(ri), esc(r.get("name")), esc(r.get("name")))
+            )
+        rel_html = (
+            '<section class="block"><h2>تطبيقات تانية من المتجر</h2><div class="rel">%s</div></section>'
+            % "".join(items)
+        )
+
+    shots_html = ""
+    if shots:
+        shots_html = '<section class="block"><h2>صور من التطبيق</h2><div class="shots">%s</div></section>' % "".join(
+            '<img src="%s" alt="%s — صورة %d" loading="lazy">' % (esc(s), esc(name), i + 1)
+            for i, s in enumerate(shots[:12])
+        )
+
+    meta_bits = ["القسم: %s" % cat]
+    if ver:
+        meta_bits.append("الإصدار: %s" % ver)
+    if size:
+        meta_bits.append("الحجم: %s" % size)
+    meta_bits.append("تاريخ الإضافة: %s" % date)
+    meta_line = " · ".join(meta_bits)
+    dl_attr = ' rel="nofollow noopener"' if is_http(app.get("url")) else ""
+
+    return """<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{title}</title>
+<meta name="description" content="{mdesc}">
+<meta name="robots" content="{robots}">
+<link rel="canonical" href="{url}">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="{site}">
+<meta property="og:locale" content="ar_AR">
+<meta property="og:title" content="{name} — تحميل من {site}">
+<meta property="og:description" content="{mdesc}">
+<meta property="og:url" content="{url}">
+<meta property="og:image" content="{icon}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="{name} — تحميل من {site}">
+<meta name="twitter:description" content="{mdesc}">
+<meta name="twitter:image" content="{icon}">
+<link rel="icon" href="{base}favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="192x192" href="{base}icon-192.png">
+<link rel="apple-touch-icon" href="{base}apple-touch-icon.png">
+<script type="application/ld+json">{ld}</script>
+<script type="application/ld+json">{crumb}</script>
+<style>{style}</style>
+</head>
+<body>
+<div class="top"><div class="in">
+  <a class="brand" href="{base}"><img src="{base}icon-96.png" alt="{site}" width="32" height="32">{site}</a>
+  <div class="lnk"><a href="{base}">الرئيسية</a><a href="{base}about.html">عن المتجر</a><a href="{base}app/{aid}/#download">تحميل</a></div>
+</div></div>
+<main>
+  <nav class="crumb" aria-label="مسار التنقل"><a href="{base}">الرئيسية</a> › <a href="{base}">{cat}</a> › <span>{name}</span></nav>
+  <div class="hero">
+    <img class="ic" src="{icon}" alt="أيقونة {name}" width="96" height="96">
+    <div style="min-width:0;flex:1">
+      <h1>{name}</h1>
+      <p class="sub">{meta_line}</p>
+      <div class="tags"><span class="tag">{cat}</span>{ver_tag}{size_tag}<span class="tag">تحميل مباشر</span></div>
+    </div>
+  </div>
+  <p class="lead">تحميل {name} {ver_txt} من {site} — صفحة التطبيق الرسمية على المتجر، فيها الوصف الكامل وصور التطبيق ورابط التحميل.</p>
+  <p><a class="btn" id="download" href="{apk}"{dl_attr}>⬇ تحميل {name}{apk_ext}</a> <a class="btn alt" href="{base}#app={aid}">افتح التطبيق في المتجر</a></p>
+  <section class="block desc"><h2>وصف {name}</h2>
+{paras}
+  </section>
+  {shots_html}
+  {rel_html}
+  <footer>
+    <p>{site} — تصميم تطبيقات ومواقع ومونتاج. صفحة {name} على <a href="{url}">{url}</a>. شوف كل التطبيقات من <a href="{base}">الصفحة الرئيسية</a> أو اقرأ <a href="{base}about.html">عن بوده المكسيكي</a>.</p>
+  </footer>
+</main>
+</body>
+</html>
+""".format(
+        title=esc(title), mdesc=esc(mdesc), url=url, base=BASE, site=SITE_NAME, robots=robots,
+        name=esc(name), icon=esc(icon), aid=aid, cat=esc(cat), meta_line=esc(meta_line),
+        ver_tag='<span class="tag">v%s</span>' % esc(ver) if ver else "",
+        size_tag='<span class="tag">%s</span>' % esc(size) if size else "",
+        ver_txt=esc(ver) if ver else "",
+        apk=esc(apk), apk_ext=" APK" if apk.lower().endswith(".apk") else "", dl_attr=dl_attr,
+        paras=paras(desc), shots_html=shots_html, rel_html=rel_html,
+        ld=json.dumps(ld, ensure_ascii=False), crumb=json.dumps(crumb, ensure_ascii=False),
+        style=STYLE,
+    )
+
+
+def load_noindex():
+    ids = set()
+    p = os.path.join(ROOT, "seo-noindex.txt")
+    if os.path.exists(p):
+        for line in open(p, encoding="utf-8"):
+            line = line.strip()
+            if line and not line.startswith("#"):
+                ids.add(line)
+    return ids
+
+
+def patch_index_html(apps):
+    p = os.path.join(ROOT, "index.html")
+    if not os.path.exists(p):
+        return "index.html مش موجود"
+    h = open(p, encoding="utf-8").read()
+    items = "\n      ".join(
+        '<li><a href="%sapp/%s/">%s</a> — %s</li>' % (BASE, a["id"], txt(a.get("name")), txt(a.get("cat") or ""))
+        for a in apps
+    )
+    section = (
+        "  <!-- SEO:APPS-LIST:START -->\n"
+        '  <section id="allapps" style="max-width:1180px;margin:24px auto 0;padding:18px;border:1px solid var(--bd);border-radius:16px;background:var(--card)">\n'
+        '    <h2 style="margin:0 0 8px;font-size:1.3rem">كل التطبيقات والألعاب في المتجر</h2>\n'
+        '    <p style="margin:0 0 10px;color:var(--mut);font-size:.95rem">كل تطبيق له صفحة خاصة فيها الوصف الكامل والصور ورابط التحميل المباشر.</p>\n'
+        '    <ul style="margin:0;padding-inline-start:20px;line-height:2">\n      '
+        + items
+        + "\n    </ul>\n  </section>\n"
+        "  <!-- SEO:APPS-LIST:END -->"
+    )
+    ld = {
+        "@context": "https://schema.org",
+        "@type": "ItemList",
+        "@id": BASE + "#apps",
+        "name": "تطبيقات وألعاب متجر بوده المكسيكي",
+        "numberOfItems": len(apps),
+        "itemListElement": [
+            {"@type": "ListItem", "position": i + 1, "name": a.get("name"), "url": BASE + "app/%s/" % a["id"]}
+            for i, a in enumerate(apps)
+        ],
+    }
+    ld_block = '<!-- SEO:APPS-LD:START --><script type="application/ld+json">%s</script><!-- SEO:APPS-LD:END -->' % json.dumps(
+        ld, ensure_ascii=False, separators=(",", ":")
+    )
+    if "<!-- SEO:APPS-LIST:START -->" not in h or "<!-- SEO:APPS-LIST:END -->" not in h:
+        return "علامات SEO:APPS-LIST مش موجودة في index.html — القسم ماتحدّثش"
+    new = re.sub(r"(?m)^[ \t]*<!-- SEO:APPS-LIST:START -->.*?<!-- SEO:APPS-LIST:END -->", lambda m: section, h, flags=re.S)
+    new = re.sub(r"<!-- SEO:APPS-LD:START -->.*?<!-- SEO:APPS-LD:END -->", lambda m: ld_block, new, flags=re.S)
+    if new == h:
+        return "index.html زي ما هو (%d تطبيق)" % len(apps)
+    open(p, "w", encoding="utf-8").write(new)
+    return "index.html اتحدّث (%d تطبيق)" % len(apps)
+
+
+def main():
+    data_path = os.path.join(ROOT, "data.json")
+    D = json.load(open(data_path, encoding="utf-8"))
+    apps = [a for a in D.get("apps", []) if a.get("id")]
+    listed = set(load_noindex())
+
+    def noindex(a):
+        return a["id"] in listed or bool(MOD_RE.search("%s %s" % (a.get("name", ""), a.get("desc", ""))))
+
+    hidden = {a["id"] for a in apps if noindex(a)}
+    public = [a for a in apps if a["id"] not in hidden]
+
+    by_cat = {}
+    for a in public:
+        by_cat.setdefault(a.get("cat") or "", []).append(a)
+
+    app_dir = os.path.join(ROOT, "app")
+    os.makedirs(app_dir, exist_ok=True)
+    keep = set()
+    for a in apps:
+        aid = a["id"]
+        keep.add(aid)
+        rel = [x for x in by_cat.get(a.get("cat") or "", []) if x["id"] != aid][:6]
+        if len(rel) < 3:
+            rel += [x for x in public if x["id"] != aid and x not in rel][: 3 - len(rel)]
+        d = os.path.join(app_dir, aid)
+        os.makedirs(d, exist_ok=True)
+        with open(os.path.join(d, "index.html"), "w", encoding="utf-8") as f:
+            f.write(page(a, rel, aid in hidden))
+
+    removed = 0
+    for name in os.listdir(app_dir):
+        full = os.path.join(app_dir, name)
+        if os.path.isdir(full) and name not in keep:
+            shutil.rmtree(full)
+            removed += 1
+
+    today = datetime.date.today().strftime("%Y-%m-%d")
+    urls = [
+        "<loc>%s</loc><lastmod>%s</lastmod><priority>1.0</priority>" % (BASE, today),
+        "<loc>%sabout.html</loc><lastmod>%s</lastmod><priority>0.8</priority>" % (BASE, today),
+    ]
+    for a in public:
+        urls.append("<loc>%sapp/%s/</loc><lastmod>%s</lastmod><priority>0.7</priority>" % (BASE, a["id"], iso_date(a.get("date"))))
+    sm = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+    sm += "\n".join("<url>%s</url>" % u for u in urls) + "\n</urlset>\n"
+    with open(os.path.join(ROOT, "sitemap.xml"), "w", encoding="utf-8") as f:
+        f.write(sm)
+
+    msg = patch_index_html(public)
+    print("صفحات: %d (منهم %d noindex) | خريطة: %d رابط | %s | صفحات قديمة اتمسحت: %d"
+          % (len(apps), len(hidden), len(urls), msg, removed))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

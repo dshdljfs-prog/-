@@ -1,0 +1,40 @@
+name: SEO pages
+
+# بيولّد صفحة بحث ثابتة لكل تطبيق + sitemap.xml كل مرة data.json يتغيّر،
+# والتطبيقات اللي في seo-noindex.txt (أو اسمها فيه "مهكر/مود") بتتعمل noindex.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - data.json
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: seo-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Generate app pages and sitemap
+        run: python3 scripts/gen_seo.py
+      - name: Commit and push if something changed
+        run: |
+          if [ -z "$(git status --porcelain)" ]; then
+            echo "مفيش تغيير، مش هنعمل كوميت"
+            exit 0
+          fi
+          git config user.name "seo-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "SEO: تحديث صفحات التطبيقات تلقائيًا"
+          git push
