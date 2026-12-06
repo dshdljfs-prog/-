@@ -56,7 +56,7 @@ function normPhone(p){var d=digits(p);return d.length>10?d.slice(-10):d}
 function normName(n){return String(n||'').trim().replace(/\s+/g,' ').toLowerCase()}
 function waNum(p){var d=digits(p);if(d.indexOf('00')===0)d=d.slice(2);else if(d[0]==='0')d='20'+d.slice(1);return d}
 function ytId(u){var m=String(u||'').match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/|v\/))([\w-]{11})/);return m?m[1]:''}
-var RAW=null;(function(){var h=location.hostname,p=location.pathname.split('/')[1];/* own-host: no raw.githubusercontent rewrite */})();
+var RAW=null,SZ={};(function(){var h=location.hostname,p=location.pathname.split('/')[1];/* own-host: no raw.githubusercontent rewrite */})();
 var PV={};function im(u){if(!u)return '';if(PV[u])return PV[u];if(RAW&&/^uploads\//.test(u))return RAW+u;return u}
 var ICO={
 wa:'<svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 0 0-7.7 13.6L3 21l4.5-1.2A9 9 0 1 0 12 3z" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><g transform="translate(6.3 6.3) scale(.5)"><path fill="#fff" d="M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/></g></svg>',
@@ -145,7 +145,7 @@ var taps=[];$('lock').addEventListener('click',function(){if(blocked||!S.maint.o
 function fav(i){return (ls('fav')||'').split(',').indexOf(i)>-1}
 function thumb(x){var i=(x.shots&&x.shots[0])||x.icon;return i?'style="background-image:url('+esc(im(i))+')"':''}
 function appCard(x){var r=agg(x.id),d=dlc(x.id),pubA=can('pub'),ic=x.icon||(x.shots&&x.shots[0]);
- var tags=(x.feat?'<span class="badge feat">'+ico('star')+' مميز</span>':'')+(x.paid?'<span class="badge paid">'+ico('diamond')+' '+esc(x.price||'مدفوع')+'</span>':'')+'<span class="atag">'+esc(x.cat)+'</span>'+(x.size?'<span class="atag">'+esc(x.size)+'</span>':'')+(x.ver?'<span class="atag">v'+esc(x.ver)+'</span>':'');
+ var tags=(x.feat?'<span class="badge feat">'+ico('star')+' مميز</span>':'')+(x.paid?'<span class="badge paid">'+ico('diamond')+' '+esc(x.price||'مدفوع')+'</span>':'')+'<span class="atag">'+esc(x.cat)+'</span>'+(szOf(x)?'<span class="atag">'+esc(szOf(x))+'</span>':'')+(x.ver?'<span class="atag">v'+esc(x.ver)+'</span>':'');
  return '<div class="card"><div class="acard"><div class="acard-h" data-app="'+x.id+'" role="button" tabindex="0">'+
  '<span class="aicon"'+(ic?' style="background-image:url('+esc(im(ic))+')"':'')+'>'+(ic?'':''+ico('apps')+'')+'</span>'+
  '<div class="acard-t"><h3>'+esc(x.name)+'</h3><div class="adev">'+esc(String(S.cfg.author||'').trim())+'</div>'+
@@ -203,7 +203,7 @@ function openHashApp(){var m=String(location.hash||'').match(/^#app=([^&]+)/);if
 window.addEventListener('hashchange',function(){if(/^#app=/.test(location.hash))openHashApp()});
 function openApp(i){var x=S.apps.find(function(a){return a.id===i});if(!x)return;cur=i;try{history.replaceState(null,'','#app='+encodeURIComponent(i))}catch(e){}var rh=ratingHTML(i),yt=ytId(x.yt);
  modal('<div style="display:flex;gap:12px;align-items:center;margin-top:14px">'+(x.icon?'<img src="'+esc(im(x.icon))+'" alt="'+esc(x.name)+'" width="72" height="72" style="border-radius:16px;object-fit:cover">':'<span style="font-size:3rem">'+ico('apps')+'</span>')+'<div><h2 style="margin:0">'+esc(x.name)+'</h2><div id="rsum">'+rh.sum+'</div></div></div>'+
- '<div class="info"><div>'+ico('tag')+' '+esc(x.cat)+'</div><div><span class="sz">'+DL+esc(x.size||'—')+'</span></div><div>'+ico('tag')+' '+esc(x.ver||'—')+'</div></div>'+'<button class="btn ol" data-share-app="'+esc(i)+'" style="width:100%;margin:6px 0 10px">'+ico('link')+' مشاركة التطبيق</button>'+
+ '<div class="info"><div>'+ico('tag')+' '+esc(x.cat)+'</div><div><span class="sz">'+DL+esc(szOf(x)||'—')+'</span></div><div>'+ico('tag')+' '+esc(x.ver||'—')+'</div></div>'+'<button class="btn ol" data-share-app="'+esc(i)+'" style="width:100%;margin:6px 0 10px">'+ico('link')+' مشاركة التطبيق</button>'+
  (x.shots&&x.shots.length?'<div class="shots">'+x.shots.map(function(s,k){return '<img src="'+esc(im(s))+'" alt="'+esc(x.name)+' — لقطة شاشة '+(k+1)+'" loading="lazy" decoding="async">'}).join('')+'</div>':'')+
  (yt?'<div class="vid"><iframe src="https://www.youtube-nocookie.com/embed/'+yt+'" loading="lazy" allowfullscreen allow="encrypted-media; picture-in-picture; fullscreen" referrerpolicy="strict-origin-when-cross-origin" title="شرح التطبيق"></iframe></div>':'')+
  '<p style="white-space:pre-wrap">'+esc(x.desc)+'</p>'+ad('mid')+
@@ -510,6 +510,7 @@ var zEd=false,zCur={},zPF={},zChatApp='',zChatT=null;
 function EDs(){S.ed=S.ed||{};S.ed.ov=S.ed.ov||[];S.ed.css=S.ed.css||'';S.ed.js=S.ed.js||'';return S.ed}
 function PGs(){S.pages=S.pages||[];return S.pages}
 function zFind(i){return S.apps.find(function(x){return x.id===i})}
+function szOf(x){var e=x?SZ[x.id]:null;var b=e?(typeof e==='number'?e:(+e.b||0)):0;return b>0?zSize(b):''}
 function zSize(b){return b>=1073741824?(b/1073741824).toFixed(2)+' جيجابايت':b>=1048576?(b/1048576).toFixed(1)+' ميجابايت':Math.max(1,Math.ceil(b/1024))+' كيلوبايت'}
 [['apps','التطبيقات'],['sec','الأقسام'],['msgs','الرسائل'],['users','المستخدمون'],['vis','الزوار'],['cmt','التعليقات'],['log','السجل'],['posts','المقالات'],['tk','الشريط'],['ads','الإعلانات'],['ch','القنوات'],['th','الثيمات'],['media','الصور'],['ed','محرر الموقع'],['pg','الصفحات'],['paid','المدفوعة'],['bc','بث الرسائل'],['bot','الروبوت'],['launch','الإطلاق والإشعارات']].forEach(function(p){PERMS.push(['t_'+p[0],' تبويب '+p[1]])});
 (function(){var s=document.createElement('style');s.textContent='.zbar{position:fixed;bottom:84px;left:50%;transform:translateX(-50%);z-index:99;background:#111;color:#fff;border-radius:99px;padding:8px 16px;display:flex;gap:10px;align-items:center;box-shadow:0 6px 18px #0007;font-size:.9rem}.zbar button{background:#16a34a;color:#fff;border:0;border-radius:99px;padding:6px 14px;cursor:pointer}'+
@@ -1032,6 +1033,7 @@ async function loadData(){
  if(g&&g.repo&&g.token)d=await remoteData();
  if(!d&&RAW)d=await fj(RAW+'data.json?t='+Date.now());
  if(!d)d=await fj('data.json');
+ try{var _sz=await fj((RAW||'')+'sizes.json?t='+Date.now());if(_sz&&_sz.sizes)SZ=_sz.sizes}catch(e){}
  var l=null;try{l=JSON.parse(ls('bk')||'null')}catch(e){}
  if(l&&l.ver&&(!d||!d.ver||l.ver>d.ver))d=l;
  if(d&&d.apps){S=ensure(d);baseVer=S.ver||0;
