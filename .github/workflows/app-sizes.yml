@@ -1,0 +1,51 @@
+name: App sizes
+
+# بيقيس حجم ملف التنزيل الحقيقي لكل تطبيق (من المستودع أو من الرابط الخارجي)
+# ويكتب sizes.json كل مرة data.json أو ملفات uploads تتغيّر، والسايت بيقرا
+# الملف ده ويعرض الحجم الحقيقي على الكارت وصفحة التطبيق. التطبيق اللي مفيش
+# له ملف حقيقي مبيتعرض له حجم خالص.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - data.json
+      - uploads/**
+      - scripts/gen_sizes.py
+      - .github/workflows/app-sizes.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: app-sizes
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Measure real download sizes
+        run: python3 scripts/gen_sizes.py
+      - name: Commit and push if something changed
+        run: |
+          if [ -z "$(git status --porcelain)" ]; then
+            echo "مفيش تغيير، مش هنعمل كوميت"
+            exit 0
+          fi
+          git config user.name "sizes-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add sizes.json
+          git commit -m "Sizes: تحديث أحجام التطبيقات تلقائيًا"
+          for i in 1 2 3; do
+            git pull --rebase --autostash origin main && git push && exit 0
+            echo "المحاولة $i فشلت، بنعيد بعد 5 ثواني"
+            sleep 5
+          done
+          echo "مقدرتش أرفع التحديث" >&2
+          exit 1
