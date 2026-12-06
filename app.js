@@ -114,12 +114,14 @@ function evt(m){post(m)}
 async function sendSealed(o){if(!S.pub||!S.logTopic)throw {message:'هذه الخدمة غير مفعّلة حاليًا'};var ok=await post(await seal(o));if(!ok)throw {message:'تعذّر الإرسال، تأكد من الإنترنت وحاول مرة أخرى'}}
 
 /* ---------- visitor accounts / bans ---------- */
-function me(){try{return JSON.parse(ls('me')||'null')}catch(e){return null}}
+function me(){var g=(window.MSAuth&&MSAuth.me)?MSAuth.me():null;if(g)return g;try{return JSON.parse(ls('me')||'null')}catch(e){return null}}
 function uid(){var u=ls('uid');if(!u){u=rnd();ls('uid',u)}return u}
-async function checkBan(){if(!S.bans.length){blocked=false;return}var m=me(),h={u:await ph('u:'+uid())};if(m){h.n=await ph('n:'+normName(m.n));h.p=await ph('p:'+normPhone(m.p))}if(IPV)h.i=await ph('i:'+IPV);blocked=S.bans.some(function(b){if(b.until&&b.until<Date.now())return false;return (b.hi&&b.hi===h.i)||(b.hu&&b.hu===h.u)||(b.hn&&b.hn===h.n)||(b.hp&&b.hp===h.p)})}
+async function checkBan(){if(!S.bans.length){blocked=false;return}var m=me(),h={u:await ph('u:'+uid())};if(m){h.n=await ph('n:'+normName(m.n));if(m.p)h.p=await ph('p:'+normPhone(m.p))}if(IPV)h.i=await ph('i:'+IPV);blocked=S.bans.some(function(b){if(b.until&&b.until<Date.now())return false;return (b.hi&&b.hi===h.i)||(b.hu&&b.hu===h.u)||(b.hn&&b.hn===h.n)||(b.hp&&b.hp===h.p)})}
 function gate(){if(blocked)return false;if(S.cfg.reqLogin&&!me()){userModal('سجّل دخولك أولًا للمتابعة');return false}return true}
-function updUser(){var b=$('ubtn');if(b){b.classList.toggle('on',!!me());b.setAttribute('aria-label',me()?'حسابك':'تسجيل الدخول')}}
-function userModal(note){var m=me();if(m){modal('<h3 style="margin-top:24px">'+ico('user')+' حسابك</h3><p><b>'+esc(m.n)+'</b><br><span dir="ltr">'+esc(m.p)+'</span></p><button class="btn dg" data-ulogout>تسجيل الخروج</button>');return}
+function updUser(){var b=$('ubtn');if(b){b.classList.toggle('on',!!me());b.setAttribute('aria-label',me()?'حسابك':'تسجيل الدخول')}if(window.MSAuth&&MSAuth.paint)MSAuth.paint()}
+function userModal(note){if(window.MSAuth&&MSAuth.openAccount){MSAuth.openAccount(note||'',userModalLocal);return}userModalLocal(note)}
+window.__msLocalUserModal=userModalLocal;
+function userModalLocal(note){var m=me();if(m){modal('<h3 style="margin-top:24px">'+ico('user')+' حسابك</h3><p><b>'+esc(m.n)+'</b><br><span dir="ltr">'+esc(m.p)+'</span></p><button class="btn dg" data-ulogout>تسجيل الخروج</button>');return}
  modal('<h3 style="margin-top:24px">'+ico('user')+' تسجيل الدخول</h3>'+(note?'<p class="msg">'+esc(note)+'</p>':'')+'<div class="f"><input id="u_n" placeholder="الاسم" maxlength="30"><input id="u_p" dir="ltr" inputmode="tel" placeholder="رقم الهاتف" maxlength="16"><div class="msg" id="u_m"></div><button class="btn" data-ulogin>دخول</button></div><small style="color:var(--mut)">بياناتك بتتشفّر قبل الإرسال ولا يراها غير إدارة الموقع.</small>')}
 async function doLogin(){var n=$('u_n').value.trim().replace(/\s+/g,' '),p=$('u_p').value.trim(),er=$('u_m');
  if(n.length<2){er.textContent='اكتب اسمك (حرفين على الأقل)';return}if(normPhone(p).length<8){er.textContent='اكتب رقم هاتف صحيح';return}
