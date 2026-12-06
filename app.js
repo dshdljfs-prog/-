@@ -1015,6 +1015,53 @@ async function loadData(){
  route();loadRT();if(!blocked){visPing();pollRep();if(chatL().some(function(x){return x.nw}))$('fab').classList.add('nw')}if(isAdm&&!F&&!$('admin').contains(document.activeElement))renderAdmin();if(isAdm)pollLog();try{openHashApp()}catch(e){}
  hideLdg()}
 window.addEventListener('unhandledrejection',function(){msg('حدث خطأ غير متوقع، حاول مرة أخرى')});
+/* ---------- إضافات المتجر: شوفته قريبًا + تطبيقات مشابهة + شارة جديد + اقتراح عشوائي + حالة بحث فاضية ---------- */
+(function(){
+ var RK='rv_'+NS;
+ function rvGet(){try{var a=JSON.parse(ls(RK)||'[]');return a&&a.length?a:[]}catch(e){return []}}
+ function rvSet(a){try{ls(RK,JSON.stringify(a))}catch(e){}}
+ function rvAdd(i){var a=rvGet().filter(function(x){return x!==i});a.unshift(i);rvSet(a.slice(0,8))}
+ function rvApps(){var m={};S.apps.forEach(function(a){m[a.id]=a});return rvGet().map(function(i){return m[i]}).filter(Boolean)}
+ var css=document.createElement('style');
+ css.textContent='.nw{display:inline-block;background:linear-gradient(135deg,#16a34a,#22c55e);color:#fff;font-size:.7rem;font-weight:700;border-radius:99px;padding:1px 9px;vertical-align:middle;margin-inline-start:6px}'+
+ '.rvsec{margin:4px 0 16px}.rvh{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 10px}.rvh h2{margin:0;font-size:1.3rem}'+
+ '.rvx{border:1px solid var(--bd);background:var(--soft);color:var(--mut);border-radius:99px;padding:3px 12px;font-size:.8rem;cursor:pointer}'+
+ '.rvrel{margin:16px 0 4px;border-top:1px solid var(--bd);padding-top:12px}.rvrel h3{margin:0 0 10px;font-size:1.05rem}'+
+ '.rve{text-align:center;color:var(--mut);padding:6px 0 10px}.rve .btn{margin-top:10px}';
+ document.head.appendChild(css);
+ function relPaint(i){
+  var x=null;S.apps.forEach(function(a){if(a.id===i)x=a});
+  var box=document.querySelector('#modal .box');if(!x||!box||box.querySelector('.rvrel'))return;
+  var same=[],other=[];
+  S.apps.forEach(function(a){if(a.id===i)return;(a.cat===x.cat?same:other).push(a)});
+  other.sort(function(a,b){return (b.date||0)-(a.date||0)});
+  var rel=same.concat(other).slice(0,6);if(rel.length<2)return;
+  var h='<div class="rvrel"><h3>👀 تطبيقات مشابهة</h3><div class="row">'+rel.map(tile).join('')+'</div></div>';
+  var cms=box.querySelector('#cms');
+  if(cms)cms.insertAdjacentHTML('beforebegin',h);else box.insertAdjacentHTML('beforeend',h);
+ }
+ function rvPaint(){
+  var m=$('main');if(!m)return;
+  var chips=m.querySelector('.chips');
+  if(chips&&!chips.querySelector('[data-rvrand]'))chips.insertAdjacentHTML('beforeend','<span class="chip" data-rvrand>🎲 تطبيق عشوائي</span>');
+  var old=document.getElementById('rvsec');if(old)old.remove();
+  if(q||secId||cat!=='الكل')return;
+  var A=rvApps();if(A.length<2)return;
+  var h='<div class="rvsec" id="rvsec"><div class="rvh"><h2>🕘 شوفته قريبًا</h2><button class="rvx" data-rvclear>مسح</button></div><div class="row">'+A.map(tile).join('')+'</div></div>';
+  if(chips)chips.insertAdjacentHTML('beforebegin',h);else m.insertAdjacentHTML('afterbegin',h);
+ }
+ var _rtx=route;route=function(){_rtx();try{rvPaint()}catch(e){console.error('rv',e)}};
+ var _oax=openApp;openApp=function(i){try{rvAdd(i)}catch(e){}_oax(i);try{relPaint(i)}catch(e){console.error('rel',e)}};
+ var _acx=appCard;appCard=function(x){var h=_acx(x);if(x&&x.date&&Date.now()-x.date<12096e5){var t='<h3>'+esc(x.name)+'</h3>';if(h.indexOf(t)>-1)h=h.replace(t,'<h3>'+esc(x.name)+' <span class="nw">جديد</span></h3>')}return h};
+ var _tix=tile;tile=function(x){var h=_tix(x);if(x&&x.date&&Date.now()-x.date<12096e5){var t='<b>'+esc(x.name)+'</b>';if(h.indexOf(t)>-1)h=h.replace(t,'<b>'+esc(x.name)+' <span class="nw">جديد</span></b>')}return h};
+ var _grx=grid;grid=function(list){if(!list||!list.length)return '<div class="empty"><div style="font-size:2rem">🔍</div><div>مفيش نتائج مطابقة'+(q?' لـ «'+esc(q)+'»':'')+'.</div><div class="rve"><button class="btn ol" data-showall>عرض كل التطبيقات</button></div></div>';return _grx(list)};
+ document.addEventListener('click',function(e){
+  var t=e.target;if(!t||!t.closest)return;
+  var c=t.closest('[data-rvclear]');if(c){e.preventDefault();e.stopPropagation();rvSet([]);var s=document.getElementById('rvsec');if(s)s.remove();msg('تم مسح «شوفته قريبًا»',1);return}
+  var r=t.closest('[data-rvrand]');if(r){e.preventDefault();e.stopPropagation();var A=S.apps.filter(function(x){return !x.rel||x.rel<=Date.now()});if(!A.length)return;openApp(A[Math.floor(Math.random()*A.length)].id);return}
+ },true);
+})();
+
 route();renderAdmin();track();loadRT();loadData();setTimeout(hideLdg,7000);
 setTimeout(function(){if(isAdm&&can('pub'))syncStats(true);if(isAdm&&can('ban')&&gh())syncCm(true)},12000);setInterval(function(){if(!document.hidden)pollRep()},30000);
 setInterval(function(){if(isAdm){if($('st_v'))loadStats();pollLog();if(can('ban')&&gh())syncCm(true)}},30000);
