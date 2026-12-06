@@ -180,7 +180,26 @@ footer{text-align:center;color:var(--mut);padding:24px 0;font-size:.85rem}
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="store-v2.css">
+<link rel="stylesheet" href="store-v2.css?v=20261207b">
+<style id="crit">
+/* critical: renders correctly even if an older cached store-v2.css is served */
+:root{--hdr:120px}
+@media(min-width:960px){:root{--hdr:78px}}
+svg.ic{width:1.15em;height:1.15em;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;vertical-align:-.18em}
+.hdr{height:auto;display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:8px 10px 10px}
+.hsearch{order:9;flex:1 0 100%;min-width:0;position:relative;display:flex;align-items:center}
+.hsearch .si{position:absolute;inset-inline-start:14px;top:50%;transform:translateY(-50%);display:grid;place-items:center;color:var(--brand);opacity:1}
+.hsearch input{width:100%;height:54px;border-radius:16px;border:2px solid var(--bd);background:var(--card);color:var(--tx);padding:0 50px 0 16px;font-size:1.02rem;font-weight:600;outline:none}
+@media(min-width:960px){.hsearch{order:9;flex:1 1 300px;max-width:660px;margin-inline-start:auto}.hsearch input{height:50px}}
+.hb svg.ic{width:22px;height:22px}
+.hsearch .si svg.ic{width:22px;height:22px}
+.bi-ic{display:grid;place-items:center;height:24px}
+.bi-ic svg.ic{width:24px;height:24px}
+.bi span{font-size:0}
+.fab{width:52px;height:52px;min-width:52px;min-height:52px;max-width:52px;max-height:52px;overflow:hidden;border-radius:50%;display:grid;place-items:center;position:fixed;inset-inline-end:16px;bottom:calc(var(--nav,64px) + env(safe-area-inset-bottom,0px) + 16px);z-index:39;background:var(--brand);color:#fff;border:0}
+.fab svg,.fab svg.ic{width:24px!important;height:24px!important;max-width:24px!important;max-height:24px!important}
+</style>
+
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true" focusable="false"><defs>
@@ -254,12 +273,12 @@ footer{text-align:center;color:var(--mut);padding:24px 0;font-size:.85rem}
 <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20.4V4"/><path d="M4 20.4h16"/><path d="M7.8 16.4v-4.2M12 16.4V7.6M16.2 16.4v-6"/></symbol>
 </defs></svg>
 <header class="hdr">
-  <button class="hb" id="menu" data-menu title="القائمة" aria-label="القائمة"><svg class="ic"><use href="#i-menu"/></svg></button>
+  <button class="hb" id="menu" data-menu title="القائمة" aria-label="القائمة"><svg class="ic" width="24" height="24"><use href="#i-menu"/></svg></button>
   <a class="brand" href="./" title="الرئيسية"><img src="logo-boda.webp" alt="شعار متجر بوده المكسيكي" width="34" height="34" decoding="async"><span class="bt">متجر بوده المكسيكي</span></a>
   <div class="soc" id="soc"></div>
-  <button class="hb gear" id="gear" title="الإعدادات" aria-label="الإعدادات"><svg class="ic"><use href="#i-gear"/></svg></button>
-  <button class="hb acct" id="ubtn" data-user title="حسابك" aria-label="حسابك"><svg class="ic"><use href="#i-user"/></svg></button>
-  <div class="hsearch"><span class="si"><svg class="ic"><use href="#i-search"/></svg></span><input id="q" autocomplete="off" aria-label="ابحث عن تطبيق أو لعبة" placeholder="ابحث عن تطبيق أو لعبة..."></div>
+  <button class="hb gear" id="gear" title="الإعدادات" aria-label="الإعدادات"><svg class="ic" width="24" height="24"><use href="#i-gear"/></svg></button>
+  <button class="hb acct" id="ubtn" data-user title="حسابك" aria-label="حسابك"><svg class="ic" width="24" height="24"><use href="#i-user"/></svg></button>
+  <div class="hsearch"><span class="si"><svg class="ic" width="24" height="24"><use href="#i-search"/></svg></span><input id="q" autocomplete="off" aria-label="ابحث عن تطبيق أو لعبة" placeholder="ابحث عن تطبيق أو لعبة..."></div>
 </header>
 <div id="tkw"></div>
 <div class="wrap">
@@ -299,18 +318,18 @@ footer{text-align:center;color:var(--mut);padding:24px 0;font-size:.85rem}
   <footer id="foot"></footer>
 </div>
 <nav class="bnav" aria-label="تنقل سريع">
-  <button class="bi on" data-cat="الكل"><span class="bi-ic"><svg class="ic"><use href="#i-home"/></svg></span>الرئيسية</button>
-  <button class="bi" data-cat="ألعاب"><span class="bi-ic"><svg class="ic"><use href="#i-gamepad"/></svg></span>ألعاب</button>
-  <button class="bi" data-cat="تطبيقات"><span class="bi-ic"><svg class="ic"><use href="#i-apps"/></svg></span>تطبيقات</button>
-  <button class="bi" data-cat="⭐ المفضلة"><span class="bi-ic"><svg class="ic"><use href="#i-heart"/></svg></span>المفضلة</button>
-  <button class="bi" data-user><span class="bi-ic"><svg class="ic"><use href="#i-user"/></svg></span>حسابي</button>
+  <button class="bi on" data-cat="الكل"><span class="bi-ic"><svg class="ic" width="24" height="24"><use href="#i-home"/></svg></span>الرئيسية</button>
+  <button class="bi" data-cat="ألعاب"><span class="bi-ic"><svg class="ic" width="24" height="24"><use href="#i-gamepad"/></svg></span>ألعاب</button>
+  <button class="bi" data-cat="تطبيقات"><span class="bi-ic"><svg class="ic" width="24" height="24"><use href="#i-apps"/></svg></span>تطبيقات</button>
+  <button class="bi" data-cat="⭐ المفضلة"><span class="bi-ic"><svg class="ic" width="24" height="24"><use href="#i-heart"/></svg></span>المفضلة</button>
+  <button class="bi" data-user><span class="bi-ic"><svg class="ic" width="24" height="24"><use href="#i-user"/></svg></span>حسابي</button>
 </nav>
 <div id="ov" class="hidden" data-dc></div>
 <div id="dr" class="drawer"></div>
 <div id="modal" class="modal hidden"></div>
 <div id="toast" class="toast hidden"></div>
-<button class="fab" id="fab" data-contact title="تواصل" aria-label="تواصل مع المطور"><svg class="ic"><use href="#i-chat"/></svg></button>
-<button class="sq hidden" id="aback" data-admshow style="position:fixed;bottom:84px;left:14px;z-index:61;width:48px;height:48px"><svg class="ic"><use href="#i-lock"/></svg></button>
+<button class="fab" id="fab" data-contact title="تواصل" aria-label="تواصل مع المطور"><svg class="ic" width="24" height="24"><use href="#i-chat"/></svg></button>
+<button class="sq hidden" id="aback" data-admshow style="position:fixed;bottom:84px;left:14px;z-index:61;width:48px;height:48px"><svg class="ic" width="24" height="24"><use href="#i-lock"/></svg></button>
 <div id="lock" class="lock hidden"></div>
 
 <script>
@@ -330,6 +349,6 @@ footer{text-align:center;color:var(--mut);padding:24px 0;font-size:.85rem}
   });
 })();
 </script>
-<script src="app.js"></script>
+<script src="app.js?v=20261207b"></script>
 </body>
 </html>
