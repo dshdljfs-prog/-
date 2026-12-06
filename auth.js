@@ -198,6 +198,12 @@
   var GICON = '<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.9 2.4 30.4 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.2 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.6c0-1.6-.1-2.8-.4-4.1H24v7.8h12.5c-.3 2.1-1.6 5.2-4.6 7.3l7.7 6c4.5-4.2 6.5-10.3 6.5-17z"/><path fill="#FBBC05" d="M10.5 28.7c-.5-1.4-.8-2.9-.8-4.7s.3-3.3.8-4.7l-7.9-6.1C.9 16.6 0 20.2 0 24s.9 7.4 2.6 10.8l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.6-5.8l-7.7-6c-2.1 1.4-4.8 2.4-7.9 2.4-6.3 0-11.6-3.7-13.5-9.9l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg>';
 
   var T = {
+    fav: { t: 'تسجيل الدخول', m: 'عشان تضيف تطبيق للمفضلة، سجّل دخولك الأول بحسابك في الموقع. المفضلة بتتحفظ على حسابك.' },
+    contact: { t: 'تسجيل الدخول', m: 'عشان تتواصل مع المطور، سجّل دخولك الأول بحسابك في الموقع.' },
+    download: { t: 'تسجيل الدخول', m: 'سجّل دخولك عشان تنزّل التطبيقات.' },
+    me: { t: 'حسابك', m: 'سجّل دخولك بحسابك عشان مفضلتك تتحفظ وتفضل معاك.' }
+  };
+  var TG = {
     fav: { t: 'تسجيل الدخول بجوجل', m: 'عشان تضيف تطبيق للمفضلة، سجّل دخولك بحساب جوجل. المفضلة بتتحفظ على حسابك وتفضل معاك على أي جهاز.' },
     contact: { t: 'تسجيل الدخول بجوجل', m: 'عشان تتواصل مع المطور، سجّل دخولك بحساب جوجل.' },
     download: { t: 'تسجيل الدخول بجوجل', m: 'سجّل دخولك بحساب جوجل عشان تنزّل التطبيقات.' },
@@ -229,8 +235,35 @@
     return n ? n.charAt(0).toUpperCase() : '؟';
   }
 
+  function localLoggedIn() {
+    try { return !!JSON.parse(ls('me') || 'null'); } catch (e) { return false; }
+  }
+
+  function watchLocalLogin() {
+    if (A.lw) clearInterval(A.lw);
+    var t0 = Date.now();
+    A.lw = setInterval(function () {
+      if (localLoggedIn()) { clearInterval(A.lw); A.lw = null; replay(); return; }
+      if (Date.now() - t0 > 180000) { clearInterval(A.lw); A.lw = null; A.pending = null; }
+    }, 500);
+  }
+
   function openAccount(kind, localFn) {
-    var note = kind && T[kind] ? T[kind] : (kind === 'note' ? { t: 'حسابك', m: kind === 'note' ? '' : '' } : T.me);
+    /* من غير إعدادات جوجل: بنستخدم حساب الموقع نفسه */
+    if (!A.cfg && !A.user) {
+      if (typeof localFn === 'function') { localFn(); return; }
+      var c0 = (kind && T[kind]) ? T[kind] : T.me;
+      overlay(
+        '<h3>' + esc(c0.t) + '</h3>' +
+        '<p>' + esc(c0.m) + '</p>' +
+        '<button class="msa-g" data-msa-local style="background:var(--a,#9b3fc4);color:#fff;border:0">تسجيل الدخول / إنشاء حساب</button>' +
+        '<button class="msa-x" data-msa-close>إلغاء</button>'
+      );
+      return;
+    }
+    var src = A.cfg ? TG : T;
+    var note = kind && src[kind] ? src[kind] : (kind === 'note' ? { t: 'حسابك', m: '' } : src.me);
+    if (typeof kind === 'string' && !src[kind] && kind.length > 20) { note = { t: 'حسابك', m: kind }; }
     if (typeof kind === 'string' && kind.length > 20) { note = { t: 'حسابك', m: kind }; kind = ''; }
     var u = A.user;
     if (u) {
@@ -361,7 +394,7 @@
 
   /* ---------- اعتراض الأزرار المحتاجة تسجيل ---------- */
   function intercept(e) {
-    if (!A.cfg || A.failed || A.user) return;
+    if (A.failed || A.user || localLoggedIn()) return;
     var t = e.target;
     if (!t || !t.closest) return;
     var el = null, kind = '';
@@ -389,6 +422,7 @@
       close();
       var f = window.__msLocalUserModal;
       if (typeof f === 'function') f();
+      watchLocalLogin();
       return;
     }
   }, false);
