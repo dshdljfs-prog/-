@@ -31,7 +31,8 @@
   "bigHome": false,
   "ownerName": "عبدالرحمن السعيد",
   "newsTopic": "bm-n-4c937b5e2559ac5be3989de32fcd4879d6ccdccc3dda7c70",
-  "admTopic": "bm-a-c7722f632cba5354073bc635f9b957046a689bf059ffa039"
+  "admTopic": "bm-a-c7722f632cba5354073bc635f9b957046a689bf059ffa039",
+  "apiBase": "https://boda-gateway.bod01276461885.workers.dev"
  },
  "apps": [
   {
