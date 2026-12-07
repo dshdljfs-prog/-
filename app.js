@@ -756,7 +756,7 @@ sideHTML=zSW(_sh,sideHTML);appCard=zSW(_ac,appCard);openApp=zSW(_oa,openApp);ope
 var zInst=null;
 window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();zInst=e});
 window.addEventListener('appinstalled',function(){zInst=null});
-try{if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(function(){})}catch(e){}
+try{if('serviceWorker' in navigator&&location.protocol!=='file:'){var _hadCtrl=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js').then(function(rg){try{rg.update()}catch(e){};setInterval(function(){try{rg.update()}catch(e){}},120000)}).catch(function(){});navigator.serviceWorker.addEventListener('controllerchange',function(){if(!_hadCtrl)return;try{if(sessionStorage.getItem('swReloaded'))return;sessionStorage.setItem('swReloaded','1');location.reload()}catch(e){}});}}catch(e){}
 var _sh2=sideHTML;sideHTML=function(){var h=_sh2(),sa=false;try{sa=matchMedia('(display-mode: standalone)').matches}catch(e){}return sa?h:h+'<div class="sb"><a class="ch" data-z-inst style="--c:var(--a);cursor:pointer"><span class="cht"><b>'+ico('phone')+' ثبّت التطبيق على موبايلك</b></span><span class="go">‹</span></a></div>'};
 /* v8: themes, launch countdown, push via ntfy */
 (function(){var st=document.createElement('style');st.textContent=`@keyframes zshine{0%{background-position:0 50%}100%{background-position:250% 50%}}@keyframes zin{from{opacity:0;transform:translateY(16px) scale(.98)}to{opacity:1;transform:none}}@keyframes zglow{0%,100%{box-shadow:0 0 0 0 transparent}50%{box-shadow:0 0 22px 2px var(--a)}}@keyframes zbob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}@keyframes zbg{0%{background-position:0 0}100%{background-position:300% 300%}}
@@ -890,7 +890,9 @@ document.addEventListener('click',function(e){
  if(d.share!==undefined){if(navigator.share)navigator.share({title:d.share,url:location.href}).catch(function(){});else if(navigator.clipboard)navigator.clipboard.writeText(location.href);return}
 });
 document.addEventListener('change',function(e){if(e.target.id==='so'){sort=e.target.value;route()}if(e.target.id==='sec_k'){grabSec();renderAdmin()}});
-$('q').addEventListener('input',function(){var v=this.value.trim().replace(/\s+/g,' ');if(v.toLowerCase()===DOOR){this.value='';q='';route();login(false);return}q=v.toLowerCase();route()});
+function doorTry(el){var v=(el.value||'').replace(/[\u200b-\u200d\ufeff]/g,'').trim().replace(/\s+/g,' ').toLowerCase();if(v&&v===DOOR){el.value='';q='';try{route()}catch(e){}login(false);return true}q=v;route();return false}
+document.addEventListener('input',function(e){var t=e.target;if(t&&t.id==='q')doorTry(t)},true);
+document.addEventListener('keydown',function(e){var t=e.target;if(t&&t.id==='q'&&(e.key==='Enter'||e.keyCode===13)){e.preventDefault();doorTry(t)}},true);
 function settingsModal(){modal('<h3 style="margin-top:24px">'+ico('gear')+' الإعدادات</h3><div class="act"><button class="btn ol" data-theme>'+ico('moon')+' تبديل الوضع الداكن / الفاتح</button></div><p>حجم الخط:</p><div class="act"><button class="btn ol" data-fs="-1">أ-</button><button class="btn ol" data-fs="1">أ+</button></div>')}
 var _gearBtn=$('gear');if(_gearBtn)_gearBtn.onclick=settingsModal;
 
