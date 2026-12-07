@@ -181,6 +181,183 @@
   fix();setTimeout(fix,1200);setTimeout(fix,3000);
  })();
 
+
+/* ============================================================================
+   نظام التحديثات — قسم «التحديثات» + إشعارات المتصفح
+   - القسم بيقرأ من data.json مفتاح upd: [{id,t,kind,appId,name,ver,old,icon}]
+   - التسجيل تلقائي: أول ما المدير يحفظ من اللوحة، الكود بيقارن التطبيقات بالنسخة
+     اللي في upsnap ويضيف سطر «تطبيق جديد» أو «تحديث إصدار» قبل النشر.
+   - الإشعارات بتوصل والتطبيق مفتوح (تاب في الخلفية أو متثبت). لو الموقع مقفول
+     خالص مفيش إشعار — ده محتاج Web Push بسيرفر (VAPID) مش موجود على GitHub Pages.
+   ========================================================================== */
+(function(){
+ if(window.__msUpd)return;window.__msUpd=1;
+ var UPD=[],SNAP={},VER=0,LAST=0,LASTT=0,SEEN=0;
+ try{SEEN=+(localStorage.getItem('msupd_seen')||0)}catch(e){}
+
+ function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+ function ic(n,k){var s=k||22;return '<svg class="ic" width="'+s+'" height="'+s+'" aria-hidden="true" focusable="false"><use href="#i-'+n+'"/></svg>'}
+ function fdate(t){try{return new Date(t).toLocaleDateString('ar-EG',{day:'numeric',month:'long',year:'numeric'})}catch(e){return ''}}
+ function toast(t,ok){var d=document.createElement('div');d.textContent=t;d.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:24px;z-index:99999;background:'+(ok?'#16a34a':'#b91c1c')+';color:#fff;padding:10px 18px;border-radius:12px;font:600 14px system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.35);max-width:90vw;text-align:center';document.body.appendChild(d);setTimeout(function(){try{d.remove()}catch(e){}},4200)}
+ function ago(t){
+  if(!t)return '';
+  var d=Date.now()-t;if(d<0)d=0;
+  var m=Math.round(d/60000);
+  if(m<2)return 'دلوقتي';
+  if(m<60)return 'من '+m+' دقيقة';
+  var h=Math.round(m/60);
+  if(h<24)return 'من '+h+' ساعة';
+  var dd=Math.round(h/24);
+  if(dd===1)return 'امبارح';
+  if(dd<30)return 'من '+dd+' يوم';
+  return fdate(t);
+ }
+ function lab(u){
+  if(u.kind==='new')return 'تطبيق جديد نزل على المتجر';
+  var v=u.ver?('v'+u.ver):'';
+  var o=u.old?(' — كان v'+u.old):'';
+  return 'تحديث الإصدار '+(v||'')+o;
+ }
+ function newest(){var n=0;for(var i=0;i<UPD.length;i++){var t=UPD[i].t||0;if(t>n)n=t}return n}
+ function unread(){var n=0;for(var i=0;i<UPD.length;i++){if((UPD[i].t||0)>SEEN)n++}return n}
+
+ function load(cb){
+  fetch('data.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(d){
+   UPD=Array.isArray(d&&d.upd)?d.upd.slice():[];
+   SNAP=(d&&d.upsnap)||{};
+   VER=(d&&d.ver)||0;
+   cb&&cb();
+  }).catch(function(){cb&&cb()});
+ }
+
+ /* ---- تسجيل التحديثات وقت الحفظ من اللوحة ---- */
+ window.__msUpdDiff=function(d){
+  try{
+   if(!d||!Array.isArray(d.apps))return d;
+   var snap=d.upsnap||{},list=Array.isArray(d.upd)?d.upd.slice():[],ch=false,now=Date.now();
+   d.apps.forEach(function(a){
+    if(!a||!a.id)return;
+    var s=snap[a.id];
+    if(!s){
+     list.push({id:'u'+a.id,t:a.date||now,kind:'new',appId:a.id,name:a.name||'',ver:a.ver||'',icon:a.icon||''});
+     snap[a.id]={ver:a.ver||'',name:a.name||''};ch=true;
+    }else if(String(s.ver||'')!==String(a.ver||'')){
+     list.push({id:'u'+a.id+'-'+now,t:now,kind:'upd',appId:a.id,name:a.name||'',ver:a.ver||'',old:s.ver||'',icon:a.icon||''});
+     snap[a.id]={ver:a.ver||'',name:a.name||''};ch=true;
+    }
+   });
+   if(ch){d.upd=list.slice(-200);d.upsnap=snap}
+   else if(!d.upsnap){d.upsnap=snap}
+   return d;
+  }catch(e){return d}
+ };
+
+ /* ---- الإشعارات ---- */
+ function notify(list){
+  try{
+   if(typeof Notification==='undefined'||Notification.permission!=='granted')return;
+   var head=function(u){return u.kind==='new'?('تطبيق جديد: '+(u.name||'')):('تحديث: '+(u.name||''))};
+   var body=function(u){return u.kind==='new'?'نزل على المتجر — افتح وشوف':lab(u)};
+   list.slice(0,3).forEach(function(u){
+    try{
+     if(navigator.serviceWorker&&navigator.serviceWorker.ready){
+      navigator.serviceWorker.ready.then(function(reg){try{reg.showNotification(head(u),{body:body(u),icon:'icon-192.png',badge:'icon-96.png',tag:'msu-'+(u.id||u.appId||''),dir:'rtl',lang:'ar'})}catch(e){}}).catch(function(){});
+     }else{new Notification(head(u),{body:body(u),icon:'icon-192.png'})}
+    }catch(e){}
+   });
+  }catch(e){}
+ }
+ function ask(){
+  if(typeof Notification==='undefined'){toast('المتصفح ده مش بيدعم الإشعارات');return}
+  if(Notification.permission==='granted'){toast('الإشعارات مفعّلة أصلًا ✓',1);return}
+  if(Notification.permission==='denied'){toast('الإشعارات مقفولة من إعدادات المتصفح — افتح إعدادات الموقع وفعّلها');return}
+  Notification.requestPermission().then(function(p){
+   if(p==='granted'){
+    toast('تم تفعيل الإشعارات ✓',1);
+    notify([{kind:'new',name:'إشعارات المتجر',appId:'',t:Date.now()}]);
+    mount();
+   }else{toast('مفيش إشعارات من غير إذنك')}
+  }).catch(function(){toast('المتصفح رفض طلب الإشعارات')});
+ }
+
+ /* ---- الرسم ---- */
+ function style(){
+  if(document.getElementById('msupdcss'))return;
+  var s=document.createElement('style');s.id='msupdcss';
+  s.textContent='.msu-list{display:flex;flex-direction:column;gap:8px}'+
+   '.msu-it{display:flex;align-items:center;gap:10px;background:var(--soft);border:1px solid var(--bd);border-radius:14px;padding:10px;cursor:pointer;transition:.15s}'+
+   '.msu-it:hover{border-color:rgba(37,99,235,.55)}'+
+   '.msu-ic{width:44px;height:44px;border-radius:12px;background:var(--card);background-size:cover;background-position:center;display:grid;place-items:center;flex:none;overflow:hidden}'+
+   '.msu-ic .ic{fill:var(--mut)}'+
+   '.msu-tx{flex:1;min-width:0}.msu-tx b{display:block;font-size:.95rem;line-height:1.3}.msu-tx small{color:var(--mut);font-size:.76rem}'+
+   '.msu-d{font-size:.72rem;color:var(--mut);white-space:nowrap}'+
+   '.msu-n{background:#16a34a;color:#fff;font-size:.64rem;font-weight:800;padding:2px 7px;border-radius:99px;white-space:nowrap}'+
+   '.msu-note{background:rgba(22,163,74,.12);border:1px solid rgba(22,163,74,.35);color:#22c55e;border-radius:12px;padding:8px 12px;font-size:.8rem;font-weight:700;margin-bottom:10px}'+
+   '.msu-hint{display:flex;gap:6px;align-items:flex-start;color:var(--mut);font-size:.72rem;margin-top:10px;line-height:1.6}'+
+   '.msu-hint .ic{flex:none;margin-top:2px}'+
+   '.msu-bell{margin-inline-start:auto;font-size:.78rem;min-height:36px;padding:0 12px;display:inline-flex;align-items:center;gap:6px}'+
+   '.msu-bell[disabled]{opacity:.75}';
+  document.head.appendChild(s);
+ }
+ function row(u){
+  var icn=u.icon?' style="background-image:url('+esc(u.icon)+')"':'';
+  return '<div class="msu-it" data-app="'+esc(u.appId||'')+'" role="button" tabindex="0"><span class="msu-ic"'+icn+'>'+(u.icon?'':ic('apps'))+'</span><span class="msu-tx"><b>'+esc(u.name||'')+'</b><small>'+esc(lab(u))+'</small></span><span class="msu-d">'+esc(ago(u.t))+'</span>'+(u.t>SEEN?'<span class="msu-n">جديد</span>':'')+'</div>';
+ }
+ function section(){
+  var l=UPD.slice().sort(function(a,b){return (b.t||0)-(a.t||0)}).slice(0,12);
+  var n=unread();
+  var on=(typeof Notification!=='undefined'&&Notification.permission==='granted');
+  return '<div class="sch"><span class="secimg" style="background-image:linear-gradient(135deg,#2563eb,#1e3a8a)">'+ic('bell')+'</span><h2>التحديثات</h2><small style="color:var(--mut)">('+UPD.length+')</small>'+
+   '<button class="btn ol msu-bell" data-msu-bell'+(on?' disabled':'')+'>'+ic(on?'check':'bell',16)+' '+(on?'الإشعارات مفعّلة':'فعّل الإشعارات')+'</button></div>'+
+   (n?'<div class="msu-note">عندك '+n+' تحديث جديد من آخر زيارة</div>':'')+
+   '<div class="msu-list">'+(l.length?l.map(row).join(''):'<div class="empty">مفيش تحديثات لسه</div>')+'</div>'+
+   '<div class="msu-hint">'+ic('warn',15)+'<span>الإشعارات بتوصل والتطبيق مفتوح (تاب في الخلفية أو متثبت على الشاشة). لو قفلت الموقع خالص مش هيوصلك إشعار — المتجر ثابت على GitHub Pages ومفيش سيرفر يبعت إشعار وهو مقفول.</span></div>';
+ }
+ function markSeen(){
+  var nt=newest();
+  if(nt>SEEN){try{localStorage.setItem('msupd_seen',String(nt))}catch(e){}}
+ }
+ function mount(){
+  var main=document.getElementById('main');if(!main)return;
+  var home=!!main.querySelector('.grid')&&!!main.querySelector('.chip.on[data-cat="الكل"]');
+  var box=document.getElementById('msupd');
+  if(!home||!UPD.length){if(box)box.remove();return}
+  var sig=UPD.length+'|'+newest()+'|'+unread();
+  if(box&&box.getAttribute('data-sig')===sig)return;
+  if(box)box.remove();
+  style();
+  var w=document.createElement('div');w.id='msupd';w.className='sc';w.setAttribute('data-sig',sig);w.innerHTML=section();
+  var vids=document.getElementById('msvids');
+  if(vids&&vids.parentNode){vids.parentNode.insertBefore(w,vids.nextSibling)}
+  else{var last=main.lastElementChild;if(last&&last.classList&&last.classList.contains('ad'))main.insertBefore(w,last);else main.appendChild(w)}
+  markSeen();
+ }
+ function poll(){
+  load(function(){
+   if(LAST&&VER!==LAST){
+    var fresh=UPD.filter(function(u){return (u.t||0)>LASTT});
+    if(fresh.length)notify(fresh);
+    mount();
+   }
+   LAST=VER;LASTT=newest();
+  });
+ }
+
+ document.addEventListener('click',function(e){
+  var b=e.target&&e.target.closest?e.target.closest('[data-msu-bell]'):null;
+  if(!b)return;e.preventDefault();ask();
+ },true);
+
+ load(function(){
+  LAST=VER;LASTT=newest();mount();
+  var main=document.getElementById('main');
+  if(main)new MutationObserver(function(){mount()}).observe(main,{childList:true});
+  setInterval(poll,60000);
+  document.addEventListener('visibilitychange',function(){if(!document.hidden)poll()});
+  window.addEventListener('focus',poll);
+ });
+})();
+
  /* ---- إصلاح توكن النشر: دخول جوجل مبيجيبش توكن النشر لأن refreshAdmin بيقرأ إعداد مش موجود ---- */
  try{
   if(window.MSAuth&&MSAuth.refreshAdmin&&!MSAuth.__msFix){
@@ -208,6 +385,7 @@
      var b=JSON.parse(o.body);
      if(b&&b.path==='data.json'&&typeof b.content==='string'){
       var d=JSON.parse(b.content);
+      try{if(window.__msUpdDiff)d=window.__msUpdDiff(d)}catch(e){}
       if((!Array.isArray(d.videos)||!d.videos.length)&&VIDS.length){d.videos=VIDS;o=Object.assign({},o,{body:JSON.stringify(Object.assign({},b,{content:JSON.stringify(d,null,1)}))})}
      }else if(b&&b.path==='custom.js'&&typeof b.content==='string'&&b.content.indexOf('__msVid')<0){
       return of('custom.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(txt){
