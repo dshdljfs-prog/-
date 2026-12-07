@@ -163,23 +163,35 @@ async function openSeal(txt){var pr=ls('rsa_priv');if(!pr)return null;var o=JSON
    والـ Worker هو اللي يحدد اسم الموضوع وحدود الحجم والمعدل. العمليات الإدارية بتطلب
    توكن جلسة قصير (بيتصدر من /auth بعد تحقق حقيقي من كلمة السر) وبيبقى في الذاكرة بس. */
 var ADM_TOK=null;
-window.__setAdmTok=function(t,p,u){ADM_TOK=t||null;};
+window.__setAdmTok=function(t,p,u){ADM_TOK=t||null;if(t){setTimeout(function(){try{keyReady()}catch(e){}},0)}};
 function apiBase(){return (S.cfg&&S.cfg.apiBase)||''}
 var GHREPO='dshdljfs-prog/-';
 function srvMode(){return !!apiBase()}
 /* تنظيف المتصفح: مفيش توكن GitHub ولا مفتاح خاص يتخزن هنا خلاص */
 function scrubBrowser(){
  try{
-  var kill={gh:1,rsa_priv:1};
+  var kill={gh:1};
   try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(!k)continue;var v='';try{v=String(localStorage.getItem(k)||'')}catch(e){}
    if(/^(github_pat_|ghp_|gho_|ghu_|ghs_|ghr_)/.test(v)||/"token"\s*:\s*"gh/.test(v))kill[k]=1}}catch(e){}
   for(var kk in kill){try{localStorage.removeItem(kk)}catch(e){}}
-  try{if(window.indexedDB){var q=indexedDB.open('boda-arch',1);q.onsuccess=function(){try{q.result.transaction('kv','readwrite').objectStore('kv').delete('rsa_priv')}catch(e){}}}}catch(e){}
  }catch(e){}
 }
 try{scrubBrowser()}catch(e){}
+async function keyPull(){
+ try{
+  if(ls('rsa_priv'))return true;
+  var base=apiBase();if(!base||!ADM_TOK)return false;
+  var r=await fetch(base.replace(/\/$/,'')+'/key',{method:'POST',cache:'no-store',headers:{'content-type':'application/json','Authorization':'Bearer '+ADM_TOK},body:'{}'});
+  if(!r.ok)return false;
+  var j=await r.json(),k=j&&j.k;
+  if(!k)return false;
+  try{if(!JSON.parse(k).d)return false}catch(e){return false}
+  ls('rsa_priv',k);zKeyStore(k);return true;
+ }catch(e){return false}
+}
+async function keyReady(){var got=await keyPull();if(got){try{await zArchSync();await pollLog();if(isAdm)renderAdmin()}catch(e){}}return got}
 function sendKind(topic){if(!topic)return'';if(topic===topicC())return'cmt';if(S.cfg&&topic===S.cfg.newsTopic)return'news';if(S.cfg&&topic===S.cfg.admTopic)return'adm';if(topic===S.logTopic)return'log';return''}
-async function workerAuth(nm,pw){var base=apiBase();ADM_TOK=null;if(!base)return null;try{var r=await fetch(base.replace(/\/$/,'')+'/auth',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({u:nm||'',p:pw})});if(!r.ok)return null;var j=await r.json();ADM_TOK=j&&j.t?j.t:null;return ADM_TOK}catch(e){return null}}
+async function workerAuth(nm,pw){var base=apiBase();ADM_TOK=null;if(!base)return null;try{var r=await fetch(base.replace(/\/$/,'')+'/auth',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({u:nm||'',p:pw})});if(!r.ok)return null;var j=await r.json();ADM_TOK=j&&j.t?j.t:null;if(ADM_TOK)setTimeout(function(){try{keyReady()}catch(e){}},0);return ADM_TOK}catch(e){return null}}
 async function ntfySend(topic,body,headers){if(!topic)return false;if(typeof body!=='string'||body.length>3000)return false;var base=apiBase();if(!base)return false;var k=sendKind(topic);if(!k)return false;var p={k:k,d:body},x={};if(headers){if(headers.Click)x.Click=headers.Click;if(headers.Tags)x.Tags=headers.Tags;if(headers.Title)x.Title=headers.Title;if(headers.Delay)x.Delay=String(headers.Delay)}if(Object.keys(x).length)p.x=x;var h={'content-type':'application/json'};if(k==='news'||k==='adm'){if(!ADM_TOK)return false;h.Authorization='Bearer '+ADM_TOK}return fetch(base.replace(/\/$/,'')+'/send',{method:'POST',body:JSON.stringify(p),headers:h}).then(function(r){return r.ok}).catch(function(){return false})}
 async function sendRep(uid,body){var base=apiBase();if(!base)return false;return fetch(base.replace(/\/$/,'')+'/send',{method:'POST',body:JSON.stringify({k:'rep',u:uid,d:body}),headers:{'content-type':'application/json'}}).then(function(r){return r.ok}).catch(function(){return false})}
 function post(m){return ntfySend(S.logTopic,m)}
@@ -509,9 +521,9 @@ function renderAdmin(){
  if(tab==='sec'){var sc=F||{kind:'manual',ids:[]};
  h+='<div class="pn"><h3>'+(sc.id?'تعديل قسم':''+ico('apps')+' قسم جديد (شكل أبتودون)')+'</h3><div class="f">'+fld('sec_t','عنوان القسم مثل: ألعاب مميزة',sc.title)+'<select id="sec_k">'+[['manual','اختيار التطبيقات يدويًا'],['cat','تصنيف معين'],['new','أحدث التطبيقات'],['top','الأعلى تقييمًا'],['feat','التطبيقات المميزة']].map(function(k){return '<option value="'+k[0]+'"'+(sc.kind===k[0]?' selected':'')+'>'+k[1]+'</option>'}).join('')+'</select>'+(sc.kind==='cat'?'<select id="sec_c">'+catOpts(sc.cat)+'</select>':'')+(sc.kind==='manual'?'<div class="pick">'+(S.apps.map(function(x){return '<label class="it" style="justify-content:flex-start;gap:10px"><input type="checkbox" data-sid="'+x.id+'" style="width:auto"'+((sc.ids||[]).indexOf(x.id)>-1?' checked':'')+'> '+esc(x.name)+'</label>'}).join('')||'<div class="empty">أضف تطبيقات أولًا</div>')+'</div>':'')+'<button class="btn" data-save-sec>حفظ القسم</button>'+(sc.id?'<button class="btn ol" data-cancel>إلغاء</button>':'')+'</div></div><div class="pn"><h3>الأقسام</h3>'+(S.sections.map(function(x,i){return '<div class="it"><span>'+esc(x.title)+'</span><span><button class="btn ol" style="padding:5px 10px" data-sec-up="'+i+'">'+ico('up')+'</button> <button class="btn ol" style="padding:5px 10px" data-sec-dn="'+i+'">'+ico('down')+'</button> <button class="btn ol" style="padding:5px 10px" data-sec-edit="'+x.id+'">تعديل</button> <button class="btn dg" data-del="s:'+x.id+'">حذف</button></span></div>'}).join('')||'<div class="empty">لا توجد أقسام</div>')+'</div>'}
  if(tab==='msgs'){
- h+='<div class="pn"><h3>'+ico('chat')+' رسائل المستخدمين</h3><div class="act" style="margin:10px 0;flex-wrap:wrap"><button class="btn ol" data-msg-export>'+ico('save')+' حفظ نسخة من كل الرسائل</button><small style="color:var(--mut)">محفوظ على الجهاز: '+MSGS.length+' رسالة'+(Object.keys(ZARCH).length?' · أرشيف '+Object.keys(ZARCH).length+' مغلف':'')+'</small></div>'+(!S.pub?'<div class="msg">خدمة الرسائل غير مفعّلة. المدير الرئيسي يفعّلها من تبويب المستخدمون.</div>':(!apiBase()?'<div class="msg">'+ico('key')+' هذا الجهاز مش معاه مفتاح الاستلام، فالرسائل المشفّرة مش بتتقرأ.'+(PEND?' في '+PEND+' رسالة محفوظة في الأرشيف على جهازك مستنية المفتاح.':'')+' استورد المفتاح من تبويب المستخدمون وبيفتح الأرشيف كله.</div><div class="act" style="margin:8px 0"><button class="btn" data-msg-keygo>'+ico('key')+' استيراد مفتاح الاستلام</button></div>':'<small style="color:var(--mut)">الرسائل بتتشفّر عند المستخدم وبتتفك على جهازك.</small><div class="act" style="margin:10px 0"><button class="btn ol" data-log-poll>تحديث الآن</button></div>'))+
+ h+='<div class="pn"><h3>'+ico('chat')+' رسائل المستخدمين</h3><div class="act" style="margin:10px 0;flex-wrap:wrap"><button class="btn ol" data-msg-export>'+ico('save')+' حفظ نسخة من كل الرسائل</button><small style="color:var(--mut)">محفوظ على الجهاز: '+MSGS.length+' رسالة'+(Object.keys(ZARCH).length?' · أرشيف '+Object.keys(ZARCH).length+' مغلف':'')+'</small></div>'+(!S.pub?'<div class="msg">خدمة الرسائل غير مفعّلة. المدير الرئيسي يفعّلها من تبويب المستخدمون.</div>':(!ls('rsa_priv')?'<div class="msg">'+ico('key')+' هذا الجهاز مش معاه مفتاح الاستلام، فالرسائل المشفّرة مش بتتقرأ.'+(PEND?' في '+PEND+' رسالة محفوظة في الأرشيف على جهازك مستنية المفتاح.':'')+' استورد المفتاح من تبويب المستخدمون وبيفتح الأرشيف كله.</div><div class="act" style="margin:8px 0"><button class="btn" data-msg-keygo>'+ico('key')+' استيراد مفتاح الاستلام</button></div>':'<small style="color:var(--mut)">الرسائل بتتشفّر عند المستخدم وبتتفك على جهازك.</small><div class="act" style="margin:10px 0"><button class="btn ol" data-log-poll>تحديث الآن</button></div>'))+
  (MSGS.length?MSGS.map(function(x){var w=digits(x.c).length>=8;return '<div class="lg"><b>'+esc(x.n)+(x.read?'':' '+ico('sparkle')+'')+'</b>'+(x.c?' <span dir="ltr" style="color:var(--mut)">'+esc(x.c)+'</span>':'')+'<p style="white-space:pre-wrap;margin:6px 0">'+esc(x.m)+'</p><small style="color:var(--mut)">'+new Date(x.time).toLocaleString('ar-EG')+'</small><div class="act" style="margin-top:8px;flex-wrap:wrap"><button class="btn" style="padding:5px 12px" data-msg-reply="'+x.id+'">'+ico('reply')+' رد داخل الموقع</button>'+(w?'<a class="btn ol" style="padding:5px 12px" target="_blank" rel="noopener" href="https://wa.me/'+waNum(x.c)+'">رد واتساب</a>':'')+(x.read?'':'<button class="btn ol" style="padding:5px 12px" data-msg-read="'+x.id+'">تمت القراءة</button>')+(can('ban')?'<button class="btn dg" data-msg-ban="'+x.id+'">حظر المرسل</button>':'')+'<button class="btn dg" data-msg-del="'+x.id+'">حذف</button></div></div>'}).join(''):'<div class="empty">لا توجد رسائل بعد</div>')+'</div>'}
- if(tab==='users'){var keyOk=!!apiBase();
+ if(tab==='users'){var keyOk=!!ls('rsa_priv');
  h+='<div class="pn"><h3>'+ico('users')+' المستخدمون المسجّلون</h3>'+(!S.pub?'<div class="empty" style="padding:12px 0">تسجيل المستخدمين واستلام الرسائل غير مفعّل.</div>'+(can('own')?'<button class="btn" data-reg-on>تفعيل التسجيل والرسائل</button>':'<small>المدير الرئيسي هو من يفعّل الخدمة.</small>'):(!keyOk?'<div class="msg">هذا الجهاز لا يملك مفتاح الاستلام، استورده من الأسفل لرؤية الأسماء والأرقام.'+(PEND?' (بانتظار المفتاح: '+PEND+')':'')+'</div>':'<small style="color:var(--mut)">البيانات بتتشفّر عند المستخدم وبتتفك على جهازك فقط.</small>'))+
  (can('own')?'<label style="display:block;margin:10px 0"><input type="checkbox" id="u_req" style="width:auto"'+(S.cfg.reqLogin?' checked':'')+'> إجبار تسجيل الدخول قبل التحميل والتقييم</label><button class="btn ol" data-reqlogin-save>حفظ</button>':'')+'</div>'+
  '<div class="pn"><h3>القائمة ('+USERS.length+')</h3>'+(USERS.length?USERS.map(function(u){var bn=isBanU(u);return '<div class="it"><span><b>'+esc(u.n)+'</b> <span dir="ltr">'+esc(u.p)+'</span><br><small style="color:var(--mut)">آخر ظهور: '+new Date(u.l).toLocaleString('ar-EG')+'</small>'+(bn?' <b style="color:var(--dng)">'+ico('ban')+' محظور</b>':'')+'</span><button class="btn '+(bn?'ol':'dg')+'" style="padding:5px 12px" data-'+(bn?'unban-u':'ban-u')+'="'+esc(u.k)+'">'+(bn?'فك الحظر':'حظر')+'</button></div>'}).join(''):'<div class="empty">لا يوجد مستخدمون بعد</div>')+'</div>'+
@@ -595,9 +607,9 @@ function adminClick(t){var d=t.dataset;if(admExtra(d))return;
  if(d.maintSave!==undefined){if(!need('mnt'))return;var mo=$('m_on').checked,mm=$('m_msg').value.trim()||DEF.maint.msg;commit(function(){S.maint={on:mo,msg:mm}});return}
  if(d.regOn!==undefined){if(!need('own'))return;msg('مفتاح الاستلام بقى على السيرفر — تغييره مش من هنا',1);return}
  if(d.reqloginSave!==undefined){if(!need('own'))return;var rq=$('u_req').checked;commit(function(){S.cfg.reqLogin=rq});return}
- if(d.keyCopy!==undefined){msg('المفتاح الخاص بقى على السيرفر بس — مفيش مفتاح على المتصفح',1);return true}
-if(d.keyShow!==undefined){msg('المفتاح الخاص بقى على السيرفر بس — مفيش مفتاح على المتصفح',1);return}
- if(d.keyImport!==undefined){msg('المفتاح الخاص بقى على السيرفر بس — مش محتاج تستورده هنا',1);return}
+ if(d.keyCopy!==undefined){if(!isAdm)return true;var kc=ls('rsa_priv');if(!kc){msg('لا يوجد مفتاح استقبال على هذا الجهاز');return true}var ko=$('k_out');if(ko){ko.value=kc;try{ko.focus();ko.select()}catch(e){}}if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(kc).then(function(){msg('تم نسخ مفتاح الاستقبال ',1)}).catch(function(){msg('تعذّر النسخ التلقائي، المفتاح ظاهر في الخانة فوق — اختره وانسخه بيدك')})}else{msg('تعذّر النسخ التلقائي، المفتاح ظاهر في الخانة فوق — اختره وانسخه بيدك')}return true}
+if(d.keyShow!==undefined){if(!need('own'))return;var kv=ls('rsa_priv');if(!kv){msg('لا يوجد مفتاح على هذا الجهاز');return}$('k_txt').value=kv;msg('انسخ المفتاح وأرسله للمدراء بشكل خاص فقط ',1);return}
+ if(d.keyImport!==undefined){var kt=$('k_txt').value.trim();try{var kj=JSON.parse(kt);if(!kj.d||!kj.n)throw 0;ls('rsa_priv',kt);zKeyStore(kt);msg('تم استيراد مفتاح الاستلام ',1);zArchSync().then(function(){return pollLog()}).then(function(){renderAdmin()})}catch(e){msg('المفتاح غير صالح')}return}
  if(d.banU||d.unbanU){if(!need('ban'))return;var uu=USERS.find(function(x){return x.k===(d.banU||d.unbanU)});if(!uu)return;
  if(d.banU){var bsl=rnd();ph('p:'+normPhone(uu.p||''),bsl).then(function(bh){commit(function(){S.bans.push({id:id(),lbl:' '+String(uu.n).charAt(0)+'*** (…'+digits(uu.p).slice(-3)+')',hp:bh,s:bsl,hu:uu.hu,t:Date.now()})})});return}
  else{commit(function(){S.bans=S.bans.filter(function(b){return !((b.hp&&b.hp===uu.hp)||(b.hu&&b.hu===uu.hu))})})}return}
