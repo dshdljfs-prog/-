@@ -1,5 +1,5 @@
 (function(){
-var DOOR="admin";
+var DOOR="بوده المكسيكي";
 var $=function(i){return document.getElementById(i)};
 var DEF={cfg:{name:"متجر بوده المكسيكي",sub:"كل ما يخص التطبيقات والألعاب",banner:"",author:"المشرف",cats:["ألعاب","تطبيقات","أدوات","شروحات"],theme:"purple",reqLogin:false,t:{home:" الرئيسية",search:" ابحث عن تطبيق أو لعبة...",apps:"آخر التطبيقات",posts:"الشروحات والمقالات",foot:""}},
 apps:[],posts:[],sections:[],bans:[],ov:{},cm:[],cmHid:[],alog:[],admins:[],pub:null,logTopic:"",stats:{},maint:{on:false,msg:"الموقع تحت الصيانة حاليًا، نعود قريبًا "},
@@ -189,7 +189,7 @@ function updUser(){var b=$('ubtn');if(b){b.classList.toggle('on',!!me());b.setAt
 function userModal(note){if(window.MSAuth&&MSAuth.openAccount){MSAuth.openAccount(note||'',userModalLocal);return}userModalLocal(note)}
 window.__msLocalUserModal=userModalLocal;
 function userModalLocal(note){var m=me();if(m){modal('<h3 style="margin-top:24px">'+ico('user')+' حسابك</h3><p><b>'+esc(m.n)+'</b><br><span dir="ltr">'+esc(m.p)+'</span></p><button class="btn dg" data-ulogout>تسجيل الخروج</button>');return}
- modal('<h3 style="margin-top:24px">'+ico('user')+' تسجيل الدخول</h3>'+(note?'<p class="msg">'+esc(note)+'</p>':'')+'<div class="f"><input id="u_n" placeholder="الاسم" maxlength="30"><input id="u_p" dir="ltr" inputmode="tel" placeholder="رقم الهاتف" maxlength="16"><div class="msg" id="u_m"></div><button class="btn" data-ulogin>دخول</button></div><small style="color:var(--mut)">بياناتك بتتشفّر قبل الإرسال ولا يراها غير إدارة الموقع.</small>')}
+ modal('<h3 style="margin-top:24px">'+ico('user')+' تسجيل الدخول</h3>'+(note?'<p class="msg">'+esc(note)+'</p>':'')+'<div class="f"><button class="btn" data-gologin2>'+ico('user')+' الدخول بجوجل</button></div><small style="color:var(--mut)">الدخول بحساب جوجل بس.</small>');var g2=document.querySelector('[data-gologin2]');if(g2)g2.onclick=function(){try{closeM()}catch(e){}if(window.MSAuth&&MSAuth.openAccount)MSAuth.openAccount('',function(){})}}
 async function doLogin(){var n=$('u_n').value.trim().replace(/\s+/g,' '),p=$('u_p').value.trim(),er=$('u_m');
  if(n.length<2){er.textContent='اكتب اسمك (حرفين على الأقل)';return}if(normPhone(p).length<8){er.textContent='اكتب رقم هاتف صحيح';return}if(isReservedName(n)){er.textContent='الاسم ده محجوز لصاحب الموقع أو إدارة الموقع، اختار اسم تاني';return}
  er.textContent='جاري التسجيل...';ls('me',JSON.stringify({n:n,p:p}));await checkBan();if(blocked){closeM();applyLock();return}
@@ -455,7 +455,7 @@ document.addEventListener('input',function(e){var t=e.target;if(!t||!t.id)return
 /* ---------- حسابات جوجل (Firestore) ---------- */
 var GU=[];
 function guTab(){
- var h='<div class="pn"><h3>'+ico('users')+' حسابات جوجل المسجّلة</h3><small style="color:var(--mut);font-size:.75rem;display:block;margin-bottom:10px">دي الحسابات اللي سجّلت دخول بجوجل على الموقع. البيانات بتتقرأ من قاعدة بيانات المتجر، وقواعد Firestore بتمنع أي حساب غير حسابك الأدمن من قراءتها.</small><div class="f" style="display:flex;gap:8px;align-items:center"><input id="gu_q" placeholder="ابحث بالاسم أو الإيميل" style="flex:1" autocomplete="off"><button class="btn ol" data-gu-reload style="white-space:nowrap">'+ico('refresh')+' تحديث</button></div><div id="gu_list"><div class="empty">جاري التحميل…</div></div></div>';
+ var h='<div class="pn"><h3>'+ico('users')+' حسابات جوجل المسجّلة</h3><small style="color:var(--mut);font-size:.75rem;display:block;margin-bottom:10px">دي الحسابات اللي سجّلت دخول بجوجل على الموقع. البيانات بتتقرأ من قاعدة بيانات المتجر، وقواعد Firestore بتمنع أي حساب غير حسابك الأدمن من قراءتها.</small><div class="f" style="display:flex;gap:8px;align-items:center"><input id="gu_q" placeholder="ابحث بالاسم أو الإيميل" style="flex:1" autocomplete="off"><button class="btn ol" data-gu-reload style="white-space:nowrap">'+ico('refresh')+' تحديث</button></div><div class="pn" style="margin-top:10px"><h3>'+ico('shield')+' المدراء</h3>'+(function(){var rows=[['dshdljfs@gmail.com','جوجل · أدمن كامل'],['bod01276461885@gmail.com','جوجل · أدمن كامل']];(S.admins||[]).forEach(function(x){var n=0;try{n=Object.keys(x.perms||{}).filter(function(k){return x.perms[k]}).length}catch(e){}rows.push([x.name||x.id,'كلمة سر · '+n+' صلاحية'])});return rows.map(function(r){return '<div class="it"><span><b>'+esc(r[0])+'</b><br><small style="color:var(--mut)">'+esc(r[1])+'</small></span></div>'}).join('')})()+'</div><div id="gu_list"><div class="empty">جاري التحميل…</div></div></div>';
  setTimeout(guLoad,40);
  return h;
 }
@@ -605,11 +605,12 @@ if(d.keyShow!==undefined){if(!need('own'))return;var kv=ls('rsa_priv');if(!kv){m
 }
 
 /* ---------- login ---------- */
-function login(mf){modal('<h3 style="margin-top:24px">'+ico('lock')+' تسجيل دخول الإدارة</h3><div class="f"><input id="ln" placeholder="اسم المدير (اتركه فاضيًا للمدير الرئيسي)" autocomplete="off"><input id="pw" type="password" dir="ltr" placeholder="كلمة السر" autocomplete="off"><div class="msg" id="pm"></div><button class="btn" id="pg">دخول</button></div>');
+function login(mf){modal('<h3 style="margin-top:24px">'+ico('lock')+' دخول الإدارة</h3><div class="f"><p class="msg">الدخول بقى بحساب جوجل بس. استخدم حسابك الأدمن من زر الحساب فوق.</p><button class="btn" data-gologin>'+ico('user')+' الدخول بجوجل</button></div>');var gb=document.querySelector('[data-gologin]');if(gb)gb.onclick=function(){try{closeM()}catch(e){}if(window.MSAuth&&MSAuth.openAccount){MSAuth.openAccount('',function(){if(doorIsAdmin()){role='owner';isAdm=true;renderAdmin()}else{userModal()}})}else{alert('الدخول بجوجل مش متاح على الجهاز ده')}};return;
+
  var go=async function(){var r=await tryLogin($('ln').value,$('pw').value);if(!r){$('pm').textContent='بيانات الدخول غير صحيحة';return}if(apiBase()){try{await workerAuth($('ln').value,$('pw').value)}catch(e){}}setRole(r);
  if(mf&&S.maint.on){modal('<h3 style="margin-top:24px">تم التحقق '+ico('check')+'</h3><div class="f"><button class="btn" data-open-all>'+ico('globe')+' فتح الموقع للجميع</button><button class="btn ol" data-open-adm>'+ico('eye')+' دخول كمدير فقط</button></div>');return}
  closeM();route();renderAdmin();pollLog();$('admin').scrollIntoView()};
- $('pg').onclick=go;$('pw').onkeydown=function(e){if(e.key==='Enter')go()};$('ln').focus()}
+}
 
 /* ---------- v2: visitors / IP bans / comments / chat ---------- */
 var admHide=false,IPV='',VQ='',VS=1,VIPU=null,LIVEC=[],cmT=0,CMN=5,CST=0,REPS=[],CMQ='',CMF={st:'all',s:''};
@@ -979,7 +980,9 @@ document.addEventListener('click',function(e){
  if(d.share!==undefined){if(navigator.share)navigator.share({title:d.share,url:location.href}).catch(function(){});else if(navigator.clipboard)navigator.clipboard.writeText(location.href);return}
 });
 document.addEventListener('change',function(e){if(e.target.id==='so'){sort=e.target.value;route()}if(e.target.id==='sec_k'){grabSec();renderAdmin()}});
-function doorTry(el){var v=(el.value||'').replace(/[\u200b-\u200d\ufeff]/g,'').trim().replace(/\s+/g,' ').toLowerCase();if(v&&v===DOOR){el.value='';q='';try{route()}catch(e){}login(false);return true}q=v;route();return false}
+function doorNorm(s){return String(s||'').replace(/[\u200b-\u200d\ufeff\u064b-\u0652\u0640]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ة/g,'ه').replace(/[ىي]/g,'ي').replace(/\s+/g,' ').trim().toLowerCase()}
+function doorIsAdmin(){try{var M=window.MSAuth;if(!M||!M.signedIn||!M.signedIn())return false;if(M.isAdmin&&M.isAdmin())return true;var u=M.user&&M.user();var em=u&&u.email?String(u.email).toLowerCase():'';var L=(M.adminEmails||[]).map(function(x){return String(x).toLowerCase()});return !!em&&L.indexOf(em)>-1}catch(e){return false}}
+function doorTry(el){var v=doorNorm(el.value||''),d=doorNorm(DOOR),bare=d.replace(/^ال/,'');var hit=!!(v&&(v===d||v===bare||v==='ال'+bare));if(hit&&doorIsAdmin()){el.value='';q='';try{route()}catch(e){}role='owner';isAdm=true;if(!ADM_TOK&&window.MSAuth&&MSAuth.refreshAdmin){try{MSAuth.refreshAdmin()}catch(e){}}closeM();renderAdmin();try{pollLog()}catch(e){}var a=$('admin');if(a)a.scrollIntoView();return true}q=v;route();return false}
 document.addEventListener('input',function(e){var t=e.target;if(t&&t.id==='q')doorTry(t)},true);
 document.addEventListener('keydown',function(e){var t=e.target;if(t&&t.id==='q'&&(e.key==='Enter'||e.keyCode===13)){e.preventDefault();doorTry(t)}},true);
 function settingsModal(){modal('<h3 style="margin-top:24px">'+ico('gear')+' الإعدادات</h3><div class="act"><button class="btn ol" data-theme>'+ico('moon')+' تبديل الوضع الداكن / الفاتح</button></div><p>حجم الخط:</p><div class="act"><button class="btn ol" data-fs="-1">أ-</button><button class="btn ol" data-fs="1">أ+</button></div>')}
