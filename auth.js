@@ -399,9 +399,42 @@
 
   /* ---------- لوحة المستخدمين (للأدمن فقط) ---------- */
   var ADMIN_EMAILS = ['dshdljfs@gmail.com', 'bod01276461885@gmail.com'];
+  var ADM_OK = null;
+  function idToken() {
+    return new Promise(function (res) {
+      try {
+        if (!A.user || !A.user.getIdToken) { res(null); return; }
+        var p = A.user.getIdToken();
+        if (p && p.then) p.then(function (t) { res(t || null); }).catch(function () { res(null); });
+        else res(null);
+      } catch (e) { res(null); }
+    });
+  }
+  function refreshAdmin() {
+    ADM_OK = null;
+    return idToken().then(function (t) {
+      if (!t) { ADM_OK = false; return null; }
+      var base = (A.cfg && A.cfg.apiBase) || '';
+      if (!base) { ADM_OK = null; return null; }
+      return fetch(base.replace(/\/$/, '') + '/whoami', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', Authorization: 'Bearer ' + t },
+        body: '{}'
+      }).then(function (r) {
+        if (!r.ok) { ADM_OK = false; return null; }
+        return r.json().then(function (j) {
+          ADM_OK = !!(j && j.t);
+          if (ADM_OK && window.__setAdmTok) window.__setAdmTok(j.t, j.perms || {}, j.u || '');
+          return j;
+        });
+      }).catch(function () { return null; });
+    });
+  }
   function isAdmin() {
     var u = A.user;
     if (!u || !u.email) return false;
+    if (ADM_OK === true) return true;
+    if (ADM_OK === false) return false;
     return ADMIN_EMAILS.indexOf(String(u.email).toLowerCase()) > -1;
   }
   function ensureDb() {
@@ -450,6 +483,7 @@
   /* ---------- تشغيل ---------- */
   function onUser(fu) {
     A.user = mapUser(fu);
+    try { refreshAdmin(); } catch (e) {}
     paint();
     if (A.user) {
       syncAccount().then(function (added) {
@@ -523,6 +557,7 @@
   window.MSAuth = {
     version: '20261207f',
     isAdmin: isAdmin,
+    refreshAdmin: refreshAdmin,
     adminEmails: ADMIN_EMAILS,
     listUsers: listUsers,
     delUser: delUser,
