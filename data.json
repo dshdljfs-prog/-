@@ -181,7 +181,7 @@
    "icon": "uploads/mvbicpaqisr-1000246136.webp"
   }
  ],
- "ver": 1796651257627,
+ "ver": 1796651330861,
  "sections": [],
  "bans": [],
  "admins": [
@@ -413,7 +413,7 @@
   "ov": [],
   "mv": [],
   "css": "",
-  "js": "(function(){\n function adOpen(){try{var a=document.querySelector('[data-z-pg=\"advertise\"]');if(a){a.click();return true}}catch(e){}return false}\n try{if(location.hash==='#advertise'){setTimeout(adOpen,700)}}catch(e){}\n try{window.addEventListener('hashchange',function(){try{if(location.hash==='#advertise')adOpen()}catch(e){}})}catch(e){}\n try{window.addEventListener('message',function(e){\n   if(!e||e.data!=='adchat')return;\n   try{if(e.source)e.source.postMessage('adchat-ok','*')}catch(x){}\n   try{var c=document.querySelector('#zpg [data-z-pgx]');if(c)c.click()}catch(x){}\n   try{var f=document.getElementById('fab');if(f)f.click()}catch(x){}\n })}catch(e){}\n})();\n\nwindow.__cjMark=7;"
+  "js": "(function(){\n function adOpen(){try{var a=document.querySelector('[data-z-pg=\"advertise\"]');if(a){a.click();return true}}catch(e){}return false}\n try{if(location.hash==='#advertise'){setTimeout(adOpen,700)}}catch(e){}\n try{window.addEventListener('hashchange',function(){try{if(location.hash==='#advertise')adOpen()}catch(e){}})}catch(e){}\n try{window.addEventListener('message',function(e){\n   if(!e||e.data!=='adchat')return;\n   try{if(e.source)e.source.postMessage('adchat-ok','*')}catch(x){}\n   try{var c=document.querySelector('#zpg [data-z-pgx]');if(c)c.click()}catch(x){}\n   try{var f=document.getElementById('fab');if(f)f.click()}catch(x){}\n })}catch(e){}\n})();\n"
  },
  "bc": [
   {
