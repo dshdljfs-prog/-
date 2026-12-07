@@ -138,7 +138,12 @@ async function openSym(kb,txt){var o=JSON.parse(txt.slice(3)),k=await crypto.sub
 async function genKeys(){var kp=await crypto.subtle.generateKey({name:'RSA-OAEP',modulusLength:2048,publicExponent:new Uint8Array([1,0,1]),hash:'SHA-256'},true,['encrypt','decrypt']);ls('rsa_priv',JSON.stringify(await crypto.subtle.exportKey('jwk',kp.privateKey)));return crypto.subtle.exportKey('jwk',kp.publicKey)}
 async function seal(obj){var k=await crypto.subtle.generateKey({name:'AES-GCM',length:256},true,['encrypt']),iv=crypto.getRandomValues(new Uint8Array(12)),ct=await crypto.subtle.encrypt({name:'AES-GCM',iv:iv},k,new TextEncoder().encode(JSON.stringify(obj))),raw=await crypto.subtle.exportKey('raw',k),pk=await crypto.subtle.importKey('jwk',S.pub,RSA,false,['encrypt']),wk=await crypto.subtle.encrypt({name:'RSA-OAEP'},pk,raw);return 'E1:'+JSON.stringify({i:bytesB64(iv),c:bytesB64(ct),k:bytesB64(wk)})}
 async function openSeal(txt){var pr=ls('rsa_priv');if(!pr)return null;var o=JSON.parse(txt.slice(3)),sk=await crypto.subtle.importKey('jwk',JSON.parse(pr),RSA,false,['decrypt']),raw=await crypto.subtle.decrypt({name:'RSA-OAEP'},sk,b64Bytes(o.k)),k=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']),pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64Bytes(o.i)},k,b64Bytes(o.c));return JSON.parse(new TextDecoder().decode(pt))}
-function post(m){var tp=S.logTopic;if(!tp)return Promise.resolve(false);try{return fetch('https://ntfy.sh/'+tp,{method:'POST',body:m,keepalive:true}).then(function(r){return r.ok}).catch(function(){return false})}catch(e){return Promise.resolve(false)}}
+/* بوابة الكتابة: لو cfg.apiBase متظبط، كل الإرسال يمر بالـ Worker بدل ntfy مباشرة */
+var API_HK='6e2c9c977c22da47820e372a747def8376799f4c4d8fc0cc';
+function apiBase(){return (S.cfg&&S.cfg.apiBase)||''}
+async function hmacB64(key,msg){try{var k=await crypto.subtle.importKey('raw',new TextEncoder().encode(key),{name:'HMAC',hash:'SHA-256'},false,['sign']);var s=await crypto.subtle.sign('HMAC',k,new TextEncoder().encode(msg));return btoa(String.fromCharCode.apply(null,new Uint8Array(s)))}catch(e){return''}}
+async function ntfySend(topic,body,headers){if(!topic)return false;if(typeof body!=='string'||body.length>3000)return false;var base=apiBase();if(!base)return fetch('https://ntfy.sh/'+topic,{method:'POST',body:body,headers:headers||{},keepalive:true}).then(function(r){return r.ok}).catch(function(){return false});var ts=String(Date.now()),sig=await hmacB64(API_HK,ts+'.'+topic+'.'+body);var h=Object.assign({},headers||{},{'X-Sig':sig,'X-Ts':ts,'X-Topic':topic});return fetch(base.replace(/\/$/,'')+'/send',{method:'POST',body:body,headers:h}).then(function(r){return r.ok}).catch(function(){return false})}
+function post(m){return ntfySend(S.logTopic,m)}
 function evt(m){post(m)}
 async function sendSealed(o){if(!S.pub||!S.logTopic)throw {message:'هذه الخدمة غير مفعّلة حاليًا'};var ok=await post(await seal(o));if(!ok)throw {message:'تعذّر الإرسال، تأكد من الإنترنت وحاول مرة أخرى'}}
 
@@ -551,7 +556,7 @@ async function zReply(u,txt){if(!S.logTopic)throw {message:'فعّل السجل 
 function replyTo(u,n){if(!S.logTopic){msg('فعّل السجل أولًا');return}modal('<h3 style="margin-top:24px">'+ico('reply')+' الرد على '+esc(n||'مستخدم')+'</h3><div class="f"><textarea id="r_t" rows="4" maxlength="500" placeholder="اكتب ردك، يوصل للمستخدم كإشعار وفي الشات"></textarea><button class="btn" data-reply-send="'+esc(u)+'">إرسال الرد</button></div>')}
 /* comments */
 function topicC(){return S.logTopic?S.logTopic+'-c':''}
-function postC(r){return fetch('https://ntfy.sh/'+topicC(),{method:'POST',body:JSON.stringify(r)}).then(function(x){return x.ok}).catch(function(){return false})}
+function postC(r){var b=JSON.stringify(r);if(b.length>3000)return Promise.resolve(false);return ntfySend(topicC(),b)}
 async function fetchCm(f){if(!topicC()||(!f&&Date.now()-cmT<45000))return;cmT=Date.now();try{var r=await fetch('https://ntfy.sh/'+topicC()+'/json?poll=1&since=all',{cache:'no-store'});if(!r.ok)return;var o=[],rp=[];
  (await r.text()).split('\n').forEach(function(l){try{var j=JSON.parse(l);if(j.event!=='message')return;var x=JSON.parse(j.message);if(x.k==='r')rp.push(x);else if(x.k==='c'||x.k==='d')o.push(x)}catch(e){}});LIVEC=o;REPS=rp}catch(e){}}
 function allCm(){var m={};(S.cm||[]).concat(LIVEC).forEach(function(x){var k=x.u+'_'+x.g;if(!m[k]||x.ts>=m[k].ts)m[k]=x});return Object.keys(m).map(function(k){var x=Object.assign({},m[k]);x.cid=k;return x}).filter(function(x){return x.k!=='d'}).sort(function(a,b){return b.ts-a.ts})}
@@ -783,8 +788,8 @@ THEMES.push({id:"zgold",n:"ذهبي فاخر متحرك ",g:"linear-gradient(90d
  {id:"zsnow",n:"ثلجي فاتح ",g:"linear-gradient(90deg,#38bdf8,#818cf8)",a:"#0ea5e9",bn:"linear-gradient(135deg,#0ea5e9,#818cf8)",top:"#0f172a",d:"--bg:#f4f8ff;--card:#fff;--tx:#0f172a;--mut:#64748b;--bd:#dbe6f5;--soft:#eaf1fb"});
 $('thst').textContent=THEMES.map(function(t){return ':root[data-th="'+t.id+'"]{--g:'+t.g+';--a:'+t.a+';--bn:'+t.bn+';--top:'+t.top+';'+(t.d||'')+'}'}).join('\n');
 function zBadge(a){return a&&a.gold?'<span class="zbadge">'+ico('crown')+' مدير مميز</span>':'<span class="zbadge pl">'+ico('shield')+' مدير</span>'}
-function zPush(text,at){var t=S.cfg.newsTopic;if(!t)return;var h={Click:location.origin+location.pathname,Tags:'bell'};if(at)h.Delay=String(Math.floor(at/1000));try{fetch('https://ntfy.sh/'+t,{method:'POST',body:text,headers:h}).catch(function(){})}catch(e){}}
-function zAdmPush(text){var t=S.cfg.admTopic;if(!t)return;try{fetch('https://ntfy.sh/'+t,{method:'POST',body:text,headers:{Click:location.origin+location.pathname,Tags:'speech_balloon'}}).catch(function(){})}catch(e){}}
+function zPush(text,at){var t=S.cfg.newsTopic;if(!t)return;var h={Click:location.origin+location.pathname,Tags:'bell'};if(at)h.Delay=String(Math.floor(at/1000));ntfySend(t,text,h)}
+function zAdmPush(text){var t=S.cfg.admTopic;if(!t)return;ntfySend(t,text,{Click:location.origin+location.pathname,Tags:'speech_balloon'})}
 var _cm=commit;commit=async function(m,c){var b={};S.apps.forEach(function(a){b[a.id]=1});var ok=await _cm(m,c);if(ok){try{var n=S.apps.filter(function(a){return !b[a.id]&&(!a.rel||a.rel<=Date.now())});if(n.length&&n.length<=3)n.forEach(function(a){zPush(''+ico('sparkle')+' تطبيق جديد: '+a.name+(a.paid?' '+ico('diamond')+'':''))})}catch(e){}}return ok};
 var _ss=sendSealed;sendSealed=async function(o){var r=await _ss(o);try{if(o&&o.t==='msg')zAdmPush(' رسالة جديدة من '+(o.n||'مستخدم'))}catch(e){}return r};
 function zLaunch(){var L=S.launch;if(!L||!L.at||secId||q)return;var m=$('main');if(!m)return;var live=L.at>Date.now();if(!live&&Date.now()-L.at>6*3600000)return;var a=(S.apps||[]).find(function(x){return x.id===L.appId});
