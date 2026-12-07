@@ -161,6 +161,27 @@
   });
  }
 
+ /* ---- أيقونة يوتيوب الحقيقية في صف «تابعنا على» (svg مدمج، بنفس مقاس أيقونات واتساب وتليجرام وفيسبوك) ---- */
+ (function(){
+  var YT='<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="1.6" y="5.2" width="20.8" height="13.6" rx="4.4" fill="#ff0000"/><path d="M10.1 9.05 15.9 12l-5.8 2.95z" fill="#fff"/></svg>';
+  function isYT(u){return /youtube\.com\/@Boda_Mexican521/i.test(String(u||''))}
+  function mark(el){
+   if(!el||el.getAttribute('data-yti')==='1')return;
+   el.setAttribute('data-yti','1');
+   el.innerHTML=YT;
+   el.style.background='#fff';
+   el.style.boxShadow='0 3px 8px #0004,inset 0 0 0 1px rgba(0,0,0,.10)';
+  }
+  function fix(){
+   try{
+    [].forEach.call(document.querySelectorAll('a.ch'),function(a){if(isYT(a.getAttribute('href')))mark(a.querySelector('.chi'))});
+    [].forEach.call(document.querySelectorAll('[data-cf="url"]'),function(i){if(isYT(i.value)){var r=i.parentNode;while(r&&r!==document.body&&!r.querySelector('.chi'))r=r.parentNode;if(r)mark(r.querySelector('.chi'))}});
+   }catch(e){}
+  }
+  window.__msYtFix=fix;
+  fix();setTimeout(fix,1200);setTimeout(fix,3000);
+ })();
+
  /* ---- إصلاح توكن النشر: دخول جوجل مبيجيبش توكن النشر لأن refreshAdmin بيقرأ إعداد مش موجود ---- */
  try{
   if(window.MSAuth&&MSAuth.refreshAdmin&&!MSAuth.__msFix){
@@ -206,9 +227,9 @@
   load(function(){
    paint();
    var main=document.getElementById('main');
-   if(main)new MutationObserver(function(){paint()}).observe(main,{childList:true});
+   if(main)new MutationObserver(function(){paint();try{window.__msYtFix&&window.__msYtFix()}catch(e){}}).observe(main,{childList:true});
    var adm=document.getElementById('admin');
-   if(adm)new MutationObserver(function(){panel()}).observe(adm,{childList:true,attributes:true,attributeFilter:['class']});
+   if(adm)new MutationObserver(function(){panel();try{window.__msYtFix&&window.__msYtFix()}catch(e){}}).observe(adm,{childList:true,attributes:true,attributeFilter:['class']});
    panel();
   });
  }
