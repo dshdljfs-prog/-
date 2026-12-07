@@ -89,7 +89,7 @@ function chColor(c){return c.color||({wa:'#25d366',tt:'#111',fb:'#1877f2'})[c.ki
 
 /* ---------- roles ---------- */
 function adm(){return role&&role!=='owner'?S.admins.find(function(a){return a.id===role.id}):null}
-function can(p){if(role==='owner')return true;if(!role)return false;if(!p)return true;if(p==='own'||p==='set')return false;var a=adm();return !!(a&&a.perms&&a.perms[p])}
+function can(p){if(role==='owner')return true;if(!role)return false;if(!p)return true;if(p==='gm')return !!(window.MSAuth&&MSAuth.isAdmin&&MSAuth.isAdmin());if(p==='own'||p==='set')return false;var a=adm();return !!(a&&a.perms&&a.perms[p])}
 function need(p){if(can(p))return true;msg('ليس لديك صلاحية لهذا الإجراء');return false}
 function setRole(r){role=r;isAdm=true;admHide=false;try{sessionStorage.setItem('adm',r==='owner'?'1':'a:'+r.id)}catch(e){}}
 async function tryLogin(nm,pw){nm=normName(nm);if(!pw)return null;if(!nm){if(S.opw)return (await ph('o:'+pw,S.opw.salt))===S.opw.h?'owner':null;return null}var a=S.admins.find(function(x){return normName(x.name)===nm});if(!a)return null;return (await ph('a:'+pw,a.salt))===a.h?{id:a.id}:null}
@@ -406,7 +406,7 @@ function grabSec(){if($('sec_t')){F=F||{};F.title=$('sec_t').value;F.kind=$('sec
 function grabAll(){grab();grabCh();grabPost();grabAl();grabSec()}
 
 /* ---------- لوحة التحكم: بحث وفلاتر وأزرار سريعة ---------- */
-var TABIC={apps:'apps',sec:'clipboard',msgs:'chat',users:'users',vis:'eye',cmt:'chat',log:'clock',posts:'book',tk:'mega',ads:'money',ch:'globe',th:'palette',media:'image',maint:'wrench',adm:'shield',ed:'pencil',bc:'send',launch:'rocket',bot:'robot',pg:'file',paid:'diamond',link:'link',set:'gear'};
+var TABIC={apps:'apps',sec:'clipboard',msgs:'chat',users:'users',gusers:'users',vis:'eye',cmt:'chat',log:'clock',posts:'book',tk:'mega',ads:'money',ch:'globe',th:'palette',media:'image',maint:'wrench',adm:'shield',ed:'pencil',bc:'send',launch:'rocket',bot:'robot',pg:'file',paid:'diamond',link:'link',set:'gear'};
 var AQ='',AF='all',ADT=null;
 (function(){var st=document.createElement('style');st.id='zsoon';st.textContent=''
 +'#lb.lb{position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.94);display:flex;align-items:center;justify-content:center;padding:16px}'
@@ -445,12 +445,38 @@ function admApps(){
  var list=S.apps.map(function(x){var fl=aFlags(x);return '<div class="it ait" data-an="'+esc((x.name||'').toLowerCase())+'" data-flags="'+fl+'">'+'<button class="alnk" data-viewapp="'+x.id+'">'+(x.icon?'<img src="'+esc(im(x.icon))+'" alt="'+esc(x.name)+'">':ico('apps'))+'<span>'+esc(x.name)+'<small class="aitm">'+ico('dl')+' '+dlc(x.id)+' · '+ico('star')+' '+agg(x.id).avg.toFixed(1)+(x.paid?' · '+ico('diamond')+' مدفوع':'')+(soon(x)?' · '+ico('clock')+' مجدول '+fd(x.rel)+' · <span data-pren="'+x.id+'">'+preLbl(preN(x.id))+'</span>':'')+(aInc(x)?' · '+ico('warn')+' ناقص بيانات':'')+'</small></span></button>'+'<span class="aa"><button class="btn ol'+(x.feat?' on':'')+'" data-feat="'+x.id+'" title="تمييز" aria-label="تمييز">'+ico('star')+'</button>'+'<button class="btn ol" data-dup="'+x.id+'" title="نسخ" aria-label="نسخ التطبيق">'+ico('clipboard')+'</button>'+'<button class="btn ol" data-edit="'+x.id+'">'+ico('pencil')+' تعديل</button>'+'<button class="btn dg" data-del="a:'+x.id+'" title="حذف" aria-label="حذف">'+ico('trash')+'</button></span></div>'}).join('');h+='<div class="pn"><h3>'+ico('apps')+' التطبيقات ('+S.apps.length+')</h3>'+'<div class="afq">'+ico('search')+'<input id="aq" value="'+esc(AQ)+'" placeholder="ابحث باسم التطبيق..." aria-label="بحث في التطبيقات" autocomplete="off"></div>'+'<div class="afchips">'+[['all','الكل',S.apps.length],['feat','مميزة',S.apps.filter(function(x){return x.feat}).length],['paid','مدفوعة',S.apps.filter(function(x){return x.paid}).length],['soon','مجدولة',S.apps.filter(soon).length],['inc','ناقصة بيانات',S.apps.filter(aInc).length]].map(function(c){return '<button class="afc'+(AF===c[0]?' on':'')+'" data-aflt="'+c[0]+'">'+esc(c[1])+' ('+c[2]+')</button>'}).join('')+'</div>'+'<div class="afn"><span id="aqn">'+S.apps.length+'</span> تطبيق ظاهر</div>'+list+'</div>';
  return h
 }
-document.addEventListener('input',function(e){var t=e.target;if(!t||!t.id)return;if(t.id==='aq'){AQ=t.value;aFilter();return}if(tab==='apps'&&t.closest&&t.closest('#admin')){clearTimeout(ADT);ADT=setTimeout(function(){try{if($('f_name')&&$('f_name').value.trim()){grab();ls('adraft',JSON.stringify(F||{}))}}catch(x){}},700)}},true);
+document.addEventListener('input',function(e){var t=e.target;if(!t||!t.id)return;if(t.id==='aq'){AQ=t.value;aFilter();return}if(t.id==='gu_q'){guPaint();return}if(tab==='apps'&&t.closest&&t.closest('#admin')){clearTimeout(ADT);ADT=setTimeout(function(){try{if($('f_name')&&$('f_name').value.trim()){grab();ls('adraft',JSON.stringify(F||{}))}}catch(x){}},700)}},true);
+/* ---------- حسابات جوجل (Firestore) ---------- */
+var GU=[];
+function guTab(){
+ var h='<div class="pn"><h3>'+ico('users')+' حسابات جوجل المسجّلة</h3><small style="color:var(--mut);font-size:.75rem;display:block;margin-bottom:10px">دي الحسابات اللي سجّلت دخول بجوجل على الموقع. البيانات بتتقرأ من قاعدة بيانات المتجر، وقواعد Firestore بتمنع أي حساب غير حسابك الأدمن من قراءتها.</small><div class="f" style="display:flex;gap:8px;align-items:center"><input id="gu_q" placeholder="ابحث بالاسم أو الإيميل" style="flex:1" autocomplete="off"><button class="btn ol" data-gu-reload style="white-space:nowrap">'+ico('refresh')+' تحديث</button></div><div id="gu_list"><div class="empty">جاري التحميل…</div></div></div>';
+ setTimeout(guLoad,40);
+ return h;
+}
+function guPaint(){
+ var box=$('gu_list');if(!box)return;
+ var q=(($('gu_q')&&$('gu_q').value)||'').trim().toLowerCase();
+ var L=(GU||[]).filter(function(u){return !q||((u.name||'')+' '+(u.email||'')).toLowerCase().indexOf(q)>-1});
+ if(!L.length){box.innerHTML='<div class="empty">لا توجد حسابات مطابقة</div>';return}
+ box.innerHTML='<div class="pn"><h3>العدد ('+L.length+')</h3>'+L.map(function(u){
+  var ini=(u.name||u.email||'؟').charAt(0).toUpperCase();
+  return '<div class="it"><span style="display:flex;align-items:center;gap:10px;min-width:0">'+
+   (u.photo?'<img src="'+esc(u.photo)+'" alt="" referrerpolicy="no-referrer" style="width:38px;height:38px;border-radius:50%;object-fit:cover;flex:none">':'<span style="width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--a,#9b3fc4);color:#fff;font-weight:700;flex:none">'+esc(ini)+'</span>')+
+   '<span style="min-width:0"><b>'+esc(u.name||'بدون اسم')+'</b><br><small dir="ltr" style="color:var(--mut);word-break:break-all">'+esc(u.email||'-')+'</small><br><small style="color:var(--mut)">سجّل: '+(u.created?new Date(u.created).toLocaleDateString('ar-EG'):'-')+' · آخر دخول: '+(u.lastLogin?new Date(u.lastLogin).toLocaleString('ar-EG'):'-')+' · المفضلة: '+(u.fav||0)+'</small></span></span>'+
+   '<button class="btn dg" style="padding:5px 12px;flex:none" data-gu-del="'+esc(u.uid)+'">حذف</button></div>'}).join('')+'</div>';
+}
+function guLoad(){
+ var box=$('gu_list');if(!box)return;
+ if(!(window.MSAuth&&MSAuth.listUsers)){box.innerHTML='<div class="empty">تسجيل الدخول بجوجل مش متاح على الجهاز ده.</div>';return}
+ if(!MSAuth.isAdmin||!MSAuth.isAdmin()){box.innerHTML='<div class="empty">سجّل دخولك بحساب الأدمن في جوجل الأول عشان تشوف القائمة.</div>';return}
+ box.innerHTML='<div class="empty">جاري التحميل…</div>';
+ MSAuth.listUsers().then(function(L){GU=L||[];guPaint()},function(e){box.innerHTML='<div class="empty">تعذّر التحميل: '+esc((e&&(e.code||e.message))||'')+'</div>'});
+}
 /* ---------- admin panel ---------- */
 var PERMS=[['pub','نشر وتعديل التطبيقات والمحتوى'],['ban','حظر المستخدمين'],['msg','استلام الرسائل والسجل'],['mnt','وضع الصيانة']];
 function renderAdmin(){
  var b=$('admin');if(!isAdm){b.classList.add('hidden');$('aback').classList.add('hidden');return}if(admHide){b.classList.add('hidden');$('aback').classList.remove('hidden');return}$('aback').classList.add('hidden');b.classList.remove('hidden');b.classList.add('full');
- var T=[['apps',' التطبيقات','pub'],['sec',' الأقسام','pub'],['msgs',' الرسائل','msg'],['users',' المستخدمون','ban'],['vis',' الزوار والحظر','ban'],['cmt',' إدارة التعليقات','ban'],['log',' السجل','msg'],['posts',' المقالات','pub'],['tk',' الشريط','pub'],['ads',' الإعلانات','pub'],['ch',' القنوات','set'],['th',' الثيمات','set'],['media',' الصور','pub'],['maint',' الصيانة','mnt'],['adm',' المدراء','own'],['ed',' محرر الموقع','pub'],['bc',' بث رسائل','pub'],['launch',' الإطلاق والإشعارات','pub'],['bot',' الروبوت','pub'],['pg',' الصفحات','pub'],['paid',' المدفوعة','pub'],['link',' الربط',''],['set',' الإعدادات','set']].filter(function(t){var A=adm();return (!t[2]||can(t[2]))&&!(A&&A.perms&&A.perms['t_'+t[0]]===0)});
+ var T=[['apps',' التطبيقات','pub'],['sec',' الأقسام','pub'],['msgs',' الرسائل','msg'],['users',' المستخدمون','ban'],['gusers',' حسابات جوجل','gm'],['vis',' الزوار والحظر','ban'],['cmt',' إدارة التعليقات','ban'],['log',' السجل','msg'],['posts',' المقالات','pub'],['tk',' الشريط','pub'],['ads',' الإعلانات','pub'],['ch',' القنوات','set'],['th',' الثيمات','set'],['media',' الصور','pub'],['maint',' الصيانة','mnt'],['adm',' المدراء','own'],['ed',' محرر الموقع','pub'],['bc',' بث رسائل','pub'],['launch',' الإطلاق والإشعارات','pub'],['bot',' الروبوت','pub'],['pg',' الصفحات','pub'],['paid',' المدفوعة','pub'],['link',' الربط',''],['set',' الإعدادات','set']].filter(function(t){var A=adm();return (!t[2]||can(t[2]))&&!(A&&A.perms&&A.perms['t_'+t[0]]===0)});
  if(!T.some(function(t){return t[0]===tab}))tab=T[0]?T[0][0]:'link';
  var who=role==='owner'?'<span class="zbadge">'+ico('crown')+' المالك</span> '+esc(S.cfg.ownerName||'المدير الرئيسي'):(adm()?zBadge(adm())+' '+esc(adm().name):'');
  var h='<div class="zh"><div class="zht">'+ico('crown')+' لوحة التحكم</div><div class="zr">'+who+' · '+esc(S.cfg.name||'')+'</div><div class="zst"><div><b id="st_o">…</b>متصل</div><div><b id="st_d">…</b>زيارات اليوم</div><div><b id="st_v">…</b>إجمالي الزيارات</div><div><b id="st_u">…</b>زوار فريدون</div><div><b>'+S.apps.length+'</b>'+ico('apps')+' تطبيقات</div><div><b>'+S.apps.reduce(function(s,x){return s+dlc(x.id)},0)+'</b>'+ico('dl')+' تحميلات</div><div><b>'+USERS.length+'</b>مستخدمون</div></div><div class="zact"><button class="btn ol" data-stats>'+ico('refresh')+' تحديث الأرقام</button><button class="btn ol" data-sync>'+ico('star')+' مزامنة التقييمات</button></div><small style="color:var(--mut);font-size:.72rem;display:block;margin-top:8px">الأرقام تقريبية وتأتي من خدمة عدّاد مجانية</small></div><div class="tabs">'+T.map(function(t){var bd=t[0]==='log'&&tab!=='log'&&unseen()?' ('+unseen()+')':(t[0]==='msgs'&&unread()?' ('+unread()+')':'');return '<button class="chip zchip'+(tab===t[0]?' on':'')+'" id="tab_'+t[0]+'" data-tab="'+t[0]+'">'+(TABIC[t[0]]?ico(TABIC[t[0]]):'')+t[1]+bd+'</button>'}).join('')+'<button class="chip" data-admhide>'+ico('home')+' الموقع</button><button class="chip" data-out>خروج</button></div>';
@@ -466,6 +492,7 @@ function renderAdmin(){
  '<div class="pn"><h3>القائمة ('+USERS.length+')</h3>'+(USERS.length?USERS.map(function(u){var bn=isBanU(u);return '<div class="it"><span><b>'+esc(u.n)+'</b> <span dir="ltr">'+esc(u.p)+'</span><br><small style="color:var(--mut)">آخر ظهور: '+new Date(u.l).toLocaleString('ar-EG')+'</small>'+(bn?' <b style="color:var(--dng)">'+ico('ban')+' محظور</b>':'')+'</span><button class="btn '+(bn?'ol':'dg')+'" style="padding:5px 12px" data-'+(bn?'unban-u':'ban-u')+'="'+esc(u.k)+'">'+(bn?'فك الحظر':'حظر')+'</button></div>'}).join(''):'<div class="empty">لا يوجد مستخدمون بعد</div>')+'</div>'+
  '<div class="pn"><h3>'+ico('ban')+' حظر باسم أو رقم</h3><div class="f">'+fld('b_v','اكتب اسم المستخدم أو رقم هاتفه','')+'<button class="btn dg" data-ban-m>حظر</button><small style="color:var(--mut)">حظر الاسم يمنع أي شخص بنفس الاسم، فاستخدم الرقم لما تقدر.</small></div>'+(S.bans.length?S.bans.map(function(x){return '<div class="it"><span>'+esc(x.lbl)+'</span><button class="btn ol" style="padding:5px 12px" data-unban="'+x.id+'">فك</button></div>'}).join(''):'')+'</div>'+
  '<div class="pn"><h3>'+ico('key')+' مفتاح الاستلام</h3><small style="color:var(--mut)">المفتاح بيفك تشفير الرسائل والمستخدمين. المدير الرئيسي يعطيه للمدراء بشكل خاص، وهم يلصقونه هنا.</small><textarea id="k_txt" rows="3" dir="ltr" style="margin-top:8px" placeholder="الصق مفتاح الاستلام هنا"></textarea><div class="act" style="margin-top:8px">'+(can('own')?'<button class="btn ol" data-key-show>عرض مفتاحي</button>':'')+'<button class="btn" data-key-import>استيراد المفتاح</button></div>'+(ls('rsa_priv')?'<div style="margin-top:14px;border-top:1px solid var(--bd);padding-top:10px"><button class="btn ol" data-key-copy>'+ico('clipboard')+' نسخ مفتاح الاستقبال</button><textarea id="k_out" rows="5" dir="ltr" readonly placeholder="المفتاح هيظهر هنا لما تدوس نسخ مفتاح الاستقبال" style="margin-top:8px;font-size:11px;width:100%;box-sizing:border-box;word-break:break-all"></textarea><small style="color:var(--mut)">ده مفتاح الاستقبال بتاع المتجر، وهو اللي بيفك تشفير رسائل المتجر. أي حد معاه المفتاح ده يقدر يقرا رسائل المتجر كلها، فخليه عندك ومتبعتوش لحد غير مدراء بتثق فيهم.</small></div>':'')+'</div>'}
+ if(tab==='gusers')h+=guTab();
  if(tab==='vis')h+=visTab();
  if(tab==='cmt')h+=cmTab();
  if(tab==='log'){
@@ -644,6 +671,8 @@ function admExtra(d){var v;
  if(d.admhide!==undefined){admHide=true;renderAdmin();return true}
  if(d.vsearch!==undefined){VQ=$('v_q').value;renderAdmin();return true}
  if(d.vsort!==undefined){VS=-VS;renderAdmin();return true}
+ if(d.guReload!==undefined){guLoad();return true}
+ if(d.guDel){if(!can('gm'))return true;var gx=(GU||[]).filter(function(x){return x.uid===d.guDel})[0]||{};askConfirm('حذف بيانات '+(gx.name||gx.email||'المستخدم')+' من الموقع؟ حساب جوجل نفسه مش بيتأثر.',function(){MSAuth.delUser(d.guDel).then(function(){GU=GU.filter(function(x){return x.uid!==d.guDel});guPaint();msg('اتحذفت بياناته',1)},function(){msg('تعذّر الحذف')})});return true}
  if(d.vdet){v=VIS.find(function(x){return x.u===d.vdet});if(!v)return true;var C=allCm().filter(function(x){return x.u===v.u});modal('<h3 style="margin-top:24px">'+esc(v.n||'زائر')+'</h3><small dir="ltr">'+esc(v.u)+'</small><p>الألعاب التي تفاعل معها وتعليقاته:</p>'+(C.map(function(x){var a=S.apps.find(function(y){return y.id===x.g});return '<div class="cm"><b>'+esc(a?a.name:x.g)+'</b> <span class="stars">'+stars(x.s)+'</span><br>'+esc(x.x)+'</div>'}).join('')||'<div class="empty">لا نشاط</div>'));return true}
  if(d.vreply){v=VIS.find(function(x){return x.u===d.vreply});replyTo(d.vreply,v&&v.n);return true}
  if(d.msgReply){var mm=MSGS.find(function(x){return x.id===d.msgReply});if(mm)replyTo(mm.u,mm.n);return true}
