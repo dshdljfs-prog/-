@@ -238,9 +238,17 @@
    "icon": "uploads/mvbicpaqisr-1000246136.webp"
   }
  ],
- "ver": 1796605229666,
+ "ver": 1796605495972,
  "sections": [],
- "bans": [],
+ "bans": [
+  {
+   "id": "mxckiwcaiv5",
+   "lbl": " ب*** (…000)",
+   "hp": "0d0d65b3f9682da25366198716b47db7f64e3cbf8997e8d02eb7a1d5d7cdd920",
+   "hu": "f5013a5e99081175f92e67a995550dc130726de211e47749d403a2c4e100424d",
+   "t": 1796605495354
+  }
+ ],
  "admins": [
   {
    "id": "mvb0ds42n00",
