@@ -163,19 +163,18 @@
 
  /* ---- أيقونة يوتيوب الحقيقية في صف «تابعنا على» (svg مدمج، بنفس مقاس أيقونات واتساب وتليجرام وفيسبوك) ---- */
  (function(){
-  var YT='<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="1.6" y="5.2" width="20.8" height="13.6" rx="4.4" fill="#ff0000"/><path d="M10.1 9.05 15.9 12l-5.8 2.95z" fill="#fff"/></svg>';
+  var YT='<svg viewBox="0 0 24 24" style="width:100%;height:100%;display:block" aria-hidden="true" focusable="false"><rect x="1.1" y="6.1" width="21.8" height="11.8" rx="3.4" fill="#ff0000"/><path d="M10.2 9.3 16.2 12l-6 2.7z" fill="#fff"/></svg>';
   function isYT(u){return /youtube\.com\/@Boda_Mexican521/i.test(String(u||''))}
   function mark(el){
    if(!el||el.getAttribute('data-yti')==='1')return;
    el.setAttribute('data-yti','1');
    el.innerHTML=YT;
    el.style.background='#fff';
-   el.style.boxShadow='0 3px 8px #0004,inset 0 0 0 1px rgba(0,0,0,.10)';
   }
   function fix(){
    try{
     [].forEach.call(document.querySelectorAll('a.ch'),function(a){if(isYT(a.getAttribute('href')))mark(a.querySelector('.chi'))});
-    [].forEach.call(document.querySelectorAll('[data-cf="url"]'),function(i){if(isYT(i.value)){var r=i.parentNode;while(r&&r!==document.body&&!r.querySelector('.chi'))r=r.parentNode;if(r)mark(r.querySelector('.chi'))}});
+    [].forEach.call(document.querySelectorAll('[data-cf="url"]'),function(i){if(!isYT(i.value))return;var r=i.parentNode,k=0;while(r&&r!==document.body&&k++<8){if(r.classList&&r.classList.contains('f')&&r.querySelector('.chi'))break;r=r.parentNode}if(r&&r.classList&&r.classList.contains('f'))mark(r.querySelector('.chi'))});
    }catch(e){}
   }
   window.__msYtFix=fix;
