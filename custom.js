@@ -1,4 +1,3 @@
-
 (function(){
  function adOpen(){try{var a=document.querySelector('[data-z-pg="advertise"]');if(a){a.click();return true}}catch(e){}return false}
  try{if(location.hash==='#advertise'){setTimeout(adOpen,700)}}catch(e){}
@@ -10,3 +9,5 @@
    try{var f=document.getElementById('fab');if(f)f.click()}catch(x){}
  })}catch(e){}
 })();
+
+window.__cjMark=7;
