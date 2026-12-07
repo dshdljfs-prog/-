@@ -284,7 +284,7 @@
  function style(){
   if(document.getElementById('msupdcss'))return;
   var s=document.createElement('style');s.id='msupdcss';
-  s.textContent='.msu-list{display:flex;flex-direction:column;gap:8px}'+
+  s.textContent='.msu-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:8px}'+
    '.msu-it{display:flex;align-items:center;gap:10px;background:var(--soft);border:1px solid var(--bd);border-radius:14px;padding:10px;cursor:pointer;transition:.15s}'+
    '.msu-it:hover{border-color:rgba(37,99,235,.55)}'+
    '.msu-ic{width:44px;height:44px;border-radius:12px;background:var(--card);background-size:cover;background-position:center;display:grid;place-items:center;flex:none;overflow:hidden}'+
@@ -352,7 +352,7 @@
   LAST=VER;LASTT=newest();mount();
   var main=document.getElementById('main');
   if(main)new MutationObserver(function(){mount()}).observe(main,{childList:true});
-  setInterval(poll,60000);
+  setInterval(poll,180000);
   document.addEventListener('visibilitychange',function(){if(!document.hidden)poll()});
   window.addEventListener('focus',poll);
  });
