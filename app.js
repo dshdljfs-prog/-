@@ -541,7 +541,7 @@ function renderAdmin(){
  if(tab==='adm'){
  h+=PWNWARN+'<div class="pn"><h3>'+ico('shield')+' إضافة مدير</h3><div class="f">'+fld('a_n','اسم المدير','')+'<input id="a_p" type="password" dir="ltr" placeholder="كلمة سر (14 حرف على الأقل)">'+PERMS.map(function(p){return '<label><input type="checkbox" data-np="'+p[0]+'" style="width:auto"'+(p[0]!=='mnt'?' checked':'')+'> '+p[1]+'</label>'}).join('')+'<button class="btn" data-adm-add>إضافة المدير</button><small style="color:var(--mut)">أعطِ المدير اسمه وكلمة سره بشكل خاص. ولكي ينشر فعليًا لازم تضيفه Collaborator في GitHub وينشئ رمزه الخاص ويربطه من تبويب الربط، ولازم تبعتله مفتاح الاستلام عشان يقرأ الرسائل. الصلاحيات هنا تنظّم الواجهة، والحماية الحقيقية هي صلاحية GitHub والمفتاح.</small></div></div>'+
  '<div class="pn"><h3>المدراء ('+S.admins.length+')</h3>'+(S.admins.map(function(a){return '<div class="f" style="border-top:1px solid var(--bd);padding-top:10px;margin-top:10px"><b>'+esc(a.name)+'</b>'+PERMS.map(function(p){return '<label><input type="checkbox" data-ap="'+a.id+':'+p[0]+'" style="width:auto"'+((a.perms[p[0]]||(p[0].indexOf('t_')===0&&a.perms[p[0]]===undefined))?' checked':'')+'> '+p[1]+'</label>'}).join('')+'<div class="act"><button class="btn ol" data-adm-save>حفظ الصلاحيات</button><button class="btn dg" data-del="m:'+a.id+'">حذف المدير</button></div></div>'}).join('')||'<div class="empty">لا يوجد مدراء إضافيون</div>')+'</div>'}
- if(tab==='link'){var g=gh()||{};
+ if(tab==='link'){
  h+='<div class="pn"><h3>'+ico('link')+' النشر على GitHub</h3><div class="f"><small style="color:var(--mut)">النشر بقى من السيرفر: مفتاح جيت هاب ومفتاح الاستلام محفوظين في بوابة السيرفر بس، ومفيش أي مفتاح بيتخزن في المتصفح. المستودع: <b dir="ltr">'+esc(GHREPO)+'</b></small><div class="act"><button class="btn" data-test-gh>'+ico('flask')+' اختبار النشر</button></div></div></div>'}
  if(tab==='set'){var c=S.cfg,t=c.t;
  h+='<div class="pn"><h3>'+ico('gear')+' إعدادات الموقع</h3><div class="f">'+fld('s_n','اسم الموقع',c.name)+fld('s_s','الشعار الفرعي',c.sub)+fld('s_a','اسم الناشر',c.author)+fld('s_c','التصنيفات مفصولة بفاصلة',c.cats.join('،'))+fld('x_home','نص زر الرئيسية',t.home)+fld('x_search','نص خانة البحث',t.search)+fld('x_apps','عنوان قسم التطبيقات',t.apps)+fld('x_posts','عنوان قسم المقالات',t.posts)+fld('x_foot','نص أسفل الموقع (فاضي = تلقائي)',t.foot)+'<div class="act"><button class="btn ol" data-up="banner">'+ico('camera')+' صورة البانر</button>'+(c.banner?'<button class="btn dg" data-nobanner>إزالة</button>':'')+'</div><button class="btn" data-save-set>حفظ ونشر</button></div></div>'+
@@ -1068,6 +1068,6 @@ window.addEventListener('unhandledrejection',function(){msg('حدث خطأ غي�
 })();
 
 renderAdmin();track();loadRT();loadData();setTimeout(hideLdg,7000);
-setTimeout(function(){if(isAdm&&can('pub'))syncStats(true);if(isAdm&&can('ban')&&gh())syncCm(true)},12000);setInterval(function(){if(!document.hidden)pollRep()},30000);
-setInterval(function(){if(isAdm){if($('st_v'))loadStats();pollLog();if(can('ban')&&gh())syncCm(true)}},30000);
+setTimeout(function(){if(isAdm&&can('pub'))syncStats(true);if(isAdm&&can('ban'))syncCm(true)},12000);setInterval(function(){if(!document.hidden)pollRep()},30000);
+setInterval(function(){if(isAdm){if($('st_v'))loadStats();pollLog();if(can('ban'))syncCm(true)}},30000);
 })();
