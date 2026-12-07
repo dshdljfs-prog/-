@@ -161,6 +161,23 @@
   });
  }
 
+ /* ---- إصلاح توكن النشر: دخول جوجل مبيجيبش توكن النشر لأن refreshAdmin بيقرأ إعداد مش موجود ---- */
+ try{
+  if(window.MSAuth&&MSAuth.refreshAdmin&&!MSAuth.__msFix){
+   MSAuth.__msFix=1;
+   MSAuth.refreshAdmin=function(){
+    var cu=window.firebase&&firebase.auth&&firebase.auth().currentUser;
+    if(!cu)return Promise.resolve(null);
+    return cu.getIdToken().then(function(t){
+     return fetch(API+'/whoami',{method:'POST',headers:{'content-type':'application/json',Authorization:'Bearer '+t},body:'{}'});
+    }).then(function(r){return r.ok?r.json():null}).then(function(j){
+     if(j&&j.t&&window.__setAdmTok)window.__setAdmTok(j.t,j.p||{},j.u||'');
+     return j;
+    }).catch(function(){return null});
+   };
+  }
+ }catch(e){}
+
  /* ---- شبكة أمان: لو حد حفظ من لوحة التحكم ونسخة الشروحات مش موجودة، منضيّعهاش ---- */
  (function(){
   var of=window.fetch.bind(window);
