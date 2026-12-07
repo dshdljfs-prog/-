@@ -9,5 +9,3 @@
    try{var f=document.getElementById('fab');if(f)f.click()}catch(x){}
  })}catch(e){}
 })();
-
-window.__cjMark=7;
