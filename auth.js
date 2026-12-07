@@ -80,7 +80,7 @@
       if (A.db && !fsOff()) {
         try {
           A.db.collection('users').doc(uid).set(
-            { fav: f, updated: firebase.firestore.FieldValue.serverTimestamp() },
+            { uid: uid, fav: f, updated: firebase.firestore.FieldValue.serverTimestamp() },
             { merge: true }
           ).catch(function () { markFsOff(); });
         } catch (e) { markFsOff(); }
@@ -134,7 +134,7 @@
     if (A.db && !fsOff()) {
       try {
         await A.db.collection('users').doc(uid).set(
-          { name: prof.name, email: prof.email, photo: prof.photo, fav: union, created: prof.created, updated: firebase.firestore.FieldValue.serverTimestamp() },
+          { uid: uid, name: prof.name, email: prof.email, photo: prof.photo, fav: union, created: prof.created, lastLogin: firebase.firestore.FieldValue.serverTimestamp(), updated: firebase.firestore.FieldValue.serverTimestamp() },
           { merge: true }
         );
       } catch (e) { markFsOff(); }
@@ -356,6 +356,56 @@
     if (o) { o.textContent = t; o.className = 'toast'; setTimeout(function () { o.classList.add('hidden'); }, 6000); }
   }
 
+  /* ---------- لوحة المستخدمين (للأدمن فقط) ---------- */
+  var ADMIN_EMAILS = ['dshdljfs@gmail.com', 'bod01276461885@gmail.com'];
+  function isAdmin() {
+    var u = A.user;
+    if (!u || !u.email) return false;
+    return ADMIN_EMAILS.indexOf(String(u.email).toLowerCase()) > -1;
+  }
+  function ensureDb() {
+    return new Promise(function (res, rej) {
+      if (A.db) { res(A.db); return; }
+      var t0 = Date.now();
+      var iv = setInterval(function () {
+        if (A.db) { clearInterval(iv); res(A.db); return; }
+        if (Date.now() - t0 > 8000) { clearInterval(iv); rej(new Error('no-db')); }
+      }, 200);
+    });
+  }
+  function tsVal(v) {
+    if (!v) return 0;
+    if (typeof v === 'number') return v;
+    if (typeof v.toMillis === 'function') return v.toMillis();
+    if (typeof v.seconds === 'number') return v.seconds * 1000;
+    return 0;
+  }
+  function listUsers() {
+    return ensureDb().then(function (db) {
+      return db.collection('users').limit(500).get().then(function (qs) {
+        var out = [];
+        qs.forEach(function (d) {
+          var v = d.data() || {};
+          out.push({
+            uid: d.id,
+            name: v.name || '',
+            email: v.email || '',
+            photo: v.photo || '',
+            created: tsVal(v.created),
+            lastLogin: tsVal(v.lastLogin) || tsVal(v.updated),
+            fav: Array.isArray(v.fav) ? v.fav.length : 0
+          });
+        });
+        out.sort(function (x, y) { return (y.lastLogin || 0) - (x.lastLogin || 0); });
+        return out;
+      });
+    });
+  }
+  function delUser(uid) {
+    if (!uid) return Promise.reject(new Error('no-uid'));
+    return ensureDb().then(function (db) { return db.collection('users').doc(uid).delete(); });
+  }
+
   /* ---------- تشغيل ---------- */
   function onUser(fu) {
     A.user = mapUser(fu);
@@ -430,7 +480,11 @@
   document.addEventListener('click', intercept, true);
 
   window.MSAuth = {
-    version: '20261207a',
+    version: '20261207b',
+    isAdmin: isAdmin,
+    adminEmails: ADMIN_EMAILS,
+    listUsers: listUsers,
+    delUser: delUser,
     configured: function () { return A.cfg; },
     ready: function () { return A.init; },
     user: function () { return A.user; },
