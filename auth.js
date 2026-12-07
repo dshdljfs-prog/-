@@ -285,13 +285,11 @@
     overlay(
       '<h3>' + esc(note.t) + '</h3>' +
       '<p>' + esc(note.m) + '</p>' +
-      '<div id="msa-gsi" style="display:none;justify-content:center;margin:4px 0 10px"></div>' +
-      '<button class="msa-g" data-msa-in' + (ready ? '' : ' disabled') + ' style="display:none">' + GICON + 'تسجيل الدخول بجوجل</button>' +
+      '<button class="msa-g" data-msa-in' + (ready ? '' : ' disabled') + '>' + GICON + 'تسجيل الدخول بجوجل</button>' +
       (ready ? '' : '<p class="msa-note">تسجيل الدخول بجوجل لسه بيتفعّل. جرّب تاني بعد شوية، أو استخدم الدخول بالاسم ورقم الهاتف.</p>') +
       (typeof localFn === 'function' ? '<button class="msa-b" data-msa-local>الدخول بالاسم ورقم الهاتف</button>' : '') +
       '<button class="msa-x" data-msa-close>إلغاء</button>'
     );
-    if (ready) gisRender();
   }
 
   function paint() {
@@ -521,7 +519,7 @@
   document.addEventListener('click', intercept, true);
 
   window.MSAuth = {
-    version: '20261207d',
+    version: '20261207e',
     isAdmin: isAdmin,
     adminEmails: ADMIN_EMAILS,
     listUsers: listUsers,
