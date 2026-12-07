@@ -59,23 +59,23 @@
  }
  function section(){
   var v=VIDS.slice().sort(function(a,b){return (b.date||0)-(a.date||0)});
-  return '<div class="sec"><h2>الشروحات <small style="color:var(--mut);font-size:.85rem">('+v.length+')</small></h2></div><div class="grid">'+v.map(function(x){
+  return '<div class="sch"><span class="secimg" style="background-image:linear-gradient(135deg,#ef4444,#b91c1c)">'+svg('flame')+'</span><h2>الشروحات</h2><small style="color:var(--mut)">('+v.length+')</small></div><div class="grid">'+v.map(function(x){
    var y=x.yid||yid(x.url);
    return '<a class="card msvc" href="https://youtu.be/'+esc(y)+'" target="_blank" rel="noopener"><div class="th" style="background-image:url(https://img.youtube.com/vi/'+esc(y)+'/hqdefault.jpg)"><span class="pl"><i>&#9654;</i></span><span class="pill">يوتيوب</span></div><div class="cb"><h3>'+esc(x.title||'')+'</h3><div class="meta"><span>'+svg('calendar',16)+' '+esc(fdate(x.date))+'</span></div><div class="act"><span class="btn w">شاهد على يوتيوب »</span></div></div></a>';
   }).join('')+'</div>';
  }
  function paint(){
   var main=document.getElementById('main');if(!main)return;
-  var home=!!main.querySelector('[data-appssec]')&&!!main.querySelector('.chip.on[data-cat="الكل"]');
+  var home=!!main.querySelector('.grid')&&!!main.querySelector('.chip.on[data-cat="الكل"]');
   var sig=VIDS.map(function(v){return v.id}).join(',')+'|'+(home?1:0);
   if(sig===SIG&&document.getElementById('msvids'))return;
   var old=document.getElementById('msvids');if(old)old.remove();
   SIG=sig;
   if(!home||!VIDS.length)return;
   style();
-  var wrap=document.createElement('div');wrap.id='msvids';wrap.innerHTML=section();
-  var posts=Array.prototype.slice.call(main.querySelectorAll('.sec')).filter(function(x){return !x.hasAttribute('data-appssec')&&/مقال/.test(x.textContent||'')})[0];
-  if(posts&&posts.parentNode===main)main.insertBefore(wrap,posts);else main.appendChild(wrap);
+  var wrap=document.createElement('div');wrap.id='msvids';wrap.className='sc';wrap.innerHTML=section();
+  var last=main.lastElementChild;
+  if(last&&last.classList&&last.classList.contains('ad'))main.insertBefore(wrap,last);else main.appendChild(wrap);
  }
 
  /* ---- النشر ---- */
@@ -92,9 +92,12 @@
  }
  function publish(list){
   return token().then(function(tk){
-   return fetch('data.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(d){
+   return fetch('custom.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).catch(function(){return ''}).then(function(src){
+    return fetch('data.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(d){
     d.videos=list;
+    if(src&&src.indexOf('__msVid')>-1){d.ed=d.ed||{};d.ed.js=src}
     return fetch(API+'/publish',{method:'POST',headers:{'content-type':'application/json',Authorization:'Bearer '+tk},body:JSON.stringify({path:'data.json',content:JSON.stringify(d,null,1),message:'videos: '+list.length})});
+    });
    }).then(function(r){if(!r.ok)throw new Error('تعذّر النشر ('+r.status+')');return true});
   });
  }
