@@ -331,7 +331,7 @@
       var code = (err && err.code) || '';
       if (btn) btn.disabled = false;
       if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') return;
-      if (/popup-blocked|operation-not-supported|popup-request-cancelled|web-storage-unsupported/.test(code)) {
+      if (/popup-blocked|operation-not-supported|popup-request-cancelled|web-storage-unsupported|internal-error/.test(code)) {
         try { auth.signInWithRedirect(provider); return; } catch (e) {}
       }
       msg('تعذّر تسجيل الدخول: ' + (code ? code.replace('auth/', '') : 'جرّب تاني'));
@@ -480,7 +480,7 @@
   document.addEventListener('click', intercept, true);
 
   window.MSAuth = {
-    version: '20261207b',
+    version: '20261207c',
     isAdmin: isAdmin,
     adminEmails: ADMIN_EMAILS,
     listUsers: listUsers,
