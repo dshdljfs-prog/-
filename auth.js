@@ -10,6 +10,8 @@
   'use strict';
 
   var SDK = 'https://www.gstatic.com/firebasejs/12.6.0/';
+  var GIS_SRC = 'https://accounts.google.com/gsi/client';
+  var GIS_CID = '503264801823-66ielf55mend62al09864h3a8gh2bukk.apps.googleusercontent.com';
   var CFG = window.MS_FIREBASE_CONFIG || {};
 
   /* ---------- المفاتيح: عيّر هنا لو عايز تقفل أو تفتح ---------- */
@@ -283,11 +285,13 @@
     overlay(
       '<h3>' + esc(note.t) + '</h3>' +
       '<p>' + esc(note.m) + '</p>' +
-      '<button class="msa-g" data-msa-in' + (ready ? '' : ' disabled') + '>' + GICON + 'تسجيل الدخول بجوجل</button>' +
+      '<div id="msa-gsi" style="display:none;justify-content:center;margin:4px 0 10px"></div>' +
+      '<button class="msa-g" data-msa-in' + (ready ? '' : ' disabled') + ' style="display:none">' + GICON + 'تسجيل الدخول بجوجل</button>' +
       (ready ? '' : '<p class="msa-note">تسجيل الدخول بجوجل لسه بيتفعّل. جرّب تاني بعد شوية، أو استخدم الدخول بالاسم ورقم الهاتف.</p>') +
       (typeof localFn === 'function' ? '<button class="msa-b" data-msa-local>الدخول بالاسم ورقم الهاتف</button>' : '') +
       '<button class="msa-x" data-msa-close>إلغاء</button>'
     );
+    if (ready) gisRender();
   }
 
   function paint() {
@@ -315,6 +319,43 @@
   }
 
   /* ---------- الدخول والخروج ---------- */
+  function gisReady() { return !!(window.google && google.accounts && google.accounts.id); }
+  function loadGis() {
+    if (gisReady()) return Promise.resolve();
+    return load(GIS_SRC);
+  }
+  function gisRender() {
+    var el = document.getElementById('msa-gsi');
+    if (!el || !A.cfg) return;
+    loadGis().then(function () {
+      try {
+        google.accounts.id.initialize({
+          client_id: GIS_CID,
+          ux_mode: 'popup',
+          auto_select: false,
+          locale: 'ar',
+          callback: function (resp) {
+            if (!resp || !resp.credential) { msg('تعذّر تسجيل الدخول'); return; }
+            var cred = firebase.auth.GoogleAuthProvider.credential(resp.credential);
+            firebase.auth().signInWithCredential(cred).then(function () { close(); })
+              .catch(function (e) { msg('تعذّر تسجيل الدخول: ' + ((e && e.code) || '')); });
+          }
+        });
+        google.accounts.id.renderButton(el, {
+          type: 'standard', theme: 'outline', size: 'large', text: 'signin_with',
+          shape: 'pill', logo_alignment: 'center', width: 300, locale: 'ar'
+        });
+        el.style.display = 'flex';
+      } catch (e) {
+        var b = document.querySelector('[data-msa-in]');
+        if (b) b.style.display = '';
+      }
+    }).catch(function () {
+      var b = document.querySelector('[data-msa-in]');
+      if (b) b.style.display = '';
+    });
+  }
+
   function signIn() {
     if (!A.cfg) { openAccount('me'); return; }
     if (!A.init || !window.firebase || !firebase.auth) {
@@ -480,7 +521,7 @@
   document.addEventListener('click', intercept, true);
 
   window.MSAuth = {
-    version: '20261207c',
+    version: '20261207d',
     isAdmin: isAdmin,
     adminEmails: ADMIN_EMAILS,
     listUsers: listUsers,
