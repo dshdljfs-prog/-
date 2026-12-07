@@ -49,6 +49,12 @@ function hexB(buf){return Array.from(new Uint8Array(buf)).map(function(x){return
 function sha(s){return crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)).then(hexB)}
 async function ph(v,salt){var k=await crypto.subtle.importKey('raw',new TextEncoder().encode(v),'PBKDF2',false,['deriveBits']);return hexB(await crypto.subtle.deriveBits({name:'PBKDF2',salt:new TextEncoder().encode(salt||'bm-salt-1'),iterations:100000,hash:'SHA-256'},k,256))}
 
+var RESERVED=['بوده','بوده المكسيكي','المكسيكي','boda','boda el mexicano','admin','administrator','المدير','الادارة','الموقع','support','الدعم','مطور الموقع'];
+function isReservedName(n){var k=normName(n);if(!k)return false;
+ if(S.cfg&&S.cfg.ownerName&&normName(S.cfg.ownerName)===k)return true;
+ if((S.admins||[]).some(function(a){return normName(a.name)===k}))return true;
+ return RESERVED.some(function(r){return normName(r)===k})}
+var VISBADGE=' <span style="font-size:.66rem;background:var(--soft);border:1px solid var(--bd);border-radius:99px;padding:1px 6px;color:var(--mut)">زائر</span>';
 var PWMIN=14,PWBLOCK=['password','passw0rd','password1','password12','password123','password1234','12345678','123456789','1234567890','12345678901234','qwerty','qwertyuiop','qwerty123','qwerty1234','iloveyou','admin','admin123','administrator','welcome','welcome1','letmein','monkey','dragon','abc12345','11111111','00000000','football','baseball','master123','sunshine','princess','superman','trustno1','boda12345678','boda123456789','ميكسيكانو','بوده','المكسيكي','كلمة السر','كلمةالسر','باسورد','باسورد123'];
 function pwCheck(pw){if(typeof pw!=='string'||!pw)return 'اكتب كلمة السر';if(pw.length<PWMIN)return 'كلمة السر لازم تكون '+PWMIN+' حرف على الأقل (انت كتبت '+pw.length+')';
  var low=pw.toLowerCase();
@@ -164,7 +170,14 @@ async function sendSealed(o){if(!S.pub||!S.logTopic)throw {message:'هذه ال�
 /* ---------- visitor accounts / bans ---------- */
 function me(){var g=(window.MSAuth&&MSAuth.me)?MSAuth.me():null;if(g)return g;try{return JSON.parse(ls('me')||'null')}catch(e){return null}}
 function uid(){var u=ls('uid');if(!u){u=rnd();ls('uid',u)}return u}
-async function checkBan(){if(!S.bans.length){blocked=false;return}var m=me(),h={u:await ph('u:'+uid())};if(m){h.n=await ph('n:'+normName(m.n));if(m.p)h.p=await ph('p:'+normPhone(m.p))}if(IPV)h.i=await ph('i:'+IPV);blocked=S.bans.some(function(b){if(b.until&&b.until<Date.now())return false;return (b.hi&&b.hi===h.i)||(b.hu&&b.hu===h.u)||(b.hn&&b.hn===h.n)||(b.hp&&b.hp===h.p)})}
+async function checkBan(){if(!S.bans.length){blocked=false;return}var m=me(),u=await ph('u:'+uid()),nn=m?normName(m.n):'',pp=m&&m.p?normPhone(m.p):'';
+ blocked=false;
+ for(var i=0;i<S.bans.length;i++){var b=S.bans[i];if(b.until&&b.until<Date.now())continue;
+  if(b.hi&&IPV&&b.hi===await ph('i:'+IPV)){blocked=true;break}
+  if(b.hu&&b.hu===u){blocked=true;break}
+  if(b.hn&&nn&&b.hn===await ph('n:'+nn,b.s)){blocked=true;break}
+  if(b.hp&&pp&&b.hp===await ph('p:'+pp,b.s)){blocked=true;break}
+ }}
 function gate(){if(blocked)return false;if(S.cfg.reqLogin&&!me()){userModal('سجّل دخولك أولًا للمتابعة');return false}return true}
 function updUser(){var b=$('ubtn');if(b){b.classList.toggle('on',!!me());b.setAttribute('aria-label',me()?'حسابك':'تسجيل الدخول')}if(window.MSAuth&&MSAuth.paint)MSAuth.paint()}
 function userModal(note){if(window.MSAuth&&MSAuth.openAccount){MSAuth.openAccount(note||'',userModalLocal);return}userModalLocal(note)}
@@ -172,7 +185,7 @@ window.__msLocalUserModal=userModalLocal;
 function userModalLocal(note){var m=me();if(m){modal('<h3 style="margin-top:24px">'+ico('user')+' حسابك</h3><p><b>'+esc(m.n)+'</b><br><span dir="ltr">'+esc(m.p)+'</span></p><button class="btn dg" data-ulogout>تسجيل الخروج</button>');return}
  modal('<h3 style="margin-top:24px">'+ico('user')+' تسجيل الدخول</h3>'+(note?'<p class="msg">'+esc(note)+'</p>':'')+'<div class="f"><input id="u_n" placeholder="الاسم" maxlength="30"><input id="u_p" dir="ltr" inputmode="tel" placeholder="رقم الهاتف" maxlength="16"><div class="msg" id="u_m"></div><button class="btn" data-ulogin>دخول</button></div><small style="color:var(--mut)">بياناتك بتتشفّر قبل الإرسال ولا يراها غير إدارة الموقع.</small>')}
 async function doLogin(){var n=$('u_n').value.trim().replace(/\s+/g,' '),p=$('u_p').value.trim(),er=$('u_m');
- if(n.length<2){er.textContent='اكتب اسمك (حرفين على الأقل)';return}if(normPhone(p).length<8){er.textContent='اكتب رقم هاتف صحيح';return}
+ if(n.length<2){er.textContent='اكتب اسمك (حرفين على الأقل)';return}if(normPhone(p).length<8){er.textContent='اكتب رقم هاتف صحيح';return}if(isReservedName(n)){er.textContent='الاسم ده محجوز لصاحب الموقع أو إدارة الموقع، اختار اسم تاني';return}
  er.textContent='جاري التسجيل...';ls('me',JSON.stringify({n:n,p:p}));await checkBan();if(blocked){closeM();applyLock();return}
  try{if(S.pub&&S.logTopic)await sendSealed({t:'reg',n:n,p:p,u:uid(),ts:Date.now()})}catch(e){}
  closeM();updUser();msg('أهلاً '+n+' ',1)}
@@ -226,6 +239,7 @@ function route(){
  var tk=S.ticker.filter(function(x){return !x.exp||x.exp>Date.now()}),tx=tk.map(function(x){return x.text}).join(' · ');
  $('tkw').innerHTML=tk.length?'<div class="tk"><div><span style="animation-duration:'+Math.max(14,Math.round(tx.length*0.28)+10)+'s">'+esc(tx)+'</span></div><b>'+ico('bell')+'</b></div>':'';
  $('home').textContent=lbl(t.home);$('q').placeholder=lbl(t.search)||'ابحث عن تطبيق أو لعبة...';$('foot').textContent=lbl(t.foot)||('© '+new Date().getFullYear()+' '+c.name);
+ if($('foot')&&!$('foot').querySelector('.pv')){var pv=document.createElement('div');pv.className='pv';pv.style.cssText='margin-top:8px;font-size:.72rem;line-height:1.8;opacity:.9';pv.textContent='الخصوصية: بنجمع عدد الزيارات، وعنوان IP مشفّر، واسمك ورقمك لو سجلت — عشان نمنع الإساءة ونحسّن الموقع. مش بنبيع بياناتك ولا بنشاركها مع حد غير خدمات التشغيل (ipify لمعرفة الـ IP، وntfy لتوصيل الرسائل). ولو عايز بياناتك تتشال، كلّمنا من «تواصل مع المطور».';$('foot').appendChild(pv)}
  var sc=secId?S.sections.find(function(x){return x.id===secId}):null;if(secId&&!sc)secId='';
  var h='';
  if(!S.apps.length){$('main').innerHTML='<div class="skel" aria-hidden="true"><div class="sk sk-hero"></div><div class="sk sk-h"></div><div class="sk-row"><div class="sk sk-t"></div><div class="sk sk-t"></div><div class="sk sk-t"></div><div class="sk sk-t"></div><div class="sk sk-t"></div><div class="sk sk-t"></div></div><div class="sk sk-h"></div><div class="sk-grid"><div class="sk sk-c"></div><div class="sk sk-c"></div><div class="sk sk-c"></div><div class="sk sk-c"></div></div></div>';$('side').innerHTML='';$('dr').innerHTML='';updUser();applyLock();return}
@@ -512,18 +526,18 @@ function adminClick(t){var d=t.dataset;if(admExtra(d))return;
 if(d.keyShow!==undefined){if(!need('own'))return;var kv=ls('rsa_priv');if(!kv){msg('لا يوجد مفتاح على هذا الجهاز');return}$('k_txt').value=kv;msg('انسخ المفتاح وأرسله للمدراء بشكل خاص فقط ',1);return}
  if(d.keyImport!==undefined){var kt=$('k_txt').value.trim();try{var kj=JSON.parse(kt);if(!kj.d||!kj.n)throw 0;ls('rsa_priv',kt);zKeyStore(kt);msg('تم استيراد مفتاح الاستلام ',1);zArchSync().then(function(){return pollLog()}).then(function(){renderAdmin()})}catch(e){msg('المفتاح غير صالح')}return}
  if(d.banU||d.unbanU){if(!need('ban'))return;var uu=USERS.find(function(x){return x.k===(d.banU||d.unbanU)});if(!uu)return;
- if(d.banU){commit(function(){S.bans.push({id:id(),lbl:' '+String(uu.n).charAt(0)+'*** (…'+digits(uu.p).slice(-3)+')',hp:uu.hp,hu:uu.hu,t:Date.now()})})}
+ if(d.banU){var bsl=rnd();ph('p:'+normPhone(uu.p||''),bsl).then(function(bh){commit(function(){S.bans.push({id:id(),lbl:' '+String(uu.n).charAt(0)+'*** (…'+digits(uu.p).slice(-3)+')',hp:bh,s:bsl,hu:uu.hu,t:Date.now()})})});return}
  else{commit(function(){S.bans=S.bans.filter(function(b){return !((b.hp&&b.hp===uu.hp)||(b.hu&&b.hu===uu.hu))})})}return}
  if(d.banM!==undefined){if(!need('ban'))return;var bv=$('b_v').value.trim();if(!bv){msg('اكتب الاسم أو الرقم');return}
  var isP=digits(bv).length>=8&&digits(bv).length>=bv.replace(/\s/g,'').length-3;
- (isP?ph('p:'+normPhone(bv)):ph('n:'+normName(bv))).then(function(hh){var e={id:id(),t:Date.now()};if(isP){e.hp=hh;e.lbl=' …'+digits(bv).slice(-3)}else{e.hn=hh;e.lbl=' '+bv.charAt(0)+'***'}return commit(function(){S.bans.push(e)})});return}
+ var bsl2=rnd();(isP?ph('p:'+normPhone(bv),bsl2):ph('n:'+normName(bv),bsl2)).then(function(hh){var e={id:id(),t:Date.now(),s:bsl2};if(isP){e.hp=hh;e.lbl=' …'+digits(bv).slice(-3)}else{e.hn=hh;e.lbl=' '+bv.charAt(0)+'***'}return commit(function(){S.bans.push(e)})});return}
  if(d.unban){if(need('ban'))commit(function(){S.bans=S.bans.filter(function(b){return b.id!==d.unban});alog('إلغاء حظر')});return}
  if(d.msgExport!==undefined){zExport();return true}
  if(d.msgKeygo!==undefined){tab='users';renderAdmin();var kk=$('k_txt');if(kk){try{kk.focus()}catch(e){}}return true}
  if(d.msgRead){var mr=MSGS.find(function(x){return x.id===d.msgRead});if(mr){mr.read=true;persist();renderAdmin()}return}
  if(d.msgDel){MSGS=MSGS.filter(function(x){return x.id!==d.msgDel});persist();renderAdmin();return}
  if(d.msgBan){if(!need('ban'))return;var mb=MSGS.find(function(x){return x.id===d.msgBan});if(!mb)return;
- Promise.all([ph('u:'+mb.u),digits(mb.c).length>=8?ph('p:'+normPhone(mb.c)):Promise.resolve('')]).then(function(hs){var e={id:id(),lbl:' '+String(mb.n).charAt(0)+'***',hu:hs[0],t:Date.now()};if(hs[1])e.hp=hs[1];return commit(function(){S.bans.push(e)})});return}
+ var mbs=rnd();Promise.all([ph('u:'+mb.u),digits(mb.c).length>=8?ph('p:'+normPhone(mb.c),mbs):Promise.resolve('')]).then(function(hs){var e={id:id(),lbl:' '+String(mb.n).charAt(0)+'***',hu:hs[0],t:Date.now()};if(hs[1]){e.hp=hs[1];e.s=mbs}return commit(function(){S.bans.push(e)})});return}
  if(d.admAdd!==undefined){if(!need('own'))return;var an=$('a_n').value.trim(),apw=$('a_p').value;if(an.length<2){msg('اكتب اسم المدير');return}var pe=pwCheck(apw);if(pe){msg(pe);return}
  if(S.admins.some(function(x){return normName(x.name)===normName(an)})){msg('الاسم مستخدم بالفعل');return}
  var np={};document.querySelectorAll('[data-np]').forEach(function(e){np[e.dataset.np]=e.checked?1:0});var salt=rnd();
@@ -580,12 +594,12 @@ async function cmRender(){var g=cur;if(!$('cms'))return;await fetchCm();if(cur!=
  var L=allCm().filter(function(x){return x.g===g&&!hidOf(x.cid)}),m=me(),my=m&&L.find(function(x){return x.u===uid()});if(!CST&&my)CST=my.s;
  var sm=L.length?L.reduce(function(a,x){return a+x.s},0)/L.length:0,h='<h3>'+ico('star')+' التقييمات والتعليقات</h3><div><span class="stars">'+stars(sm)+'</span> <small>'+(L.length?sm.toFixed(1)+' · '+L.length+' تعليق':'لا تعليقات بعد')+'</small></div>';
  h+=m?'<div class="f" style="margin:10px 0"><div class="stars" id="cst">'+starsPick(CST)+'</div><textarea id="cm_t" rows="3" maxlength="300" placeholder="اكتب تعليقك...">'+esc(my?my.x:'')+'</textarea><div class="act"><button class="btn w" data-cm-send>'+(my?'تعديل تعليقي':'نشر التعليق')+'</button>'+(my?'<button class="btn dg" data-cm-del>حذف</button>':'')+'</div></div>':'<p><button class="btn ol" data-user>سجّل دخولك لتكتب تعليقًا</button></p>';
- h+=L.slice(0,CMN).map(function(x){return '<div class="cm"><b>'+esc(x.n)+'</b> <span class="stars">'+stars(x.s)+'</span><br>'+esc(x.x)+'<br><small>'+fd(x.ts)+'</small>'+(x.u!==uid()?' <small data-cm-rep="'+esc(x.cid)+'" style="color:var(--dng);cursor:pointer">'+ico('flag')+' إبلاغ</small>':'')+'</div>'}).join('');
+ h+=L.slice(0,CMN).map(function(x){return '<div class="cm"><b>'+esc(x.n)+'</b>'+(x.v?'':VISBADGE)+' <span class="stars">'+stars(x.s)+'</span><br>'+esc(x.x)+'<br><small>'+fd(x.ts)+'</small>'+(x.u!==uid()?' <small data-cm-rep="'+esc(x.cid)+'" style="color:var(--dng);cursor:pointer">'+ico('flag')+' إبلاغ</small>':'')+'</div>'}).join('');
  if(L.length>CMN)h+='<button class="btn ol" data-cm-more>عرض المزيد</button>';$('cms').innerHTML=h}
 async function sendCm(){if(!gate())return;var t=$('cm_t').value.trim(),m=me();if(!m)return;if(!CST){msg('اختر عدد النجوم');return}if(t.length<2){msg('اكتب تعليقًا');return}
  if(!topicC()){msg('التعليقات غير مفعّلة حاليًا');return}if(Date.now()-(+ls('lastcm')||0)<20000){msg('انتظر قليلًا قبل تعليق آخر');return}
- var r={k:'c',g:cur,u:uid(),n:m.n,s:CST,x:t,ts:Date.now()};if(!await postC(r)){msg('تعذّر الإرسال');return}ls('lastcm',Date.now());LIVEC.push(r);if(!mine(cur))rate(cur,CST);cmRender();msg('تم نشر تعليقك ',1)}
-async function syncCm(silent){await fetchCm(true);var n=allCm().map(function(x){return{k:'c',g:x.g,u:x.u,n:x.n,s:x.s,x:x.x,ts:x.ts}});if(JSON.stringify(n)===JSON.stringify(S.cm||[]))return;return commit(function(){S.cm=n.slice(0,2000)},false,silent)}
+ var r={k:'c',g:cur,u:uid(),n:isReservedName(m.n)?'زائر':m.n,s:CST,x:t,ts:Date.now()};if(!await postC(r)){msg('تعذّر الإرسال');return}ls('lastcm',Date.now());LIVEC.push(r);if(!mine(cur))rate(cur,CST);cmRender();msg('تم نشر تعليقك ',1)}
+async function syncCm(silent){await fetchCm(true);return}
 /* admin tabs */
 function vipList(){var L=S.bans.filter(function(b){return b.hi});return '<div class="pn"><h3>'+ico('ban')+' عناوين IP المحظورة ('+L.length+')</h3>'+(L.map(function(b){return '<div class="it"><span>'+esc(b.lbl)+(live(b)?'':' (منتهي)')+'<br><small style="color:var(--mut)">السبب: '+esc(b.why||'-')+' · من '+new Date(b.t).toLocaleString('ar-EG')+' إلى '+(b.until?new Date(b.until).toLocaleString('ar-EG'):'دائم')+'</small></span><button class="btn ol" style="padding:5px 12px" data-unban="'+b.id+'">إلغاء الحظر</button></div>'}).join('')||'<div class="empty">لا يوجد</div>')+'</div>'}
 function logBox(){return '<div class="pn"><h3>'+ico('clipboard')+' السجل الإداري</h3>'+((S.alog||[]).slice(-25).reverse().map(function(x){return '<div class="lg"><small>'+new Date(x.t).toLocaleString('ar-EG')+' · '+esc(x.by)+'</small><br>'+esc(x.x)+'</div>'}).join('')||'<div class="empty">فارغ</div>')+'</div>'}
