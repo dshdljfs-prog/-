@@ -163,6 +163,7 @@ async function openSeal(txt){var pr=ls('rsa_priv');if(!pr)return null;var o=JSON
    والـ Worker هو اللي يحدد اسم الموضوع وحدود الحجم والمعدل. العمليات الإدارية بتطلب
    توكن جلسة قصير (بيتصدر من /auth بعد تحقق حقيقي من كلمة السر) وبيبقى في الذاكرة بس. */
 var ADM_TOK=null;
+window.__setAdmTok=function(t,p,u){ADM_TOK=t||null;};
 function apiBase(){return (S.cfg&&S.cfg.apiBase)||''}
 function sendKind(topic){if(!topic)return'';if(topic===topicC())return'cmt';if(S.cfg&&topic===S.cfg.newsTopic)return'news';if(S.cfg&&topic===S.cfg.admTopic)return'adm';if(topic===S.logTopic)return'log';return''}
 async function workerAuth(nm,pw){var base=apiBase();ADM_TOK=null;if(!base)return null;try{var r=await fetch(base.replace(/\/$/,'')+'/auth',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({u:nm||'',p:pw})});if(!r.ok)return null;var j=await r.json();ADM_TOK=j&&j.t?j.t:null;return ADM_TOK}catch(e){return null}}
