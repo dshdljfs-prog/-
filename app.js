@@ -354,7 +354,7 @@ async function pollLog(){if(!S.logTopic||!isAdm)return;
  zArchPut(j.id,tm,m);
  if(o===null){continue}SEEN[j.id]=1;if(!o)continue;var rr=await zEnvApply(j.id,tm,o,false);
  if(rr==='reg')nu++;else if(rr==='vis')nv++;else if(rr==='msg')nm++
- }else{SEEN[j.id]=1;LOG.push({id:j.id,time:tm,msg:m});n++}}
+ }else{SEEN[j.id]=1;var o2;if(j.srv===1){try{o2=JSON.parse(m)}catch(e){o2=undefined}}if(o2&&typeof o2==='object'){zArchPut(j.id,tm,m);var rr3=await zEnvApply(j.id,tm,o2,false);if(rr3==='reg')nu++;else if(rr3==='vis')nv++;else if(rr3==='msg')nm++}else{LOG.push({id:j.id,time:tm,msg:m});n++}}}
  await zArchSync();PEND=ZPEND;
  if(n||nm||nu||nv){LOG.sort(function(a,b){return b.time-a.time});LOG=LOG.slice(0,500);MSGS.sort(function(a,b){return b.time-a.time});MSGS=MSGS.slice(0,1500);USERS.sort(function(a,b){return b.l-a.l});USERS=USERS.slice(0,1000);persist()}
  var free=!(document.activeElement&&$('admin').contains(document.activeElement));
