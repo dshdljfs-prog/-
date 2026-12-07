@@ -184,9 +184,17 @@
    "kind": "fb",
    "color": "#9b3fc4",
    "icon": "uploads/mvbicpaqisr-1000246136.webp"
+  },
+  {
+   "id": "mxdq1ty6q3s",
+   "name": "يوتيوب",
+   "desc": "تابع القناة على يوتيوب",
+   "url": "https://www.youtube.com/@Boda_Mexican521",
+   "kind": "link",
+   "color": "#ff0000"
   }
  ],
- "ver": 1796675239106,
+ "ver": 1796675262187,
  "sections": [],
  "bans": [],
  "admins": [
