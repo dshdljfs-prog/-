@@ -32,7 +32,7 @@ isAdm=!!role;
 
 /* ---------- helpers ---------- */
 function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){}return null}
-function esc(s){var d=document.createElement('div');d.textContent=s==null?'':String(s);return d.innerHTML}
+function esc(s){var d=document.createElement('div');d.textContent=s==null?'':String(s);return d.innerHTML.replace(/"/g,'&quot;').replace(/'/g,'&#39;')}
 function ico(n,c){return '<svg class="ic'+(c?' '+c:'')+'" width="24" height="24" aria-hidden="true" focusable="false"><use href="#i-'+n+'"/></svg>'}
 var CATICON={'ألعاب':'gamepad','تطبيقات':'apps','أدوات':'wrench','شروحات':'book','مدفوعة':'diamond'};
 var CATART={'ألعاب':'linear-gradient(135deg,#7c3aed,#4338ca)','تطبيقات':'linear-gradient(135deg,#0ea5e9,#2563eb)','أدوات':'linear-gradient(135deg,#f59e0b,#ef4444)','شروحات':'linear-gradient(135deg,#10b981,#0d9488)','مدفوعة':'linear-gradient(135deg,#a855f7,#db2777)'};
