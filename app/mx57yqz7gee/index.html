@@ -54,6 +54,7 @@ section.block h2{font-size:1.15rem;margin:0 0 10px}
 .rel{display:flex;gap:10px;flex-wrap:wrap}
 .rel a{display:flex;align-items:center;gap:8px;border:1px solid var(--bd);border-radius:12px;padding:8px 12px;text-decoration:none;color:var(--tx);background:var(--soft);font-size:.95rem}
 .rel a img{width:32px;height:32px;border-radius:8px;object-fit:contain;background:#fff}
+.dlbox{position:relative;overflow:hidden;border:1px solid rgba(226,178,64,.4);border-radius:18px;padding:16px;margin:14px 0 8px;background:linear-gradient(180deg,#171512,#0c0b0a 70%);box-shadow:0 12px 30px rgba(0,0,0,.28)}.dlbox:before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(130% 90% at 50% -10%,rgba(245,196,81,.16),transparent 62%)}.dlbox .dlh{display:flex;align-items:center;gap:10px;margin-bottom:12px;position:relative}.dlbox .dli{width:42px;height:42px;flex:0 0 42px;border-radius:13px;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,rgba(245,196,81,.2),rgba(245,196,81,.06));border:1px solid rgba(245,196,81,.35);color:#f5c451;font-size:1.1rem}.dlbox .dlh b{display:block;color:#f8f4ea;font-size:1.05rem}.dlbox .dlh small{display:block;color:#b8ae9c;font-size:.8rem;margin-top:2px}a.dlbtn{position:relative;display:flex;align-items:center;justify-content:center;gap:8px;width:100%;text-decoration:none;border-radius:14px;padding:15px 18px;font-weight:800;font-size:1.04rem;color:#1b1407;background:linear-gradient(135deg,#ffe08a,#eab52f 52%,#c9961a);box-shadow:0 10px 26px rgba(224,172,46,.3),inset 0 1px 0 rgba(255,255,255,.5)}a.dlbtn:hover{filter:brightness(1.04)}.dlbox .dlmeta{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:11px;position:relative}.dlbox .dlmeta .tag{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09);color:#d6ccb8;font-size:.75rem}.dlbox .dlnote{margin-top:10px;text-align:center;font-size:.78rem;color:#9d9484;position:relative}.dlbox .dlnote a{color:#f5c451}
 footer{border-top:1px solid var(--bd);margin-top:26px;padding:16px 0 0;color:var(--mut);font-size:.9rem}
 footer a{color:var(--mut)}
 </style>
@@ -74,7 +75,13 @@ footer a{color:var(--mut)}
     </div>
   </div>
   <p class="lead">تحميل Safe Buddy 1.0 من متجر بوده المكسيكي — صفحة التطبيق الرسمية على المتجر، فيها الوصف الكامل وصور التطبيق ورابط التحميل.</p>
-  <p><a class="btn" id="download" href="https://dshdljfs-prog.github.io/-/uploads/mx57xywecwi-Safe_Buddy_1.0.apk">⬇ تحميل Safe Buddy APK</a> <a class="btn alt" href="https://dshdljfs-prog.github.io/-/#app=mx57yqz7gee">افتح التطبيق في المتجر</a></p>
+  <div class="dlbox" id="download">
+    <div class="dlh"><span class="dli">⬇</span><div><b>تحميل التطبيق</b><small>Safe Buddy — v1.0</small></div></div>
+    <a class="dlbtn" href="https://dshdljfs-prog.github.io/-/uploads/mx57xywecwi-Safe_Buddy_1.0.apk">تحميل الآن APK</a>
+    <div class="dlmeta"><span class="tag">v1.0</span><span class="tag">357 كيلوبايت</span><span class="tag">ملف مفحوص</span><span class="tag">رابط مباشر</span></div>
+    <div class="dlnote">لو التحميل ما بدأش، <a href="https://dshdljfs-prog.github.io/-/uploads/mx57xywecwi-Safe_Buddy_1.0.apk">اضغط هنا</a></div>
+  </div>
+  <p><a class="btn alt" href="https://dshdljfs-prog.github.io/-/#app=mx57yqz7gee">افتح التطبيق في المتجر</a></p>
   <section class="block desc"><h2>وصف Safe Buddy</h2>
 <p>📱 Safe Buddy | رفيقك الآمن</p>
 <p>تطبيق الابن من عيلة Family Guard، مصمم عشان تحس بالأمان وأهلك معاك.</p>
