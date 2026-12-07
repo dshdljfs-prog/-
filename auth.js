@@ -384,11 +384,11 @@
     A.pending = null;
     if (window.firebase && firebase.auth) {
       firebase.auth().signOut().then(function () {
-        A.user = null; paint();
+        A.fu = null; A.user = null; paint();
         try { location.reload(); } catch (e) {}
       }).catch(function () {});
     } else {
-      A.user = null; paint();
+      A.fu = null; A.user = null; paint();
     }
   }
 
@@ -403,8 +403,8 @@
   function idToken() {
     return new Promise(function (res) {
       try {
-        if (!A.user || !A.user.getIdToken) { res(null); return; }
-        var p = A.user.getIdToken();
+        if (!A.fu || !A.fu.getIdToken) { res(null); return; }
+        var p = A.fu.getIdToken();
         if (p && p.then) p.then(function (t) { res(t || null); }).catch(function () { res(null); });
         else res(null);
       } catch (e) { res(null); }
@@ -482,6 +482,7 @@
 
   /* ---------- تشغيل ---------- */
   function onUser(fu) {
+    A.fu = fu || null;
     A.user = mapUser(fu);
     try { refreshAdmin(); } catch (e) {}
     paint();
