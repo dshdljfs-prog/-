@@ -1,21 +1,15 @@
 /* ============================================================================
    إعدادات تسجيل الدخول بجوجل  —  MEXICAN STORE
    ----------------------------------------------------------------------------
-   هذا الملف هو المكان الوحيد اللي بيتغير لما تجهز مشروع Firebase.
-   املا القيم الستة دي من Firebase Console:
-   Project settings  >  General  >  Your apps  >  SDK setup and configuration
-   (اختار npm أو Config وانسخ القيم زي ما هي، من غير علامات التنصيص الزيادة)
-
+   القيم دي من مشروع Firebase بتاع المتجر (boda-store).
    القيم دي مش سر: هي إعدادات عامة بتتحط في أي موقع، والأمان الحقيقي
    في قواعد Firestore (Firestore Rules).
-
-   لو القيم فاضية، الموقع شغال عادي خالص وتسجيل الدخول بيقول "بيتفعّل".
    ========================================================================== */
 window.MS_FIREBASE_CONFIG = {
-  apiKey: "",
-  authDomain: "",
-  projectId: "",
-  storageBucket: "",
-  messagingSenderId: "",
-  appId: ""
+  apiKey: "AIzaSyAevwXLWX2g0jbFCuqwTHAJtBE2LgWtVQA",
+  authDomain: "boda-store-44a77.firebaseapp.com",
+  projectId: "boda-store-44a77",
+  storageBucket: "boda-store-44a77.firebasestorage.app",
+  messagingSenderId: "503264801823",
+  appId: "1:503264801823:web:f6300abe7c3ddddddcd12a"
 };
