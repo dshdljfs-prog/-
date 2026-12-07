@@ -192,13 +192,7 @@
   "3-gallery.webp"
  ],
  "logTopic": "bm-372070792abb0b62f0696bed",
- "ticker": [
-  {
-   "id": "mvaa4et8rf7",
-   "text": "لو عوز تنشر تطبيقك تواصل مع الدعم الفني",
-   "exp": 1794363480000
-  }
- ],
+ "ticker": [],
  "adlinks": [],
  "chan": [
   {
@@ -229,7 +223,7 @@
    "icon": "uploads/mvbicpaqisr-1000246136.webp"
   }
  ],
- "ver": 1796610367330,
+ "ver": 1796610372061,
  "sections": [],
  "bans": [],
  "admins": [
