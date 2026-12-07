@@ -238,7 +238,7 @@
    "icon": "uploads/mvbicpaqisr-1000246136.webp"
   }
  ],
- "ver": 1796605047858,
+ "ver": 1796605054207,
  "sections": [],
  "bans": [],
  "admins": [
@@ -304,7 +304,7 @@
    },
    "t": 1796440708062,
    "kv": 0,
-   "gold": false
+   "gold": true
   }
  ],
  "pub": {
