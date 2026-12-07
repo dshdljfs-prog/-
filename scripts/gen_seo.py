@@ -26,6 +26,42 @@ SITE_NAME = "متجر بوده المكسيكي"
 AUTHOR = "بوده المكسيكي"
 MOD_RE = re.compile(r"مهكر|مود|modded|mod apk", re.I)
 
+def load_sizes():
+    try:
+        with io_open(os.path.join(ROOT, "sizes.json")) as f:
+            return json.load(f).get("sizes") or {}
+    except Exception:
+        return {}
+
+
+def io_open(path):
+    return open(path, encoding="utf-8")
+
+
+SIZES = load_sizes()
+
+
+def human_size(b):
+    try:
+        n = int(b)
+    except Exception:
+        return ""
+    if n <= 0:
+        return ""
+    if n >= 1048576:
+        return ("%.1f" % (n / 1048576.0)).rstrip("0").rstrip(".") + " ميجابايت"
+    if n >= 1024:
+        return str(int(round(n / 1024.0))) + " كيلوبايت"
+    return str(n) + " بايت"
+
+
+def size_of(aid):
+    e = SIZES.get(aid)
+    if isinstance(e, dict):
+        e = e.get("b")
+    return human_size(e)
+
+
 
 def esc(s):
     return html.escape(str(s or ""), quote=True)
@@ -119,6 +155,7 @@ section.block h2{font-size:1.15rem;margin:0 0 10px}
 .rel{display:flex;gap:10px;flex-wrap:wrap}
 .rel a{display:flex;align-items:center;gap:8px;border:1px solid var(--bd);border-radius:12px;padding:8px 12px;text-decoration:none;color:var(--tx);background:var(--soft);font-size:.95rem}
 .rel a img{width:32px;height:32px;border-radius:8px;object-fit:contain;background:#fff}
+.dlbox{position:relative;overflow:hidden;border:1px solid rgba(226,178,64,.4);border-radius:18px;padding:16px;margin:14px 0 8px;background:linear-gradient(180deg,#171512,#0c0b0a 70%);box-shadow:0 12px 30px rgba(0,0,0,.28)}.dlbox:before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(130% 90% at 50% -10%,rgba(245,196,81,.16),transparent 62%)}.dlbox .dlh{display:flex;align-items:center;gap:10px;margin-bottom:12px;position:relative}.dlbox .dli{width:42px;height:42px;flex:0 0 42px;border-radius:13px;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,rgba(245,196,81,.2),rgba(245,196,81,.06));border:1px solid rgba(245,196,81,.35);color:#f5c451;font-size:1.1rem}.dlbox .dlh b{display:block;color:#f8f4ea;font-size:1.05rem}.dlbox .dlh small{display:block;color:#b8ae9c;font-size:.8rem;margin-top:2px}a.dlbtn{position:relative;display:flex;align-items:center;justify-content:center;gap:8px;width:100%;text-decoration:none;border-radius:14px;padding:15px 18px;font-weight:800;font-size:1.04rem;color:#1b1407;background:linear-gradient(135deg,#ffe08a,#eab52f 52%,#c9961a);box-shadow:0 10px 26px rgba(224,172,46,.3),inset 0 1px 0 rgba(255,255,255,.5)}a.dlbtn:hover{filter:brightness(1.04)}.dlbox .dlmeta{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:11px;position:relative}.dlbox .dlmeta .tag{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09);color:#d6ccb8;font-size:.75rem}.dlbox .dlnote{margin-top:10px;text-align:center;font-size:.78rem;color:#9d9484;position:relative}.dlbox .dlnote a{color:#f5c451}
 footer{border-top:1px solid var(--bd);margin-top:26px;padding:16px 0 0;color:var(--mut);font-size:.9rem}
 footer a{color:var(--mut)}
 """
@@ -129,7 +166,7 @@ def page(app, related, noindex):
     name = app.get("name") or "تطبيق"
     cat = app.get("cat") or "تطبيقات"
     ver = app.get("ver") or ""
-    size = app.get("size") or ""
+    size = app.get("size") or size_of(aid)
     desc = app.get("desc") or ""
     icon = absu(app.get("icon") or "icon-192.png")
     shots = [absu(s) for s in (app.get("shots") or []) if s]
@@ -245,7 +282,13 @@ def page(app, related, noindex):
     </div>
   </div>
   <p class="lead">تحميل {name} {ver_txt} من {site} — صفحة التطبيق الرسمية على المتجر، فيها الوصف الكامل وصور التطبيق ورابط التحميل.</p>
-  <p><a class="btn" id="download" href="{apk}"{dl_attr}>⬇ تحميل {name}{apk_ext}</a> <a class="btn alt" href="{base}#app={aid}">افتح التطبيق في المتجر</a></p>
+  <div class="dlbox" id="download">
+    <div class="dlh"><span class="dli">⬇</span><div><b>تحميل التطبيق</b><small>{name}{ver_txt_line}</small></div></div>
+    <a class="dlbtn" href="{apk}"{dl_attr}>تحميل الآن{apk_ext}</a>
+    <div class="dlmeta">{ver_tag}{size_tag}<span class="tag">ملف مفحوص</span><span class="tag">رابط مباشر</span></div>
+    <div class="dlnote">لو التحميل ما بدأش، <a href="{apk}"{dl_attr}>اضغط هنا</a></div>
+  </div>
+  <p><a class="btn alt" href="{base}#app={aid}">افتح التطبيق في المتجر</a></p>
   <section class="block desc"><h2>وصف {name}</h2>
 {paras}
   </section>
@@ -263,6 +306,7 @@ def page(app, related, noindex):
         ver_tag='<span class="tag">v%s</span>' % esc(ver) if ver else "",
         size_tag='<span class="tag">%s</span>' % esc(size) if size else "",
         ver_txt=esc(ver) if ver else "",
+        ver_txt_line=(" — v" + esc(ver)) if ver else "",
         apk=esc(apk), apk_ext=" APK" if apk.lower().endswith(".apk") else "", dl_attr=dl_attr,
         paras=paras(desc), shots_html=shots_html, rel_html=rel_html,
         ld=json.dumps(ld, ensure_ascii=False), crumb=json.dumps(crumb, ensure_ascii=False),
