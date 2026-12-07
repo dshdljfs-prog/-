@@ -244,7 +244,7 @@
    "icon": "uploads/mvbicpaqisr-1000246136.webp"
   }
  ],
- "ver": 1796610179536,
+ "ver": 1796610217969,
  "sections": [],
  "bans": [],
  "admins": [
@@ -527,6 +527,12 @@
   "h": "5807152c555c25a1d3b6f7e4294e12f667e35333d1acad7a45ff58912b0e038e"
  },
  "bc": [
+  {
+   "id": "mxcnc3mg31u",
+   "to": "admins",
+   "text": "اهلاً وسهلا بحضرتك!",
+   "ts": 1796610217048
+  },
   {
    "id": "mxckd6iusze",
    "to": "admins",
