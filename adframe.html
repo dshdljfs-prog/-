@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' https:; style-src 'unsafe-inline'; img-src data: https:; font-src https: data:; connect-src https:; frame-src https:; base-uri 'none'; form-action 'none'">
+<title>ad</title>
+<style>html,body{margin:0;padding:0;background:transparent;font-family:system-ui,'Segoe UI',Tahoma,sans-serif;overflow:hidden}</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+(function(){
+  function report(){
+    try{
+      var h=Math.ceil(document.getElementById('root').getBoundingClientRect().height)||document.body.scrollHeight||0;
+      if(h>0&&window.parent)window.parent.postMessage({bodaAd:1,height:h},'*');
+    }catch(e){}
+  }
+  window.addEventListener('message',function(e){
+    var d=e.data;
+    if(!d||d.bodaAd!==1||typeof d.html!=='string')return;
+    var root=document.getElementById('root');
+    root.innerHTML=d.html;
+    root.querySelectorAll('script').forEach(function(o){
+      var n=document.createElement('script');
+      Array.prototype.forEach.call(o.attributes,function(at){n.setAttribute(at.name,at.value)});
+      n.text=o.text;o.replaceWith(n);
+    });
+    setTimeout(report,60);setTimeout(report,600);setTimeout(report,2000);
+    try{new MutationObserver(report).observe(root,{childList:true,subtree:true,attributes:true})}catch(e){}
+  });
+  window.addEventListener('load',report);
+})();
+</script>
+</body>
+</html>
