@@ -347,7 +347,7 @@ function zExport(){var ms=MSGS.slice().sort(function(a,b){return a.time-b.time})
  setTimeout(function(){try{URL.revokeObjectURL(u);a.remove()}catch(e){}},2000);msg('تم تجهيز ملف الرسائل ',1)}
 async function pollLog(){if(!S.logTopic||!isAdm)return;
  try{await zArchSync()}catch(e){}
- try{var r=await fetch('https://ntfy.sh/'+S.logTopic+'/json?poll=1&since=all',{cache:'no-store'});if(!r.ok)return;var tx=await r.text(),n=0,nm=0,nu=0,nv=0,pend=0,L=tx.split('\n');
+ try{var _b=apiBase();if(!_b||!ADM_TOK)return;var r=await fetch(_b.replace(/\/$/,'')+'/log',{method:'POST',cache:'no-store',headers:{'content-type':'application/json','Authorization':'Bearer '+ADM_TOK},body:JSON.stringify({since:'24h'})});if(!r.ok)return;var tx=await r.text(),n=0,nm=0,nu=0,nv=0,pend=0,L=tx.split('\n');
  for(var i=0;i<L.length;i++){var l=L[i].trim();if(!l)continue;var j;try{j=JSON.parse(l)}catch(e){continue}
  if(j.event!=='message'||!j.id||SEEN[j.id])continue;var m=String(j.message||''),tm=(j.time||0)*1000;
  if(m.indexOf('E1:')===0){var o;try{o=await openSeal(m)}catch(e){o=undefined}
@@ -630,7 +630,7 @@ function maskIp(ip){return /^\d+\.\d+\./.test(ip)?ip.replace(/^(\d+\.\d+)\..*/,'
 /* chat (visitor side) */
 function chatL(){try{return JSON.parse(ls('chat')||'[]')}catch(e){return[]}}
 function chatSave(a){ls('chat',JSON.stringify(a.slice(-100)))}
-async function pollRep(){if(!S.logTopic||blocked)return;try{var r=await fetch('https://ntfy.sh/'+S.logTopic+'-r-'+uid()+'/json?poll=1&since=all',{cache:'no-store'});if(!r.ok)return;var a=chatL(),n=0,last='',seen=a.map(function(x){return x.id}),ck=ls('ck'),L=(await r.text()).split('\n');
+async function pollRep(){if(!S.logTopic||blocked)return;try{var _rb=apiBase();if(!_rb)return;var r=await fetch(_rb.replace(/\/$/,'')+'/rep',{method:'POST',cache:'no-store',headers:{'content-type':'application/json'},body:JSON.stringify({u:uid()})});if(!r.ok)return;var a=chatL(),n=0,last='',seen=a.map(function(x){return x.id}),ck=ls('ck'),L=(await r.text()).split('\n');
  for(var i=0;i<L.length;i++){var l=L[i];if(!l||!l.trim())continue;var j;try{j=JSON.parse(l)}catch(e){continue}if(j.event!=='message'||!j.id||seen.indexOf(j.id)>-1)continue;var x;try{x=JSON.parse(j.message)}catch(e){continue}if(!x||typeof x.e!=='string'||x.e.indexOf('C1:')!==0||!ck)continue;var d;try{d=await openSym(ck,x.e)}catch(e){continue}var mm=String((d&&d.m)||'');if(!mm)continue;a.push({id:j.id,w:'a',m:mm,ts:(j.time||0)*1000,nw:1});n++;last=mm}
  if(n){chatSave(a);$('fab').classList.add('nw');msg(' ردّ جديد: '+last.slice(0,60),1)}}catch(e){}}
 function thread(){var a=chatL();a.forEach(function(x){delete x.nw});chatSave(a);$('fab').classList.remove('nw');
@@ -639,9 +639,9 @@ async function zReply(u,txt){if(!S.logTopic)throw {message:'فعّل السجل 
 function replyTo(u,n){if(!S.logTopic){msg('فعّل السجل أولًا');return}modal('<h3 style="margin-top:24px">'+ico('reply')+' الرد على '+esc(n||'مستخدم')+'</h3><div class="f"><textarea id="r_t" rows="4" maxlength="500" placeholder="اكتب ردك، يوصل للمستخدم كإشعار وفي الشات"></textarea><button class="btn" data-reply-send="'+esc(u)+'">إرسال الرد</button></div>')}
 /* comments */
 function topicC(){return S.logTopic?S.logTopic+'-c':''}
-function postC(r){var b=JSON.stringify(r);if(b.length>3000)return Promise.resolve(false);return ntfySend(topicC(),b)}
-async function fetchCm(f){if(!topicC()||(!f&&Date.now()-cmT<45000))return;cmT=Date.now();try{var r=await fetch('https://ntfy.sh/'+topicC()+'/json?poll=1&since=all',{cache:'no-store'});if(!r.ok)return;var o=[],rp=[];
- (await r.text()).split('\n').forEach(function(l){try{var j=JSON.parse(l);if(j.event!=='message')return;var x=JSON.parse(j.message);if(x.k==='r')rp.push(x);else if(x.k==='c'||x.k==='d')o.push(x)}catch(e){}});LIVEC=o;REPS=rp}catch(e){}}
+function postC(r){var b=JSON.stringify(r);if(b.length>3000)return Promise.resolve(false);if(window.MSAuth&&MSAuth.cmAdd){return MSAuth.cmAdd(r).then(function(){return true}).catch(function(){return false})}return ntfySend(topicC(),b)}
+async function fetchCm(f){if(!window.MSAuth||!MSAuth.cmList)return;if(!f&&Date.now()-cmT<45000)return;cmT=Date.now();
+ try{var docs=await MSAuth.cmList();var o=[],rp=[];(docs||[]).forEach(function(v){var x={k:v.k,u:v.u,n:v.n,g:v.g,s:v.s,x:v.x,ts:v.ts,cid:v.cid||v.__id,v:v.v};if(x.k==='r')rp.push(x);else if(x.k==='c'||x.k==='d')o.push(x)});LIVEC=o;REPS=rp}catch(e){}}
 function allCm(){var m={};(S.cm||[]).concat(LIVEC).forEach(function(x){var k=x.u+'_'+x.g;if(!m[k]||x.ts>=m[k].ts)m[k]=x});return Object.keys(m).map(function(k){var x=Object.assign({},m[k]);x.cid=k;return x}).filter(function(x){return x.k!=='d'}).sort(function(a,b){return b.ts-a.ts})}
 function hidOf(c){return (S.cmHid||[]).find(function(h){return h.c===c})}
 function starsPick(v){var h='';for(var i=1;i<=5;i++)h+='<i data-cs="'+i+'">'+(i<=v?ico('star','on'):ico('star','off'))+'</i>';return h}
