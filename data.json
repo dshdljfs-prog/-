@@ -194,6 +194,11 @@
  "logTopic": "bm-372070792abb0b62f0696bed",
  "ticker": [
   {
+   "id": "mxcnb9solyr",
+   "text": "اهلاً بيك في موقعنا",
+   "exp": 1796610360000
+  },
+  {
    "id": "mvbmd31ir82",
    "text": "تم تحديث الموقع",
    "exp": 1792367340000
@@ -239,7 +244,7 @@
    "icon": "uploads/mvbicpaqisr-1000246136.webp"
   }
  ],
- "ver": 1796605511908,
+ "ver": 1796610179536,
  "sections": [],
  "bans": [],
  "admins": [
