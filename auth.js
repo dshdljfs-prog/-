@@ -430,6 +430,30 @@
       }).catch(function () { return null; });
     });
   }
+  function cmAdd(o) {
+    return ensureDb().then(function (db) {
+      if (!A.fu) return Promise.reject(new Error('no-auth'));
+      var d = {};
+      for (var k in o) if (Object.prototype.hasOwnProperty.call(o, k)) d[k] = o[k];
+      d.uid = A.fu.uid;
+      d.text = String(o.x || '');
+      if (!d.text) return Promise.reject(new Error('empty'));
+      return db.collection('comments').add(d).then(function () { return true; });
+    });
+  }
+  function cmList() {
+    return ensureDb().then(function (db) {
+      return db.collection('comments').orderBy('ts', 'desc').limit(500).get().then(function (qs) {
+        var out = [];
+        qs.forEach(function (doc) {
+          var v = doc.data() || {};
+          v.__id = doc.id;
+          out.push(v);
+        });
+        return out;
+      });
+    });
+  }
   function isAdmin() {
     var u = A.user;
     if (!u || !u.email) return false;
@@ -558,6 +582,8 @@
   window.MSAuth = {
     version: '20261207f',
     isAdmin: isAdmin,
+    cmAdd: cmAdd,
+    cmList: cmList,
     refreshAdmin: refreshAdmin,
     adminEmails: ADMIN_EMAILS,
     listUsers: listUsers,
