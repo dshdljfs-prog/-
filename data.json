@@ -146,6 +146,11 @@
  "logTopic": "log",
  "ticker": [
   {
+   "id": "mxeb5oghwkr",
+   "text": "شرح جديد كل يوم الساعة ٢ الظهر بتوقيت القاهرة على قناتنا: برمجة، ومعلوماتي، وسيبراني. تابعنا على يوتيوب: https://www.youtube.com/@Boda_Mexican521",
+   "exp": 0
+  },
+  {
    "id": "mxdpezonu37",
    "text": "شروحات جديدة كل يوم الساعة ٩ بالليل على قناتنا: برمجة، ومعلوماتي، وسيبراني. تابعنا على يوتيوب: https://www.youtube.com/@Boda_Mexican521",
    "exp": 1924984740000
@@ -189,7 +194,7 @@
    "color": "#ff0000"
   }
  ],
- "ver": 1796681866717,
+ "ver": 1796710694568,
  "sections": [],
  "bans": [],
  "admins": [
@@ -416,13 +421,6 @@
  },
  "cmHid": [],
  "videos": [
-  {
-   "id": "mxeaw33f89r",
-   "yid": "uEVuGZHrUy0",
-   "url": "https://youtu.be/uEVuGZHrUy0",
-   "title": "اعمل أول تطبيق أندرويد من موبايلك | Sketchware Pro خطوة بخطوة",
-   "date": 1796710246827
-  },
   {
    "id": "mxdqbm68sau",
    "yid": "uP1F5dzv6Wo",
