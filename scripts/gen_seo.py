@@ -244,6 +244,7 @@ def page(app, related, noindex):
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="script-src 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; base-uri 'none'; form-action 'none'; object-src 'none'">
 <title>{title}</title>
 <meta name="description" content="{mdesc}">
 <meta name="robots" content="{robots}">
