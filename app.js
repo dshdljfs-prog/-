@@ -419,9 +419,12 @@ async function ghPut(path,content,message){if(path==='data.json')return pubData(
 function fj(u,h){return fetch(u,{cache:'no-cache',headers:h||{}}).then(function(r){return r.ok?r.json():null}).catch(function(){return null})}
 function remoteData(){return fj('https://api.github.com/repos/'+GHREPO+'/contents/data.json?ref=main&t='+Date.now(),{Accept:'application/vnd.github.raw+json'})}
 var saving=false,lastErr='';
-async function save(silent){if(saving){if(!silent)msg('جاري النشر، انتظر قليلًا...',1);return false}saving=true;if(!silent)msg('جاري النشر...',1);
+async function save(silent){if(saving){if(!silent)msg('جاري النشر، انتظر قليلًا...',1);return false}saving=true;if(!silent)msg('جاري النشر...',1);var _cj=(S.ed&&S.ed.js)||'',_ch='',_prev=(S.ed&&S.ed.jsHash)||'',_needCust=false,_needClear=false;try{_ch=await ph('h:'+_cj)}catch(e){}_needCust=!!_cj&&_ch!==_prev;_needClear=!_cj&&!!_prev;
  try{var rd=await remoteData();if(rd&&rd.ver&&rd.ver>baseVer)throw {message:'تم تعديل الموقع بواسطة مدير آخر، حدّث الصفحة ثم أعد المحاولة'};
- if(!S.logTopic)S.logTopic='bm-'+rnd();S.ver=Date.now();await pubData(JSON.stringify(S,null,1),'update data');var _cj=(S.ed&&S.ed.js)||'';try{await srvPost('publish',{path:'custom.js',content:(_cj||'/* no custom code */'),message:'custom js'})}catch(e){}baseVer=S.ver;ls('bk',JSON.stringify(S));route();if(!silent){renderAdmin();msg('تم النشر يا مدير ',1)}return true}
+ if(_needCust&&!custPreview(_cj)){throw {message:'اتلغى النشر: كود custom.js متغير ومحتاج تأكيد'}}
+ if(!S.logTopic)S.logTopic='bm-'+rnd();S.ver=Date.now();await pubData(JSON.stringify(S,null,1),'update data');
+ if(_needCust||_needClear){try{await srvPost('publish',{path:'custom.js',content:(_cj||'/* no custom code */'),message:'custom js'});if(S.ed){S.ed.jsHash=_ch}alog('نشر custom.js (بصمة '+(String(_ch).slice(0,10)||'-')+')');try{await pubData(JSON.stringify(S,null,1),'update data')}catch(e){}}catch(e){}}
+ baseVer=S.ver;ls('bk',JSON.stringify(S));route();if(!silent){renderAdmin();msg('تم النشر يا مدير ',1)}return true}
  catch(e){lastErr=ae(e);if(!silent)msg(lastErr);return false}finally{saving=false}}
 async function commit(mut,clearF,silent){var snap=JSON.stringify(S),sf=F;mut();if(clearF)F=null;var ok=await save(silent);if(!ok){S=ensure(JSON.parse(snap));F=sf;route();if(!silent){renderAdmin();msg(lastErr)}}return ok}
 function syncStats(silent){var st=JSON.parse(JSON.stringify(S.stats||{})),ch=false;S.apps.forEach(function(x){var r=RT[x.id],o=st[x.id]||{n:0,s:0,dl:0};if(r&&r.live&&(r.n>o.n||(r.dl||0)>(o.dl||0))){st[x.id]={n:Math.max(r.n,o.n),s:r.n>=o.n?r.s:o.s,dl:Math.max(r.dl||0,o.dl||0)};ch=true}});
@@ -1024,6 +1027,7 @@ function settingsModal(){modal('<h3 style="margin-top:24px">'+ico('gear')+' ال
 var _gearBtn=$('gear');if(_gearBtn)_gearBtn.onclick=settingsModal;
 
 /* ---------- data loading ---------- */
+function custPreview(code){var L=String(code||'').split('\n').slice(0,20).join('\n');return window.confirm('كود custom.js بيتحمّل على كل صفحات الموقع. أول 20 سطر:\n\n'+L+'\n\nتنشر الكود ده؟')}
 function loadCustom(){try{var id='cj-'+(S.ver||0);if(document.getElementById(id))return;var old=document.getElementById('cj');if(old&&old.parentNode)old.parentNode.removeChild(old);var sc=document.createElement('script');sc.id=id;sc.src='custom.js?v='+(S.ver||Date.now());sc.async=false;document.head.appendChild(sc)}catch(e){}}
 async function loadData(){
  var d=null;
