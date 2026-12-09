@@ -30,8 +30,8 @@
   "reqLogin": true,
   "bigHome": false,
   "ownerName": "عبدالرحمن السعيد",
-  "newsTopic": "news",
-  "admTopic": "adm",
+  "newsTopic": "b5cxuqllp0vok439ggph61mhit7",
+  "admTopic": "b9sjtn35pjq9e7wlb96lc5zwkhv",
   "apiBase": "https://boda-gateway.bod01276461885.workers.dev"
  },
  "apps": [
@@ -152,7 +152,7 @@
  "gallery": [
   "3-gallery.webp"
  ],
- "logTopic": "log",
+ "logTopic": "b5ts96vadv4svp5px7ql6fru6cf",
  "ticker": [
   {
    "id": "mxeb5oghwkr",
