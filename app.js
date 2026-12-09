@@ -348,6 +348,9 @@ function unseen(){var z=+ls('logseen')||0;return LOG.filter(function(x){return x
 function unread(){return MSGS.filter(function(x){return !x.read}).length}
 function persist(){ls('vis',JSON.stringify(VIS.slice(0,2000)));ls('log',JSON.stringify(LOG));ls('users',JSON.stringify(USERS));ls('msgs',JSON.stringify(MSGS));ls('seen',JSON.stringify(Object.keys(SEEN).slice(-2000)))}
 async function upUser(o,tm){var k=normPhone(o.p)+'|'+o.u,u=USERS.find(function(x){return x.k===k});if(!u){USERS.push({k:k,n:o.n,p:o.p,u:o.u,t:tm,l:tm,hp:await ph('p:'+normPhone(o.p)),hu:await ph('u:'+o.u)})}else{u.n=o.n;u.l=Math.max(u.l,tm)}}
+var FBANS={};
+function fbBanDoc(uid,on,until,lbl){return new Promise(function(res,rej){if(!uid)return rej(new Error('no-uid'));if(!window.firebase||!firebase.firestore)return rej(new Error('no-firestore'));var db=firebase.firestore();var p=on?db.collection('bans').doc(uid).set({lbl:lbl||'***',t:Date.now(),by:'panel',until:until||0}):db.collection('bans').doc(uid).delete();p.then(function(){res(true)},function(e){rej(e||new Error('denied'))})})}
+function fbBanLoad(){if(!window.firebase||!firebase.firestore)return;firebase.firestore().collection('bans').get().then(function(q){FBANS={};q.forEach(function(d){FBANS[d.id]=d.data()||{}});guPaint()},function(){})}
 function isBanU(u){return S.bans.some(function(b){return (b.hp&&b.hp===u.hp)||(b.hu&&b.hu===u.hu)})}
 /* ---------- local archive: every sealed envelope, kept even without the key ---------- */
 var ZDB=null,ZARCH={},ZARCHRDY=false,ZPEND=0;
@@ -508,14 +511,14 @@ function guPaint(){
   return '<div class="it"><span style="display:flex;align-items:center;gap:10px;min-width:0">'+
    (u.photo?'<img src="'+esc(u.photo)+'" alt="" referrerpolicy="no-referrer" style="width:38px;height:38px;border-radius:50%;object-fit:cover;flex:none">':'<span style="width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--a,#9b3fc4);color:#fff;font-weight:700;flex:none">'+esc(ini)+'</span>')+
    '<span style="min-width:0"><b>'+esc(u.name||'بدون اسم')+'</b><br><small dir="ltr" style="color:var(--mut);word-break:break-all">'+esc(u.email||'-')+'</small><br><small style="color:var(--mut)">سجّل: '+(u.created?new Date(u.created).toLocaleDateString('ar-EG'):'-')+' · آخر دخول: '+(u.lastLogin?new Date(u.lastLogin).toLocaleString('ar-EG'):'-')+' · المفضلة: '+(u.fav||0)+'</small></span></span>'+
-   '<button class="btn dg" style="padding:5px 12px;flex:none" data-gu-del="'+esc(u.uid)+'">حذف</button></div>'}).join('')+'</div>';
+   (FBANS[u.uid]?'<b style="color:var(--dng);flex:none">'+ico('ban')+'محظور</b>':'')+'<button class="btn '+(FBANS[u.uid]?'ol':'dg')+'" style="padding:5px 12px;flex:none" data-gu-'+(FBANS[u.uid]?'unban':'ban')+'="'+esc(u.uid)+'">'+(FBANS[u.uid]?'فك الحظر':'حظر')+'</button><button class="btn dg" style="padding:5px 12px;flex:none" data-gu-del="'+esc(u.uid)+'">حذف</button></div>'}).join('')+'</div>';
 }
 function guLoad(){
  var box=$('gu_list');if(!box)return;
  if(!(window.MSAuth&&MSAuth.listUsers)){box.innerHTML='<div class="empty">تسجيل الدخول بجوجل مش متاح على الجهاز ده.</div>';return}
  if(!MSAuth.isAdmin||!MSAuth.isAdmin()){box.innerHTML='<div class="empty">سجّل دخولك بحساب الأدمن في جوجل الأول عشان تشوف القائمة.</div>';return}
  box.innerHTML='<div class="empty">جاري التحميل…</div>';
- MSAuth.listUsers().then(function(L){GU=L||[];guPaint()},function(e){box.innerHTML='<div class="empty">تعذّر التحميل: '+esc((e&&(e.code||e.message))||'')+'</div>'});
+ MSAuth.listUsers().then(function(L){GU=L||[];guPaint();fbBanLoad()},function(e){box.innerHTML='<div class="empty">تعذّر التحميل: '+esc((e&&(e.code||e.message))||'')+'</div>'});
 }
 /* ---------- admin panel ---------- */
 var PERMS=[['pub','نشر وتعديل التطبيقات والمحتوى'],['ban','حظر المستخدمين'],['msg','استلام الرسائل والسجل'],['mnt','وضع الصيانة']];
@@ -718,6 +721,8 @@ function admExtra(d){var v;
  if(d.vsearch!==undefined){VQ=$('v_q').value;renderAdmin();return true}
  if(d.vsort!==undefined){VS=-VS;renderAdmin();return true}
  if(d.guReload!==undefined){guLoad();return true}
+ if(d.guBan){if(!can('gm'))return true;var gb=(GU||[]).filter(function(x){return x.uid===d.guBan})[0]||{};fbBanDoc(d.guBan,true,0,' '+String(gb.name||gb.email||'?').charAt(0)+'***').then(function(){FBANS[d.guBan]={until:0};guPaint();msg('اتحظر من التعليقات',1)},function(e){msg('تعذّر الحظر: '+((e&&(e.code||e.message))||'صلاحيات مرفوضة'))});return true}
+ if(d.guUnban){if(!can('gm'))return true;fbBanDoc(d.guUnban,false).then(function(){delete FBANS[d.guUnban];guPaint();msg('اتفك الحظر',1)},function(e){msg('تعذّر فك الحظر: '+((e&&(e.code||e.message))||'صلاحيات مرفوضة'))});return true}
  if(d.guDel){if(!can('gm'))return true;var gx=(GU||[]).filter(function(x){return x.uid===d.guDel})[0]||{};askConfirm('حذف بيانات '+(gx.name||gx.email||'المستخدم')+' من الموقع؟ حساب جوجل نفسه مش بيتأثر.',function(){MSAuth.delUser(d.guDel).then(function(){GU=GU.filter(function(x){return x.uid!==d.guDel});guPaint();msg('اتحذفت بياناته',1)},function(){msg('تعذّر الحذف')})});return true}
  if(d.vdet){v=VIS.find(function(x){return x.u===d.vdet});if(!v)return true;var C=allCm().filter(function(x){return x.u===v.u});modal('<h3 style="margin-top:24px">'+esc(v.n||'زائر')+'</h3><small dir="ltr">'+esc(v.u)+'</small><p>الألعاب التي تفاعل معها وتعليقاته:</p>'+(C.map(function(x){var a=S.apps.find(function(y){return y.id===x.g});return '<div class="cm"><b>'+esc(a?a.name:x.g)+'</b> <span class="stars">'+stars(x.s)+'</span><br>'+esc(x.x)+'</div>'}).join('')||'<div class="empty">لا نشاط</div>'));return true}
  if(d.vreply){v=VIS.find(function(x){return x.u===d.vreply});replyTo(d.vreply,v&&v.n);return true}
