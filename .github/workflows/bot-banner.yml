@@ -1,0 +1,69 @@
+name: Bot banner
+
+# مرة واحدة: بيحط بانر بوت تلجرام في الصفحة الرئيسية ويضيف bot.html للـ sitemap.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Patch index.html and sitemap.xml
+        run: |
+          python3 - <<'PY'
+          import os
+          block = '''  <section id="botpromo" aria-label="بوت بوده المكسيكي على تلجرام" style="display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:linear-gradient(135deg,#0b0d0b,#1c1c24);border:1px solid #ffd84a66;border-radius:14px;padding:14px 16px;margin:0 0 14px">
+              <div style="min-width:0;flex:1 1 240px">
+                <div style="color:#ffd84a;font-weight:800;font-size:1.05rem">🛠 بوت بوده المكسيكي على تلجرام</div>
+                <div style="color:#d9d9e2;font-size:.9rem;margin-top:3px">٤٦ برنامج + تطبيقات المتجر بتنزلها APK من جوه تلجرام، ونقاط ورتب وهدية يومية</div>
+              </div>
+              <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+                <a href="https://t.me/Mbrmg78bot" rel="noopener" style="background:#ffd84a;color:#111;font-weight:800;text-decoration:none;padding:9px 18px;border-radius:99px;white-space:nowrap">افتح البوت</a>
+                <a href="bot.html" style="color:#ffd84a;text-decoration:none;font-size:.9rem;white-space:nowrap">إيه اللي جوه البوت؟</a>
+              </div>
+            </section>
+          '''
+          p = 'index.html'
+          s = open(p, encoding='utf-8').read()
+          if 'id="botpromo"' in s:
+              print('index already patched')
+          else:
+              anchor = '  <div class="banner" id="banner"></div>\n'
+              if anchor not in s:
+                  print('ANCHOR NOT FOUND')
+                  raise SystemExit(1)
+              s = s.replace(anchor, anchor + block, 1)
+              open(p, 'w', encoding='utf-8').write(s)
+              print('index patched')
+          m = 'sitemap.xml'
+          t = open(m, encoding='utf-8').read()
+          if 'bot.html' in t:
+              print('sitemap already has bot.html')
+          else:
+              old = '<url><loc>https://dshdljfs-prog.github.io/-/about.html</loc><lastmod>2026-12-08</lastmod><priority>0.8</priority></url>'
+              if old not in t:
+                  print('SITEMAP ANCHOR NOT FOUND')
+                  raise SystemExit(1)
+              t = t.replace(old, old + '\n<url><loc>https://dshdljfs-prog.github.io/-/bot.html</loc><lastmod>2026-12-09</lastmod><priority>0.8</priority></url>', 1)
+              open(m, 'w', encoding='utf-8').write(t)
+              print('sitemap patched')
+          for junk in ['1-index.html', '2-sitemap.xml']:
+              if os.path.exists(junk):
+                  os.remove(junk)
+                  print('removed ' + junk)
+          PY
+      - name: Commit and push
+        run: |
+          git config user.name "boda-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if [ -z "$(git status --porcelain)" ]; then
+            echo "no changes"
+            exit 0
+          fi
+          git commit -m "إضافة بانر بوت تلجرام في الصفحة الرئيسية + bot.html في sitemap"
+          git push
