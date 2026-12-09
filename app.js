@@ -27,7 +27,7 @@ var THEMES=[
 {id:"neon",n:"نيون ليلي (داكن)",g:"linear-gradient(90deg,#22d3ee,#a855f7)",a:"#22d3ee",bn:"linear-gradient(135deg,#312e81,#7c3aed)",top:"#05060f",d:"--bg:#07080f;--card:#0f1220;--tx:#e8eaff;--mut:#9aa3c7;--bd:#1e2440;--soft:#151a30"}];
 $('thst').textContent=THEMES.map(function(t){return ':root[data-th="'+t.id+'"]{--g:'+t.g+';--a:'+t.a+';--bn:'+t.bn+';--top:'+t.top+';'+(t.d||'')+'}'}).join('\n');
 var S=ensure(null),cat='الكل',q='',sort='new',secId='',role=null,isAdm=false,tab='apps',F=null,RT={},rtT=null,blocked=false,baseVer=0,cur=null,timer=null;
-try{var _a=sessionStorage.getItem('adm');if(_a==='1')role='owner';else if(_a&&_a.indexOf('a:')===0)role={id:_a.slice(2)}}catch(e){}
+var _sess=false;try{sessionStorage.removeItem('adm');sessionStorage.removeItem('admk');_sess=sessionStorage.getItem('sess')==='1'}catch(e){}
 isAdm=!!role;
 
 /* ---------- helpers ---------- */
@@ -91,7 +91,7 @@ function chColor(c){return c.color||({wa:'#25d366',tt:'#111',fb:'#1877f2'})[c.ki
 function adm(){return role&&role!=='owner'?S.admins.find(function(a){return a.id===role.id}):null}
 function can(p){if(role==='owner')return true;if(!role)return false;if(!p)return true;if(p==='gm')return !!(window.MSAuth&&MSAuth.isAdmin&&MSAuth.isAdmin());if(p==='own'||p==='set')return false;var a=adm();return !!(a&&a.perms&&a.perms[p])}
 function need(p){if(can(p))return true;msg('ليس لديك صلاحية لهذا الإجراء');return false}
-function setRole(r){role=r;isAdm=true;admHide=false;try{sessionStorage.setItem('adm',r==='owner'?'1':'a:'+r.id)}catch(e){}}
+function setRole(r){role=r;isAdm=true;admHide=false;try{sessionStorage.setItem('sess','1')}catch(e){}}
 async function tryLogin(nm,pw){nm=normName(nm);if(!pw)return null;var _b=apiBase();if(!_b)return null;var a=nm?S.admins.find(function(x){return normName(x.name)===nm}):null;if(nm&&!a)return null;try{var r=await fetch(_b.replace(/\/$/,'')+'/auth',{method:'POST',cache:'no-store',headers:{'content-type':'application/json'},body:JSON.stringify({u:a?a.name:'',p:pw})});if(!r.ok)return null;var j=await r.json();if(!j||!j.t)return null;ADM_TOK=j.t;return a?{id:a.id}:'owner'}catch(e){return null}}
 
 /* ---------- counters (ratings / downloads / visitors) ---------- */
@@ -173,6 +173,7 @@ function srvMode(){return !!apiBase()}
 /* تنظيف المتصفح: مفيش توكن GitHub ولا مفتاح خاص يتخزن هنا خلاص */
 function scrubBrowser(){
  try{
+  try{var _pk=localStorage.getItem('rsa_priv');if(_pk){zKeyStore(_pk);PRIVK=_pk}}catch(e){}
   var kill={gh:1,rsa_priv:1};
   try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(!k)continue;var v='';try{v=String(localStorage.getItem(k)||'')}catch(e){}
    if(/^(github_pat_|ghp_|gho_|ghu_|ghs_|ghr_)/.test(v)||/"token"\s*:\s*"gh/.test(v))kill[k]=1}}catch(e){}
@@ -565,7 +566,7 @@ function renderAdmin(){
  b.innerHTML=h+'<div class="msg" id="am"></div>';loadStats();aFilter()}
 function adminClick(t){var d=t.dataset;if(admExtra(d))return;
  if(d.tab){grabAll();F=null;tab=d.tab;if(tab==='log')ls('logseen',Date.now());if(tab==='log'||tab==='msgs'||tab==='users'||tab==='vis')pollLog().then(function(){if(tab==='msgs'||tab==='users')renderAdmin()});if(tab==='cmt')fetchCm(true).then(renderAdmin);renderAdmin();return}
- if(d.out!==undefined){role=null;isAdm=false;try{sessionStorage.removeItem('adm')}catch(e){}try{zKeyDrop()}catch(e){}route();renderAdmin();return}
+ if(d.out!==undefined){role=null;isAdm=false;try{sessionStorage.removeItem('adm');sessionStorage.removeItem('sess');sessionStorage.removeItem('admk')}catch(e){}try{zKeyDrop()}catch(e){}route();renderAdmin();return}
  if(d.stats!==undefined){loadStats();return}
  if(d.sync!==undefined){if(need('pub'))syncStats(false);return}
  if(d.th){if(!need('set'))return;S.cfg.theme=d.th;document.documentElement.dataset.th=d.th;renderAdmin();return}
@@ -812,7 +813,7 @@ function zNotify(x){if(zAU&&$('zachat')){zADraw();return}var b=$('zmb');if(b)b.r
 var _pl=pollLog;pollLog=async function(){var n=MSGS.length;await _pl();if(isAdm&&MSGS.length>n&&MSGS[0]&&MSGS[0].u&&Date.now()-MSGS[0].time<600000)zNotify(MSGS[0])};
 /* v5 */
 var _sr=setRole;setRole=function(r){_sr(r);try{var a=r!=='owner'&&S.admins.find(function(x){return x.id===r.id});sessionStorage.setItem('admk',a?(a.kv||0):0)}catch(e){}};
-function zKickChk(){if(!role||role==='owner'||!S.ver)return;var a=adm(),k=null;try{k=sessionStorage.getItem('admk')}catch(e){}if(a&&k===null){try{sessionStorage.setItem('admk',a.kv||0)}catch(e){}return}if(!a||(a.kv||0)!==+k){role=null;isAdm=false;try{sessionStorage.removeItem('adm');sessionStorage.removeItem('admk')}catch(e){}route();renderAdmin();msg('تم إخراجك من لوحة التحكم')}}
+function zKickChk(){if(!role||role==='owner'||!S.ver)return;var a=adm(),k=null;try{k=sessionStorage.getItem('admk')}catch(e){}if(a&&k===null){try{sessionStorage.setItem('admk',a.kv||0)}catch(e){}return}if(!a||(a.kv||0)!==+k){role=null;isAdm=false;try{sessionStorage.removeItem('adm');sessionStorage.removeItem('admk');sessionStorage.removeItem('sess')}catch(e){}try{zKeyDrop()}catch(e){}route();renderAdmin();msg('تم إخراجك من لوحة التحكم')}}
 setInterval(function(){if(role&&role!=='owner'){fj((RAW||'')+'data.json?t='+Date.now()).then(function(d){if(d&&d.admins){S.admins=d.admins;zKickChk()}})}},60000);
 function zHome(){if(S.cfg.bigHome||secId||q||cat!=='الكل')return;var se=document.querySelector('[data-appssec]');if(!se)return;var g=se.nextElementSibling;while(g&&!g.classList.contains('grid')&&!g.classList.contains('empty'))g=g.nextElementSibling;
  var h=S.cfg.cats.filter(function(k){return S.apps.some(function(a){return a.cat===k})}).map(function(k){return secHTML({id:'zc',title:k,kind:'cat',cat:k}).replace('data-sec="zc"','data-cat="'+esc(k)+'"')}).join('');se.insertAdjacentHTML('beforebegin',h);se.remove()}
@@ -1013,6 +1014,8 @@ document.addEventListener('click',function(e){
 });
 document.addEventListener('change',function(e){if(e.target.id==='so'){sort=e.target.value;route()}if(e.target.id==='sec_k'){grabSec();renderAdmin()}});
 function doorNorm(s){return String(s||'').replace(/[\u200b-\u200d\ufeff\u064b-\u0652\u0640]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ة/g,'ه').replace(/[ىي]/g,'ي').replace(/\s+/g,' ').trim().toLowerCase()}
+function authRole(){try{if(!_sess)return;var M=window.MSAuth;if(!M||!M.refreshAdmin)return;M.refreshAdmin().then(function(j){if(j&&j.t){role='owner';isAdm=true;if($('admin'))renderAdmin()}}).catch(function(){})}catch(e){}}
+var _arT=setInterval(function(){try{if(window.MSAuth&&MSAuth.ready&&MSAuth.ready()){clearInterval(_arT);authRole()}}catch(e){clearInterval(_arT)}},800);setTimeout(function(){try{clearInterval(_arT)}catch(e){}},20000);
 function doorIsAdmin(){try{var M=window.MSAuth;if(!M||!M.signedIn||!M.signedIn())return false;if(M.isAdmin&&M.isAdmin())return true;var u=M.user&&M.user();var em=u&&u.email?String(u.email).toLowerCase():'';var L=(M.adminEmails||[]).map(function(x){return String(x).toLowerCase()});return !!em&&L.indexOf(em)>-1}catch(e){return false}}
 function doorTry(el){var v=doorNorm(el.value||''),d=doorNorm(DOOR),bare=d.replace(/^ال/,'');var hit=!!(v&&(v===d||v===bare||v==='ال'+bare));if(hit&&doorIsAdmin()){el.value='';q='';try{route()}catch(e){}role='owner';isAdm=true;try{route()}catch(e){}if(!ADM_TOK&&window.MSAuth&&MSAuth.refreshAdmin){try{MSAuth.refreshAdmin()}catch(e){}}closeM();renderAdmin();try{pollLog()}catch(e){}var a=$('admin');if(a)a.scrollIntoView();return true}q=v;route();return false}
 document.addEventListener('input',function(e){var t=e.target;if(t&&t.id==='q')doorTry(t)},true);
@@ -1031,7 +1034,7 @@ async function loadData(){
  var l=null;try{l=JSON.parse(ls('bk')||'null')}catch(e){}
  if(l&&l.ver&&(!d||!d.ver||l.ver>d.ver))d=l;
  if(d&&d.apps){S=ensure(d);baseVer=S.ver||0;try{scrubBrowser()}catch(e){}try{loadCustom()}catch(e){}
- if(role&&role!=='owner'&&!adm()){role=null;isAdm=false;try{sessionStorage.removeItem('adm')}catch(e){}}}
+ if(role&&role!=='owner'&&!adm()){role=null;isAdm=false;try{sessionStorage.removeItem('adm');sessionStorage.removeItem('sess')}catch(e){}try{zKeyDrop()}catch(e){}}}
  try{IPV=await getIp()}catch(e){}try{await checkBan()}catch(e){}
  route();loadRT();preLoad();if(!blocked){visPing();pollRep();if(chatL().some(function(x){return x.nw}))$('fab').classList.add('nw')}if(isAdm&&!F&&!$('admin').contains(document.activeElement))renderAdmin();if(isAdm)pollLog();try{openHashApp()}catch(e){}
  hideLdg()}
