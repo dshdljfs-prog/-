@@ -36,18 +36,6 @@
  },
  "apps": [
   {
-   "id": "apmxhgz1kksru",
-   "name": "اختبار البوت",
-   "cat": "أدوات",
-   "ver": "1.0",
-   "size": "",
-   "url": "uploads/apmxhgz1kksru-اختبار_البوت.apk",
-   "desc": "",
-   "shots": [],
-   "icon": "uploads/apmxhgz1kksru-icon.png",
-   "date": 1796901865573
-  },
-  {
    "shots": [
     "uploads/mxg4g51jgz5-1000313439.png",
     "uploads/mxg4gb06v9d-1000313374.jpg",
@@ -240,7 +228,7 @@
    "color": "#ff0000"
   }
  ],
- "ver": 1796901865573,
+ "ver": 1796901873176,
  "sections": [],
  "bans": [],
  "admins": [
@@ -532,10 +520,6 @@
   "mv8s9eeas6v": {
    "ver": "1.0",
    "name": "تطبيق تشفير وفك تشفير"
-  },
-  "apmxhgz1kksru": {
-   "ver": "1.0",
-   "name": "اختبار البوت"
   }
  },
  "upd": [
@@ -574,15 +558,6 @@
    "name": "تطبيق تشفير وفك تشفير",
    "ver": "1.0",
    "icon": "14-icon-crypt.webp"
-  },
-  {
-   "id": "uapmxhgz1kksru",
-   "t": 1796901865573,
-   "kind": "new",
-   "appId": "apmxhgz1kksru",
-   "name": "اختبار البوت",
-   "ver": "1.0",
-   "icon": "uploads/apmxhgz1kksru-icon.png"
   }
  ]
 }
