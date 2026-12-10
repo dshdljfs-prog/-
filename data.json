@@ -36,18 +36,6 @@
  },
  "apps": [
   {
-   "id": "apmxhhkhry7ky",
-   "name": "Safe Buddy",
-   "cat": "تطبيقات",
-   "ver": "1.0",
-   "size": "",
-   "url": "uploads/apmxhhkhry7ky-Safe_Buddy.apk",
-   "desc": "",
-   "shots": [],
-   "icon": "uploads/apmxhhkhry7ky-icon.png",
-   "date": 1796902865350
-  },
-  {
    "shots": [
     "uploads/mxg4g51jgz5-1000313439.png",
     "uploads/mxg4gb06v9d-1000313374.jpg",
@@ -240,7 +228,7 @@
    "color": "#ff0000"
   }
  ],
- "ver": 1796902865350,
+ "ver": 1796902920112,
  "sections": [],
  "bans": [],
  "admins": [
@@ -537,10 +525,6 @@
   "mv8s9eeas6v": {
    "ver": "1.0",
    "name": "تطبيق تشفير وفك تشفير"
-  },
-  "apmxhhkhry7ky": {
-   "ver": "1.0",
-   "name": "Safe Buddy"
   }
  },
  "upd": [
@@ -579,15 +563,6 @@
    "name": "تطبيق تشفير وفك تشفير",
    "ver": "1.0",
    "icon": "14-icon-crypt.webp"
-  },
-  {
-   "id": "uapmxhhkhry7ky",
-   "t": 1796902865350,
-   "kind": "new",
-   "appId": "apmxhhkhry7ky",
-   "name": "Safe Buddy",
-   "ver": "1.0",
-   "icon": "uploads/apmxhhkhry7ky-icon.png"
   }
  ]
 }
