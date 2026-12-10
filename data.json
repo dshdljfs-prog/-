@@ -25,7 +25,7 @@
    "posts": "الشروحات والمقالات",
    "foot": "متجر بوده المكسيكي العربي"
   },
-  "maintenance": true,
+  "maintenance": false,
   "maintenanceMsg": "الموقع تحت الصيانة، هنرجع قريبًا.",
   "reqLogin": true,
   "bigHome": false,
@@ -466,6 +466,13 @@
  },
  "cmHid": [],
  "videos": [
+  {
+   "id": "mxko87c5zt9j",
+   "yid": "Q5w6QTULEsE",
+   "url": "https://youtu.be/Q5w6QTULEsE",
+   "title": "لو حد طلب منك كود على واتساب متبعتهوش | إزاي تحمي حسابك من السرقة",
+   "date": 1796905051863
+  },
   {
    "id": "mxrx5wk4c51",
    "yid": "38Mrnrc0cJs",
