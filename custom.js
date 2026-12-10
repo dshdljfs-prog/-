@@ -412,3 +412,220 @@
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
 })();
+
+
+/* ============================================================================
+   المساعد البرمجي + نشر تطبيق من لينك APK  (لوحة التحكم بس — v17)
+   - بيفتح من زرار جوه لوحة التحكم، ومش بيظهر ولا بيشتغل لغير المدير:
+     كل طلب بيروح للبوابة بتوكن جلسة إداري قصير، والزائر بياخد 401.
+   - الشات بيروح لـ /ai (عقل برمجي على السيرفر، المفتاح مش في المتصفح).
+   - لو الرسالة فيها لينك APK: السيرفر بينزّل الملف بنفسه (مش من نت موبايلك)،
+     بيتأكد إنه APK حقيقي، بيقرا الاسم والإصدار والأيقونة من جوه الملف،
+     وبعد ما تأكد بينشر الملف ويضيفه في المتجر.
+   - عشان تمسح الإضافة: امسح البلوك ده من custom.js.
+   ========================================================================== */
+(function(){
+ if(window.__msBot)return;window.__msBot=1;
+ var API='https://boda-gateway.bod01276461885.workers.dev';
+ var CH=[],TKC={t:null,exp:0},BUSY=false,CATS=[];
+ var ERR={
+  badlink:'اللينك مش مظبوط. ابعت لينك كامل بيبدأ بـ https://',
+  badhost:'اللينك ده مش مسموح.',
+  html:'اللينك ده صفحة ويب مش ملف APK مباشر. افتح صفحة التحميل، دوس تحميل، وابعتلي لينك الملف نفسه اللي بينتهي بـ .apk (لو اللينك محتاج تسجيل دخول جوجل مش هينفع).',
+  notapk:'الملف اللي على اللينك ده مش APK (أو ناقص AndroidManifest).',
+  big:'الملف كبير أوي. الحد الأقصى ٣٤ ميجا.',
+  fetchfail:'مش قادر أوصل للينك من السيرفر.',
+  read:'مقدرتش أقرا الملف من اللينك.',
+  gh:'حصلت مشكلة في الرفع على المستودع.',
+  nodata:'مش لاقي data.json في المستودع.',
+  'no-ai':'عقل البرمجة مش متاح دلوقتي على السيرفر.',
+  'ai-down':'السيرفر مش راضي يرد على المساعد دلوقتي. جرّب تاني بعد شوية.'
+ };
+ function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+ function ic(n,k){var s=k||20;return '<svg class="ic" width="'+s+'" height="'+s+'" aria-hidden="true" focusable="false"><use href="#i-'+n+'"/></svg>'}
+ function fmt(n){var m=n/1048576;return (m>=1?m.toFixed(1):(n/1024).toFixed(0))+(m>=1?' ميجا':' كيلو')}
+ function md(t){
+  var s=esc(t);
+  s=s.replace(/```[a-zA-Z0-9+#-]*\n?([\s\S]*?)```/g,function(m,c){return '<pre dir="ltr" style="background:#0f1115;border:1px solid var(--bd,#2a2a33);border-radius:10px;padding:10px;overflow:auto;font-size:.82rem;line-height:1.6;text-align:left;white-space:pre">'+c+'</pre>'});
+  s=s.replace(/`([^`\n]+)`/g,'<code dir="ltr" style="background:#0f1115;border-radius:6px;padding:1px 5px;font-size:.85em">$1</code>');
+  s=s.replace(/\n/g,'<br>');
+  return s;
+ }
+ function token(){
+  if(TKC.t&&Date.now()<TKC.exp)return Promise.resolve(TKC.t);
+  var cu=window.firebase&&firebase.auth&&firebase.auth().currentUser;
+  if(!cu)return Promise.reject(new Error('سجّل دخول المدير الأول'));
+  return cu.getIdToken().then(function(t){
+   return fetch(API+'/whoami',{method:'POST',headers:{'content-type':'application/json',Authorization:'Bearer '+t},body:'{}'});
+  }).then(function(r){return r.ok?r.json():null}).then(function(j){
+   if(!j||!j.t)throw new Error('الجلسة مش مصرح لها — سجّل خروج ودخول تاني');
+   TKC={t:j.t,exp:Date.now()+8*60*1000};return j.t;
+  });
+ }
+ function post(path,body){
+  return token().then(function(tk){
+   return fetch(API+path,{method:'POST',headers:{'content-type':'application/json',Authorization:'Bearer '+tk},body:JSON.stringify(body)});
+  }).then(function(r){
+   if(r.status===401)throw new Error('الجلسة انتهت — اقفل اللوحة وافتحها تاني');
+   if(r.status===429)throw new Error('كترت الطلبات — استنى دقيقة وجرّب');
+   return r.json();
+  });
+ }
+ /* ---------- الواجهة ---------- */
+ function style(){
+  if(document.getElementById('msbcss'))return;
+  var s=document.createElement('style');s.id='msbcss';
+  s.textContent='#msbot{position:fixed;inset:0;z-index:99998;background:var(--bg,#0b0d0b);color:var(--tx,#f1f1f4);display:none;flex-direction:column;direction:rtl;font-family:inherit}'+
+  '#msbot.on{display:flex}'+
+  '#msb-m{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:10px}'+
+  '.msb-b{max-width:92%;padding:10px 13px;border-radius:14px;font-size:.95rem;line-height:1.9;white-space:normal;word-break:break-word}'+
+  '.msb-u{align-self:flex-start;background:linear-gradient(135deg,#3b2a08,#b45309);color:#fff3d6}'+
+  '.msb-a{align-self:flex-end;background:var(--card,#14161a);border:1px solid var(--bd,#2a2a33)}'+
+  '.msb-card{align-self:flex-end;width:100%;background:var(--card,#14161a);border:1px solid var(--bd,#2a2a33);border-radius:16px;padding:12px}'+
+  '.msb-in{display:flex;gap:8px;padding:10px;border-top:1px solid var(--bd,#2a2a33);background:var(--card,#14161a)}'+
+  '.msb-in textarea{flex:1;resize:none;min-height:46px;max-height:140px;border-radius:12px;border:1px solid var(--bd,#2a2a33);background:var(--soft,#1f1f28);color:inherit;padding:10px;font:inherit}'+
+  '.msb-h{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--bd,#2a2a33);background:var(--card,#14161a)}'+
+  '.msb-f{display:grid;gap:8px;margin-top:8px}'+
+  '.msb-f input,.msb-f select,.msb-f textarea{width:100%;border-radius:10px;border:1px solid var(--bd,#2a2a33);background:var(--soft,#1f1f28);color:inherit;padding:9px;font:inherit}'+
+  '.msb-f label{font-size:.78rem;color:var(--mut,#a0a3b1)}'+
+  '.msb-ic{width:56px;height:56px;border-radius:14px;background-size:cover;background-position:center;border:1px solid var(--bd,#2a2a33);flex:none}';
+  document.head.appendChild(s);
+ }
+ function open(){
+  style();
+  var b=document.getElementById('msbot');
+  if(!b){
+   b=document.createElement('div');b.id='msbot';
+   b.innerHTML='<div class="msb-h">'+ic('robot',22)+'<b style="flex:1">المساعد البرمجي</b><button class="btn ol" data-msb-clr style="min-height:34px;padding:0 12px;font-size:.78rem">مسح</button><button class="btn ol" data-msb-x style="min-height:34px;padding:0 12px">✕</button></div>'+
+   '<div id="msb-m"></div>'+
+   '<div class="msb-in"><textarea id="msb-t" rows="1" placeholder="اسأل في البرمجة… أو: نزّل التطبيق ده: https://example.com/app.apk"></textarea><button class="btn" data-msb-send style="min-width:70px">إرسال</button></div>';
+   document.body.appendChild(b);
+   b.addEventListener('click',function(e){
+    if(e.target.closest('[data-msb-x]')){b.classList.remove('on');return}
+    if(e.target.closest('[data-msb-clr]')){CH=[];paint();return}
+    if(e.target.closest('[data-msb-send]')){send();return}
+    var pub=e.target.closest('[data-msb-pub]');
+    if(pub){doPublish(pub.getAttribute('data-msb-pub'));return}
+    var can=e.target.closest('[data-msb-cancel]');
+    if(can){var c=document.getElementById('msb-cur');if(c)c.remove();return}
+   });
+   b.querySelector('#msb-t').addEventListener('keydown',function(e){
+    if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send()}
+   });
+  }
+  b.classList.add('on');
+  if(!CH.length)push('a','أهلاً 👋 أنا المساعد البرمجي بتاع المتجر. اسألني في أي كود: أندرويد، جافا، Sketchware، Python، JavaScript، Firebase، أو خطأ بيطلعلك.\n\nولو عندك تطبيق جاهز: اكتب «نزّل التطبيق ده:» وحط لينك APK مباشر، وأنا هنزّله على المتجر من السيرفر — مش هياخد من نت موبايلك.');
+  paint();
+  var t=b.querySelector('#msb-t');if(t)setTimeout(function(){try{t.focus()}catch(e){}},200);
+ }
+ function push(r,c){CH.push({role:r,content:c});paint()}
+ function paint(){
+  var m=document.getElementById('msb-m');if(!m)return;
+  m.innerHTML=CH.map(function(x){
+   return '<div class="msb-b '+(x.role==='user'?'msb-u':'msb-a')+'">'+md(x.content)+'</div>';
+  }).join('')||'<div class="msb-b msb-a">جاهز.</div>';
+  m.scrollTop=m.scrollHeight;
+ }
+ function note(txt){
+  var m=document.getElementById('msb-m');if(!m)return;
+  var d=document.createElement('div');d.className='msb-b msb-a';d.style.color='var(--mut,#a0a3b1)';d.textContent=txt;
+  m.appendChild(d);m.scrollTop=m.scrollHeight;
+ }
+ function send(){
+  var t=document.getElementById('msb-t');if(!t||BUSY)return;
+  var txt=t.value.trim();if(!txt)return;
+  t.value='';push('user',txt);
+  var link=(txt.match(/https?:\/\/[^\s"'<>]+/i)||[])[0]||'';
+  if(link&&/\.(apk|xapk|apks)(\?|$)/i.test(link)||(/نزّل|نزل|انشر|ضيف/i.test(txt)&&link)){
+   inspect(link||txt);return;
+  }
+  if(/^نزّل|^نزل/i.test(txt)&&!link){push('a','ابعت اللينك مع الأمر: نزّل التطبيق ده: https://...');return}
+  ask(txt);
+ }
+ function ask(txt){
+  BUSY=true;note('بفكر…');
+  post('/ai',{messages:CH.slice(-12)}).then(function(j){
+   var m=document.getElementById('msb-m');
+   var last=m&&m.lastElementChild;
+   if(last&&last.textContent==='بفكر…')last.remove();
+   if(j&&j.ok&&j.answer)push('a',j.answer);
+   else push('a',ERR[(j&&j.err)||'ai-down']||'حصلت مشكلة. جرّب تاني.');
+  }).catch(function(e){
+   var m=document.getElementById('msb-m');var last=m&&m.lastElementChild;
+   if(last&&last.textContent==='بفكر…')last.remove();
+   push('a',(e&&e.message)||'حصلت مشكلة.');
+  }).then(function(){BUSY=false});
+ }
+ /* ---------- نشر تطبيق من لينك ---------- */
+ function cats(cb){
+  if(CATS.length)return cb(CATS);
+  fetch('data.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(d){
+   CATS=(d&&d.cfg&&d.cfg.cats)||[];cb(CATS);
+  }).catch(function(){cb([])});
+ }
+ function inspect(link){
+  BUSY=true;note('بنزّل الملف وبفحصه على السيرفر…');
+  post('/apk',{url:link,dry:1}).then(function(j){
+   BUSY=false;
+   var m=document.getElementById('msb-m');var last=m&&m.lastElementChild;
+   if(last&&/بنزّل الملف/.test(last.textContent))last.remove();
+   if(!j||!j.ok){push('a',ERR[(j&&j.err)||'fetchfail']||'مش عارف أقرا الملف ده.');return}
+   cats(function(list){
+    var m2=document.getElementById('msb-m');
+    var old=document.getElementById('msb-cur');if(old)old.remove();
+    var d=document.createElement('div');d.className='msb-card';d.id='msb-cur';
+    d.innerHTML='<div style="display:flex;gap:10px;align-items:center;margin-bottom:6px">'+
+     (j.icon?'<span class="msb-ic" style="background-image:url('+esc(j.icon)+')"></span>':'<span class="msb-ic"></span>')+
+     '<div style="flex:1;min-width:0"><b style="display:block;overflow:hidden;text-overflow:ellipsis">'+esc(j.name||'تطبيق')+'</b><small style="color:var(--mut,#a0a3b1)">'+fmt(j.size||0)+(j.ver?' · إصدار '+esc(j.ver):'')+(j.pkg?' · '+esc(j.pkg):'')+'</small></div></div>'+
+     '<div class="msb-f"><label>اسم التطبيق في المتجر</label><input id="msb-n" value="'+esc(j.name||'')+'">'+
+     '<label>الإصدار</label><input id="msb-v" value="'+esc(j.ver||'1.0')+'">'+
+     '<label>التصنيف</label><select id="msb-c">'+list.map(function(c){return '<option'+(c==='تطبيقات'?' selected':'')+'>'+esc(c)+'</option>'}).join('')+'</select>'+
+     '<label>الوصف (اختياري — سيبته فاضي عشان مفيش وصف من عندي)</label><textarea id="msb-d" rows="3"></textarea></div>'+
+     '<div style="display:flex;gap:8px;margin-top:10px"><button class="btn" data-msb-pub="'+esc(link)+'" style="flex:1">انشر على المتجر</button><button class="btn ol" data-msb-cancel>إلغاء</button></div>'+
+     '<small style="display:block;margin-top:8px;color:var(--mut,#a0a3b1)">الملف هيتحمّل على السيرفر ويترفع على المستودع — مش هياخد من نت موبايلك.</small>';
+    m2.appendChild(d);m2.scrollTop=m2.scrollHeight;
+   });
+  }).catch(function(e){
+   BUSY=false;var m=document.getElementById('msb-m');var last=m&&m.lastElementChild;
+   if(last&&/بنزّل الملف/.test(last.textContent))last.remove();
+   push('a',(e&&e.message)||'حصلت مشكلة.');
+  });
+ }
+ function doPublish(link){
+  if(BUSY)return;BUSY=true;
+  var name=(document.getElementById('msb-n')||{}).value||'';
+  var ver=(document.getElementById('msb-v')||{}).value||'';
+  var cat=(document.getElementById('msb-c')||{}).value||'';
+  var desc=(document.getElementById('msb-d')||{}).value||'';
+  note('برفع الملف وبضيفه في المتجر…');
+  post('/apk',{url:link,name:name,ver:ver,cat:cat,desc:desc}).then(function(j){
+   BUSY=false;var m=document.getElementById('msb-m');var last=m&&m.lastElementChild;
+   if(last&&/برفع الملف/.test(last.textContent))last.remove();
+   var c=document.getElementById('msb-cur');if(c)c.remove();
+   if(!j||!j.ok){push('a',ERR[(j&&j.err)||'gh']||'النشر فشل.');return}
+   push('a','تم النشر ✅\n«'+j.name+'» — '+fmt(j.size)+' · إصدار '+j.ver+'\nاللينك: '+(j.share||'')+'\nهيظهر في المتجر خلال دقيقة تقريبًا (بيتبني لوحده).');
+  }).catch(function(e){
+   BUSY=false;var m=document.getElementById('msb-m');var last=m&&m.lastElementChild;
+   if(last&&/برفع الملف/.test(last.textContent))last.remove();
+   push('a',(e&&e.message)||'حصلت مشكلة.');
+  });
+ }
+ /* ---------- التركيب جوه لوحة التحكم ---------- */
+ function mount(){
+  var adm=document.getElementById('admin');
+  if(!adm||adm.classList.contains('hidden'))return;
+  var act=adm.querySelector('.zact');
+  if(!act||act.querySelector('[data-msb-open]'))return;
+  var b=document.createElement('button');
+  b.className='btn';b.setAttribute('data-msb-open','1');
+  b.innerHTML=ic('robot',16)+' المساعد البرمجي';
+  b.addEventListener('click',function(e){e.preventDefault();open()});
+  act.appendChild(b);
+ }
+ function boot(){
+  var adm=document.getElementById('admin');
+  if(adm)new MutationObserver(mount).observe(adm,{childList:true,attributes:true,attributeFilter:['class']});
+  mount();
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
+})();
