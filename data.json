@@ -158,21 +158,21 @@
  ],
  "ads": {
   "top": {
-   "on": true,
+   "on": false,
    "img": "uploads/mx9w9r8pyc3-1000305976.jpg",
    "text": "بوده المكسيكي مطور المتجر انضم اله جروب الواتساب💜",
    "link": "https://whatsapp.com/channel/0029Vb7xTVb3AzNPUC4TiU2k",
    "code": ""
   },
   "mid": {
-   "on": true,
+   "on": false,
    "text": "للتواصل مع الدعم",
    "link": "https://wa.me/201276461885?text=%D8%A7%D9%84%D8%B3%D9%84%D8%A7%D9%85%20%D8%B9%D9%84%D9%8A%D9%83%D9%85%20%D8%A7%D8%B1%D9%8A%D8%AF%20%D8%A7%D9%84%D8%A7%D8%B3%D8%AA%D9%81%D8%B3%D8%A7%D8%B1%20%D8%B9%D9%86%20%D9%85%D8%B4%D9%83%D9%84%D8%A9%20%D9%81%D9%8A%20%D9%85%D8%AA%D8%AC%D8%B1%D9%83%D9%85",
    "code": "",
    "img": "7-ad-mid.webp"
   },
   "bot": {
-   "on": true,
+   "on": false,
    "text": "حساب المطور فيسبوك ",
    "link": "https://www.facebook.com/share/1F8NJ6sCnq/",
    "code": "",
@@ -228,7 +228,7 @@
    "color": "#ff0000"
   }
  ],
- "ver": 1796902920112,
+ "ver": 1796981787974,
  "sections": [],
  "bans": [],
  "admins": [
