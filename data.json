@@ -25,7 +25,7 @@
    "posts": "الشروحات والمقالات",
    "foot": "متجر بوده المكسيكي العربي"
   },
-  "maintenance": false,
+  "maintenance": true,
   "maintenanceMsg": "الموقع تحت الصيانة، هنرجع قريبًا.",
   "reqLogin": true,
   "bigHome": false,
@@ -312,7 +312,7 @@
   }
  },
  "maint": {
-  "on": false,
+  "on": true,
   "msg": "الموقع تحت الصيانة حاليًا، نعود قريبًا ✨"
  },
  "ov": {
