@@ -25,7 +25,7 @@
    "posts": "الشروحات والمقالات",
    "foot": "متجر بوده المكسيكي العربي"
   },
-  "maintenance": true,
+  "maintenance": false,
   "maintenanceMsg": "الموقع تحت الصيانة، هنرجع قريبًا.",
   "reqLogin": true,
   "bigHome": false,
@@ -312,7 +312,7 @@
   }
  },
  "maint": {
-  "on": true,
+  "on": false,
   "msg": "الموقع تحت الصيانة حاليًا، نعود قريبًا ✨"
  },
  "ov": {
@@ -449,6 +449,13 @@
  },
  "cmHid": [],
  "videos": [
+  {
+   "id": "yt1egy47p4v",
+   "yid": "h2doh5B5jTs",
+   "url": "https://youtu.be/h2doh5B5jTs",
+   "title": "شغّل لينكس وبايثون على موبايلك | Termux من غير لابتوب",
+   "date": 1797249600000
+  },
   {
    "id": "w9vq7n4knlc",
    "yid": "PEd2eYfXvvo",
