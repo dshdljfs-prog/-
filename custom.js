@@ -54,7 +54,7 @@
  function style(){
   if(document.getElementById('msvidcss'))return;
   var s=document.createElement('style');s.id='msvidcss';
-  s.textContent='.msvc{text-decoration:none;color:inherit;transition:transform .15s}.msvc:hover{transform:translateY(-3px)}.msvc .th .pl{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}.msvc .th .pl i{width:54px;height:54px;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;display:grid;place-items:center;font-size:1.15rem;font-style:normal}.msvc .th .msvth{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#0b0b0b;z-index:0}.card.msvc .th.vert{aspect-ratio:9/16}.card.msvc .th.noimg{background:linear-gradient(135deg,#ef4444,#b91c1c)}';
+  s.textContent='.msvc{text-decoration:none;color:inherit;transition:transform .15s}.msvc:hover{transform:translateY(-3px)}.msvc .th .pl{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}.msvc .th .pl i{width:54px;height:54px;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;display:grid;place-items:center;font-size:1.15rem;font-style:normal}.msvc .th .msvth{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#0b0b0b;z-index:0}.card.msvc .th.vert{aspect-ratio:9/16}.card.msvc .th.noimg{background:linear-gradient(135deg,#ef4444,#b91c1c)}#msvids .grid{align-items:start}';
   document.head.appendChild(s);
  }
  function section(){
@@ -77,15 +77,7 @@
   style();
   var wrap=document.createElement('div');wrap.id='msvids';wrap.className='sc';wrap.innerHTML=section();
   Array.prototype.forEach.call(wrap.querySelectorAll('.msvth'),function(im){
-   im.addEventListener('load',function(){
-    var s=im.getAttribute('src')||'';
-    if(im.naturalWidth<300){
-     if(s.indexOf('oar2')>-1){im.src=im.getAttribute('data-fb');return;}
-     if(s.indexOf('maxresdefault')>-1){im.src=s.replace('maxresdefault','hqdefault');return;}
-     im.style.display='none';im.parentNode.classList.add('noimg');return;
-    }
-    if(im.naturalHeight>im.naturalWidth)im.parentNode.classList.add('vert');
-   });
+   im.addEventListener('load',function(){if(im.naturalHeight>im.naturalWidth)im.parentNode.classList.add('vert');});
    im.addEventListener('error',function(){
     var s=im.getAttribute('src')||'';
     if(s.indexOf('oar2')>-1){im.src=im.getAttribute('data-fb');}
