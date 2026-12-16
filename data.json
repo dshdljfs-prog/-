@@ -327,7 +327,7 @@
   }
  },
  "maint": {
-  "on": true,
+  "on": false,
   "msg": "الموقع تحت الصيانة حاليًا، نعود قريبًا ✨"
  },
  "ov": {
@@ -476,6 +476,13 @@
  },
  "cmHid": [],
  "videos": [
+  {
+   "id": "sc9k2m4p7qx",
+   "yid": "kXzBFRZi_Q4",
+   "url": "https://youtu.be/kXzBFRZi_Q4",
+   "title": "شاشة موبايلك باظت؟ سيطر عليه من الكمبيوتر | scrcpy مجاني",
+   "date": 1797422400000
+  },
   {
    "id": "hx7m2k9q1zt",
    "yid": "B0FwrlWYXog",
