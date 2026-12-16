@@ -54,14 +54,16 @@
  function style(){
   if(document.getElementById('msvidcss'))return;
   var s=document.createElement('style');s.id='msvidcss';
-  s.textContent='.msvc{text-decoration:none;color:inherit;transition:transform .15s}.msvc:hover{transform:translateY(-3px)}.msvc .th .pl{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}.msvc .th .pl i{width:54px;height:54px;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;display:grid;place-items:center;font-size:1.15rem;font-style:normal}';
+  s.textContent='.msvc{text-decoration:none;color:inherit;transition:transform .15s}.msvc:hover{transform:translateY(-3px)}.msvc .th .pl{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}.msvc .th .pl i{width:54px;height:54px;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;display:grid;place-items:center;font-size:1.15rem;font-style:normal}.msvc .th .msvth{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#0b0b0b;z-index:0}.card.msvc .th.vert{aspect-ratio:9/16}.card.msvc .th.noimg{background:linear-gradient(135deg,#ef4444,#b91c1c)}';
   document.head.appendChild(s);
  }
  function section(){
   var v=VIDS.slice().sort(function(a,b){return (b.date||0)-(a.date||0)});
   return '<div class="sch"><span class="secimg" style="background-image:linear-gradient(135deg,#ef4444,#b91c1c)">'+svg('flame')+'</span><h2>الشروحات</h2><small style="color:var(--mut)">('+v.length+')</small></div><div class="grid">'+v.map(function(x){
    var y=x.yid||yid(x.url);
-   return '<a class="card msvc" href="https://youtu.be/'+esc(y)+'" target="_blank" rel="noopener"><div class="th" style="background-image:url(https://img.youtube.com/vi/'+esc(y)+'/hqdefault.jpg)"><span class="pl"><i>&#9654;</i></span><span class="pill">يوتيوب</span></div><div class="cb"><h3>'+esc(x.title||'')+'</h3><div class="meta"><span>'+svg('calendar',16)+' '+esc(fdate(x.date))+'</span></div><div class="act"><span class="btn w">شاهد على يوتيوب »</span></div></div></a>';
+   var src=x.thumb?x.thumb:('https://img.youtube.com/vi/'+y+'/oar2.jpg');
+   var fb='https://img.youtube.com/vi/'+y+'/maxresdefault.jpg';
+   return '<a class="card msvc" href="https://youtu.be/'+esc(y)+'" target="_blank" rel="noopener"><div class="th"><img class="msvth" src="'+esc(src)+'" data-fb="'+esc(fb)+'" alt="" loading="lazy" decoding="async"><span class="pl"><i>&#9654;</i></span><span class="pill">يوتيوب</span></div><div class="cb"><h3>'+esc(x.title||'')+'</h3><div class="meta"><span>'+svg('calendar',16)+' '+esc(fdate(x.date))+'</span></div><div class="act"><span class="btn w">شاهد على يوتيوب »</span></div></div></a>';
   }).join('')+'</div>';
  }
  function paint(){
@@ -74,6 +76,16 @@
   if(!home||!VIDS.length)return;
   style();
   var wrap=document.createElement('div');wrap.id='msvids';wrap.className='sc';wrap.innerHTML=section();
+  Array.prototype.forEach.call(wrap.querySelectorAll('.msvth'),function(im){
+   im.addEventListener('load',function(){if(im.naturalHeight>im.naturalWidth)im.parentNode.classList.add('vert');});
+   im.addEventListener('error',function(){
+    var s=im.getAttribute('src')||'';
+    if(s.indexOf('oar2')>-1){im.src=im.getAttribute('data-fb');}
+    else if(s.indexOf('maxresdefault')>-1){im.src=s.replace('maxresdefault','hqdefault');}
+    else if(s.indexOf('hqdefault')>-1){im.src=s.replace('hqdefault','default');}
+    else {im.style.display='none';im.parentNode.classList.add('noimg');}
+   });
+  });
   var last=main.lastElementChild;
   if(last&&last.classList&&last.classList.contains('ad'))main.insertBefore(wrap,last);else main.appendChild(wrap);
  }
