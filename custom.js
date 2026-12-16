@@ -77,7 +77,15 @@
   style();
   var wrap=document.createElement('div');wrap.id='msvids';wrap.className='sc';wrap.innerHTML=section();
   Array.prototype.forEach.call(wrap.querySelectorAll('.msvth'),function(im){
-   im.addEventListener('load',function(){if(im.naturalHeight>im.naturalWidth)im.parentNode.classList.add('vert');});
+   im.addEventListener('load',function(){
+    var s=im.getAttribute('src')||'';
+    if(im.naturalWidth<300){
+     if(s.indexOf('oar2')>-1){im.src=im.getAttribute('data-fb');return;}
+     if(s.indexOf('maxresdefault')>-1){im.src=s.replace('maxresdefault','hqdefault');return;}
+     im.style.display='none';im.parentNode.classList.add('noimg');return;
+    }
+    if(im.naturalHeight>im.naturalWidth)im.parentNode.classList.add('vert');
+   });
    im.addEventListener('error',function(){
     var s=im.getAttribute('src')||'';
     if(s.indexOf('oar2')>-1){im.src=im.getAttribute('data-fb');}
