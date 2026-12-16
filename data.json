@@ -327,7 +327,7 @@
   }
  },
  "maint": {
-  "on": true,
+  "on": false,
   "msg": "الموقع تحت الصيانة حاليًا، نعود قريبًا ✨"
  },
  "ov": {
@@ -431,6 +431,13 @@
   }
  ],
  "pages": [
+  {
+   "id": "order",
+   "title": "اطلب شغلك",
+   "html": "<!doctype html><html lang=\"ar\" dir=\"rtl\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><style>html,body{margin:0;background:#0d0b08;color:#fff3d6;font-family:system-ui,-apple-system,\"Segoe UI\",Tahoma,Arial,sans-serif}body{display:grid;place-items:center;min-height:100vh;padding:24px;text-align:center;line-height:1.9}p{margin:6px 0;color:#c9b892}a{color:#fbbf24;font-weight:700}</style></head><body><div><p>بفتح صفحة الطلب…</p><p><a href=\"order.html\" target=\"_blank\" rel=\"noopener\">لو مبفتحتش، اضغط هنا</a></p></div><script>try{location.replace('order.html')}catch(e){}</script></body></html>",
+   "apps": [],
+   "menu": true
+  },
   {
    "id": "advertise",
    "title": "أعلن معانا",
