@@ -332,7 +332,7 @@
   }
  },
  "maint": {
-  "on": true,
+  "on": false,
   "msg": "الموقع تحت الصيانة حاليًا، نعود قريبًا ✨"
  },
  "ov": {
@@ -482,6 +482,14 @@
  "cmHid": [],
  "videos": [
   {
+   "id": "xqpescww8hu",
+   "yid": "_hFGPIW0ijY",
+   "url": "https://youtu.be/_hFGPIW0ijY",
+   "thumb": "uploads/thumb_1219_long.jpg",
+   "title": "الشاحن المقلد، إزاي تعرف الفرق قبل ما يضر موبايلك",
+   "date": 1797703200000
+  },
+    {
    "id": "ns5k8v2p3qa",
    "yid": "5ibewJlQLtI",
    "url": "https://youtube.com/shorts/5ibewJlQLtI",
