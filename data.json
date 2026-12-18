@@ -332,7 +332,7 @@
   }
  },
  "maint": {
-  "on": true,
+  "on": false,
   "msg": "الموقع تحت الصيانة حاليًا، نعود قريبًا ✨"
  },
  "ov": {
@@ -482,6 +482,14 @@
  "cmHid": [],
  "videos": [
   {
+   "id": "x4k2ndnp4ag",
+   "yid": "sPOQkrwc-Ts",
+   "url": "https://youtu.be/sPOQkrwc-Ts",
+   "thumb": "uploads/thumb_1218_long.jpg",
+   "title": "موبايلك بيبطأ؟ الأسباب الحقيقية وإيه اللي تعمله",
+   "date": 1797616800000
+  },
+    {
    "id": "59ivaut9xoe",
    "yid": "b2A1rEKraUk",
    "url": "https://youtube.com/shorts/b2A1rEKraUk",
