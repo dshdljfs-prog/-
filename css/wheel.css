@@ -32,3 +32,6 @@ body{font-family:Cairo,system-ui,-apple-system,"Segoe UI",sans-serif;background:
 .wh-paused p{color:#6f6a60;font-size:13.5px;line-height:1.8;margin:6px 0 0}
 .wh-toast{position:fixed;inset-inline:16px;bottom:20px;margin:auto;max-width:340px;background:#0b0b0b;color:#fff;font-size:13px;padding:11px 16px;border-radius:12px;text-align:center;opacity:0;pointer-events:none;transition:opacity .2s ease;z-index:20}
 .wh-toast.on{opacity:1}
+
+.wh-code[hidden]{display:none}
+.wh-result[hidden]{display:none}
