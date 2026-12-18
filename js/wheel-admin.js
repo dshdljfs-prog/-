@@ -10,6 +10,7 @@ window.WheelAdmin = (function () {
   };
   var db = null, cfg = null, prizes = [], spins = [], coupons = [], logs = [], me = "";
   var P = function (k) { return CFG.prefix + "_" + k; };
+  var $ = function (id) { return document.getElementById(id); };
   var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]; }); };
   var money = function (n) { return (Number(n) || 0).toLocaleString("ar-EG") + " ج.م"; };
   var day = function (ms) { return ms ? new Date(Number(ms)).toISOString().slice(0, 10) : ""; };
