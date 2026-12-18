@@ -47,7 +47,10 @@ window.WheelAdmin = (function () {
       + ".wc-btn.danger{background:#fff;color:#b03a2e;border:1.5px solid #efd3cf}"
       + ".wc-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}"
       + ".wc-prize{border:1px solid #ece6d8;border-radius:12px;padding:10px;margin-bottom:10px;background:#fff}"
-      + ".wc-prize-head{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:8px;font-size:13px}"
+      + ".wc-prize-head{display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:12px 10px;font-size:13px;cursor:pointer;list-style:none;background:#fbf8f2;border-radius:10px;min-height:44px}"
+      + ".wc-prize[open] .wc-prize-head{border-radius:10px 10px 0 0;margin-bottom:8px}"
+      + ".wc-prize-head::-webkit-details-marker{display:none}"
+      + "@media(max-width:560px){.wc-btn{padding:12px 16px;font-size:13px}.wc-sec>summary{padding:14px}.wc-f input,.wc-f select,.wc-f textarea{padding:12px 11px;font-size:14px}}"
       + ".wc-pill{font-size:10.5px;font-weight:800;background:#f2ede2;color:#5a5449;border-radius:999px;padding:3px 8px}"
       + ".wc-pill.off{background:#fdecea;color:#8c2f26}"
       + ".wc-kv{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px dashed #ece6d8;font-size:12.5px}"
@@ -142,9 +145,9 @@ window.WheelAdmin = (function () {
   function prizesHtml() {
     if (!prizes.length) return '<p class="wc-mute">مفيش جوائز لسه. أضف أول جائزة من تحت — من غير جائزة العجلة مش هتشتغل.</p>';
     return prizes.map(function (p, i) {
-      return '<div class="wc-prize" data-pid="' + esc(p.id) + '">' +
-        '<div class="wc-prize-head"><b>' + (esc(p.label_ar) || "جائزة بدون اسم") + '</b><span class="wc-pill">' + esc(p.type || "none") + "</span>" +
-        '<span class="wc-pill">' + (Number(p.weight) || 0) + ' وزن</span>' + (p.active === false ? '<span class="wc-pill off">موقوفة</span>' : "") + "</div>" +
+      return '<details class="wc-prize" data-pid="' + esc(p.id) + '">' +
+        '<summary class="wc-prize-head"><b>' + (esc(p.label_ar) || "جائزة بدون اسم") + '</b><span class="wc-pill">' + esc(p.type || "none") + "</span>" +
+        '<span class="wc-pill">' + (Number(p.weight) || 0) + ' وزن</span>' + (p.active === false ? '<span class="wc-pill off">موقوفة</span>' : "") + "</summary>" +
         '<div class="wc-grid2">' +
         field("الاسم بالعربي", txt("p" + i + "_ar", p.label_ar)) +
         field("الاسم بالإنجليزي", txt("p" + i + "_en", p.label_en)) +
@@ -165,7 +168,7 @@ window.WheelAdmin = (function () {
         "</div>" +
         sw("الجائزة مفعّلة", "p" + i + "_active", p.active !== false) +
         '<div class="wc-row"><button class="wc-btn" data-psave="' + i + '">حفظ الجائزة</button>' +
-        '<button class="wc-btn danger" data-pdel="' + esc(p.id) + '">حذف</button></div></div>';
+        '<button class="wc-btn danger" data-pdel="' + esc(p.id) + '">حذف</button></div></details>';
     }).join("");
   }
 
