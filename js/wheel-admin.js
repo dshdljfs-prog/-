@@ -67,14 +67,26 @@ window.WheelAdmin = (function () {
 
   function boot() {
     return new Promise(function (res, rej) {
-      if (db) return res(db);
+      var done = function () {
+        try {
+          if (!firebase.apps.length) firebase.initializeApp(window.MS_FIREBASE_CONFIG || window.PKW_FIREBASE_CONFIG);
+          db = firebase.firestore();
+          var u = firebase.auth().currentUser;
+          me = u ? u.email : "";
+          res(db);
+        } catch (e) { rej(e); }
+      };
       try {
         if (!window.firebase) return rej(new Error("Firebase SDK مش محمّل في الصفحة"));
-        if (!firebase.apps.length) firebase.initializeApp(window.MS_FIREBASE_CONFIG || window.PKW_FIREBASE_CONFIG);
-        db = firebase.firestore();
-        var u = firebase.auth().currentUser;
-        me = u ? u.email : "";
-        res(db);
+        if (typeof firebase.firestore !== "function") {
+          var s = document.createElement("script");
+          s.src = "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js";
+          s.onload = done;
+          s.onerror = function () { rej(new Error("مش قادر أحمل Firestore SDK")); };
+          document.head.appendChild(s);
+          return;
+        }
+        done();
       } catch (e) { rej(e); }
     });
   }
