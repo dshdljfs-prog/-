@@ -334,6 +334,7 @@ var WHEEL_CFG = {
           if (res.error === "login_required") { toast(EN ? "Sign in to play" : "سجل دخول عشان تلعب"); return; }
           if (res.error === "closed_window") { showClosed({ open: false, nextOpenAt: res.nextOpenAt }); toast(EN ? "The wheel is closed now" : "العجلة مقفولة دلوقتي"); return; }
           if (res.paused || res.error === "off") { paused(res.msg); return; }
+          if (res.msg) { toast(res.msg); return; }
           toast(EN ? "Try again in a moment" : "جرب تاني بعد شوية"); return;
         }
         var idx = 0;
