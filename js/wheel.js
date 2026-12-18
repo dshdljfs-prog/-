@@ -266,6 +266,7 @@ var WHEEL_CFG = {
           (h ? h + (EN ? "h " : " س ") : "") +
           (m || h ? m + (EN ? "m " : " د ") : "") +
           (h ? "" : sec + (EN ? "s" : " ث"));
+        next.textContent = next.textContent.replace(/\s+$/, "");
         next.hidden = false;
         if (!metaTimer) metaTimer = setInterval(renderMeta, 1000);
       } else {
@@ -307,6 +308,7 @@ var WHEEL_CFG = {
     $("whRFine").textContent = isLose ? "" : (EN ? "Screenshot this code. It is single use." : "صوّر الكود ده. بيستخدم مرة واحدة.");
     tick(0.08);
   }
+  function isLosePrize(p) { return !!p && (p.type === "luck" || p.type === "none"); }
   function setBusy(b) {
     S.busy = b;
     var btn = $("whSpin");
@@ -338,7 +340,10 @@ var WHEEL_CFG = {
           var cdRes = Number(res.cooldownLeft) || 0;
           S.nextAt = cdRes > 0 ? Date.now() + cdRes : (res.resetAt || 0);
           setBusy(false); renderMeta();
-          var pd = $("whPanda"); if (pd) pd.textContent = (txt(S.cfg, "win") || "مبروك") + " 🎉";
+          var pd = $("whPanda");
+          if (pd) pd.textContent = isLosePrize(res.prize)
+            ? (txt(S.cfg, "lose") || (EN ? "So close!" : "قريب أوي! جرب تاني بكرة"))
+            : (txt(S.cfg, "win") || "مبروك") + " 🎉";
         });
       })
       .catch(function () { setBusy(false); toast(EN ? "Connection problem" : "مشكلة في الاتصال"); });
