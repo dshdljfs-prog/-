@@ -332,7 +332,7 @@
   }
  },
  "maint": {
-  "on": true,
+  "on": false,
   "msg": "الموقع تحت الصيانة حاليًا، نعود قريبًا ✨"
  },
  "ov": {
@@ -482,6 +482,14 @@
  "cmHid": [],
  "videos": [
   {
+   "id": "f26s9jammve",
+   "yid": "2tpXSZVGwkw",
+   "url": "https://youtube.com/shorts/2tpXSZVGwkw",
+   "thumb": "uploads/thumb_1219.jpg",
+   "title": "إعلانات بتفتح لوحدها على موبايلك، اعمل الحاجات دي",
+   "date": 1797681600000
+  },
+    {
    "id": "x4k2ndnp4ag",
    "yid": "sPOQkrwc-Ts",
    "url": "https://youtu.be/sPOQkrwc-Ts",
