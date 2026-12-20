@@ -155,7 +155,9 @@ onAuthStateChanged(auth,async u=>{
     const manifest=await getDocFromServer(doc(db,'studio_private','dashboard'));
     if(attempt!==generation)return;
     if(!manifest.exists()){gate('الاستوديو لسه بيتجهز للمراجعة.');return}
-    const data=manifest.data();
+    const raw=manifest.data();
+    const data=typeof raw.manifestJson==='string'?JSON.parse(raw.manifestJson):raw;
+    if(!['videos','log','shorts'].every(k=>Array.isArray(data[k]??[]))) throw new Error('invalid-dashboard');
     const versions=await Promise.all((data.videos||[]).filter(v=>v.revision).map(async v=>{
       const result=await getDocFromServer(doc(db,'studio_approvals',v.id));
       const a=result.exists()?result.data():null;
@@ -176,8 +178,10 @@ async function saveApproval(v,payload){
     const ref=doc(db,'studio_approvals',v.id), manifest=doc(db,'studio_private','dashboard');
     await runTransaction(db,async tx=>{
       const src=await tx.get(manifest);
-      const current=src.data()?.videos?.find(x=>x.id===v.id);
-      if(!current||current.revision!==v.revision||current.reviewEnabled!==true)throw new Error('stale');
+      const stored=src.data();
+      const rows=typeof stored?.manifestJson==='string'?JSON.parse(stored.manifestJson).videos:stored?.videos;
+      const current=rows?.find(x=>x.id===v.id);
+      if(!current||current.revision!==v.revision||current.reviewEnabled!==true||stored.reviewRevisions?.[v.id]!==v.revision)throw new Error('stale');
       tx.set(ref,{...payload,video:v.id,revision:v.revision,uid,at:serverTimestamp()});
     });
     const confirmed=await getDocFromServer(ref);
@@ -241,7 +245,7 @@ function renderReview(){
       <div class="lbl">الهاشتاجات</div>
       <input data-f="tags" data-v="${esc(v.id)}" value="${esc(tags)}">
       ${v.reviewEnabled===true && v.revision && yt && (v.thumbs||[]).length===3 && v.thumbs.every(t=>asset(t))?`<div class="btns">
-        <button class="act go" data-approve="${esc(v.id)}">${done?'تأكيد الموافقة تاني':'موافق على النشر'}</button>
+        <button class="act go" data-approve="${esc(v.id)}">${v.id.startsWith('short-studio-canary-')?'حفظ موافقة اختبار':done?'تأكيد الموافقة تاني':'موافق على النشر'}</button>
         <button class="act no" data-reject="${esc(v.id)}">محتاج تعديل</button>
       </div>
       <p class="note">${done?'الموافقة محفوظة في السيرفر · '+fmt(ap.at):'الموافقة بتتسجل بس. مفيش نشر تلقائي من الصفحة.'}</p>`:'<p class="note">الموافقة هتظهر لما النسخة الصحيحة تبقى جاهزة للمراجعة.</p>'}
