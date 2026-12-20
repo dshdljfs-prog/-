@@ -825,7 +825,7 @@ function zGrants(){chatL().forEach(function(x){if(x.w==='a'&&x.m.indexOf('✅GRA
 var _pr=pollRep;pollRep=async function(){var r=await _pr();zGrants();return r};
 function zChat(i){if(blocked)return;if(!me()){userModal('سجّل دخولك أولًا للتواصل مع المطوّر');return}closeM();zChatApp=i;var v=$('zchat');if(!v){v=document.createElement('div');v.id='zchat';document.body.appendChild(v)}
  v.innerHTML='<div class="zh"><button data-z-cx>›</button><span class="zav">'+ico('diamond')+'</span><div><b>المطوّر</b><small>'+esc((zFind(i)||{}).name||'الدعم والتواصل')+'</small></div></div><div class="zm" id="zmsgs"></div><div class="zin"><textarea id="zt" rows="1" placeholder="اكتب رسالة"></textarea><button data-z-send>'+ico('chevron')+'</button></div>';
- zDraw();pollRep().then(zDraw);clearInterval(zChatT);zChatT=setInterval(function(){pollRep().then(zDraw)},8000)}
+ zDraw();pollRep().then(zDraw);clearInterval(zChatT);zChatT=setInterval(function(){if(!document.hidden)pollRep().then(zDraw)},20000)}
 function zDraw(){var b=$('zmsgs');if(!b)return;zGrants();var L=chatL();b.innerHTML=(L.length?'':'<div class="zb sy">ابدأ المحادثة، المطوّر هيرد عليك هنا</div>')+L.map(function(x){var g=x.w==='a'&&x.m.indexOf(''+ico('check')+'GRANT|')===0;return '<div class="zb '+(g?'sy':x.w==='u'?'me':'')+'">'+(g?''+ico('check')+' تمت الموافقة على طلبك — زر التحميل ظهر في صفحة التطبيق':(x.w==='a'?'<div class="zbadge">'+ico('crown')+' المطوّر</div><br>':'')+esc(x.m.replace(/\[#\w+\]/,'')))+'<small>'+new Date(x.ts).toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'})+'</small></div>'}).join('');b.scrollTop=b.scrollHeight}
 async function zSend(){var t=$('zt'),m=t.value.trim();if(!m)return;var u=me(),a=zFind(zChatApp),tag=zChatApp?'[#'+zChatApp+']':'',first=!!zChatApp&&!chatL().some(function(x){return x.w==='u'&&x.m.indexOf(tag)>-1}),body=first?' طلب شراء «'+(a?a.name:'')+'» '+(a&&a.price?'('+a.price+') ':'')+tag+'\n'+m:m;t.value='';
  try{await sendSealed({t:'msg',n:u.n,c:u.p,m:body,u:uid(),k:ckGet(),ts:Date.now()});var L=chatL();L.push({id:'u'+Date.now(),w:'u',m:body,ts:Date.now()});chatSave(L);zDraw()}catch(e){msg(ae(e))}}
@@ -855,7 +855,7 @@ function zConvs(){var m={};MSGS.forEach(function(x){if(!x.u)return;var c=m[x.u]=
 function zConvTab(){var C=zConvs();return '<div class="pn"><h3>'+ico('chat')+' المحادثات ('+C.length+')</h3>'+(C.map(function(c){return '<div class="it"><span><b>'+esc(c.n)+'</b>'+(c.un?' '+ico('sparkle')+' '+c.un:'')+'<br><small style="color:var(--mut)">'+esc(String(c.l).replace(/\[#\w+\]/,'').slice(0,50))+'</small></span><button class="btn" data-z-ach="'+c.u+'">فتح الشات</button></div>'}).join('')||'<div class="empty" style="padding:10px">لا توجد محادثات</div>')+'</div>'}
 function zAChat(u){if(!need('msg'))return;zAU=u;var C=zConvs().find(function(x){return x.u===u})||{n:'مستخدم',c:''},v=$('zachat');if(!v){v=document.createElement('div');v.id='zachat';document.body.appendChild(v)}
  v.innerHTML='<div class="zh"><button data-z-acx>›</button><span class="zav">'+ico('user')+'</span><div><b>'+esc(C.n)+'</b><small dir="ltr">'+esc(C.c||'')+'</small></div></div><div class="zm" id="zamsgs"></div><div class="zin"><textarea id="zat" rows="1" placeholder="اكتب ردك"></textarea><button data-z-asend>'+ico('chevron')+'</button></div>';
- zADraw();clearInterval(zAT);pollLog().then(zADraw);zAT=setInterval(function(){pollLog().then(zADraw)},8000)}
+ zADraw();clearInterval(zAT);pollLog().then(zADraw);zAT=setInterval(function(){if(!document.hidden)pollLog().then(zADraw)},20000)}
 function zADraw(){var b=$('zamsgs');if(!b)return;var u=zAU,ch=0;MSGS.forEach(function(x){if(x.u===u&&!x.read){x.read=true;ch=1}});if(ch)persist();
  var L=MSGS.filter(function(x){return x.u===u}).map(function(x){return {w:'u',m:String(x.m),ts:x.time,id:x.id}}).concat((ACH()[u]||[]).map(function(x){return {w:'a',m:x.m,ts:x.ts}})).sort(function(a,b){return a.ts-b.ts});
  b.innerHTML=L.map(function(x){var buy=x.w==='u'&&/\[#\w+\]/.test(x.m);return '<div class="zb '+(x.w==='a'?'me':'')+'">'+esc(x.m.replace(/\[#\w+\]/,''))+(buy?'<br><button class="btn" style="padding:4px 12px;margin-top:6px" data-z-ok="'+x.id+'">'+ico('check')+' موافقة وإرسال رابط التحميل</button>':'')+'<small>'+new Date(x.ts).toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'})+'</small></div>'}).join('')||'<div class="zb sy">لا رسائل</div>';b.scrollTop=b.scrollHeight}
@@ -1140,6 +1140,6 @@ window.addEventListener('unhandledrejection',function(){msg('حدث خطأ غي�
 })();
 
 renderAdmin();track();loadRT();loadData();setTimeout(hideLdg,7000);
-setTimeout(function(){if(isAdm&&can('pub'))syncStats(true);if(isAdm&&can('ban'))syncCm(true)},12000);setInterval(function(){if(!document.hidden)pollRep()},30000);
+setTimeout(function(){if(isAdm&&can('pub'))syncStats(true);if(isAdm&&can('ban'))syncCm(true)},12000);setInterval(function(){if(!document.hidden&&chatL().length)pollRep()},120000);
 setInterval(function(){if(isAdm){if($('st_v'))loadStats();pollLog();if(can('ban'))syncCm(true)}},30000);
 })();
