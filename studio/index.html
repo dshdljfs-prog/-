@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#0b0b0f">
 <title>استوديو الفيديو — بوده المكسيكي</title>
 <style>
@@ -11,6 +13,8 @@
     --txt:#f2f2f5; --mut:#9a9aa8; --red:#ff3b3b; --gold:#ffc531; --green:#2ee27a; --blue:#4b8bff;
     --r:18px;
   }
+  [hidden]{display:none!important}
+  .preview img{width:min(140px,35vw);border-radius:10px;aspect-ratio:16/9;object-fit:cover}
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{margin:0;padding:0}
   body{
@@ -91,21 +95,18 @@
   <button id="authBtn" class="chip c-draft" style="border:1px solid var(--line);background:var(--card);cursor:pointer">دخول بجوجل</button>
 </header>
 
-<nav>
+<nav hidden>
   <button id="tab-review" class="on" data-tab="review">المراجعة</button>
   <button id="tab-dash" data-tab="dash">اللوحة</button>
   <button id="tab-shorts" data-tab="shorts">الشورتات</button>
 </nav>
 
 <main>
-  <section id="review"></section>
+  <section id="review"><div class="card empty">سجّل دخول جوجل عشان تفتح الاستوديو.</div></section>
   <section id="dash" hidden></section>
   <section id="shorts" hidden></section>
 </main>
 
-
-  </div>
-</div>
 
 <div class="toast" id="toast"></div>
 
@@ -113,13 +114,12 @@
 <script type="module">
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import {getAuth,GoogleAuthProvider,signInWithPopup,signOut,onAuthStateChanged} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
-import {getFirestore,doc,getDoc,setDoc} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import {getFirestore,doc,getDocFromServer,runTransaction,serverTimestamp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
-const DATA_PATH='data.json';
 const $=s=>document.querySelector(s);
 const app=initializeApp(window.MS_FIREBASE_CONFIG);
 const auth=getAuth(app), db=getFirestore(app);
-let user=null;
+let user=null, generation=0, busy=false;
 let S={data:null,tab:'review',sel:{},edits:{},appr:{}};
 
 const STATUS={ready:'جاهز للمراجعة',approved:'موافق عليه',scheduled:'مجدول',published:'منشور',
@@ -129,57 +129,72 @@ const chip=c=>'c-'+c;
 function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('on');
   clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('on'),3000)}
 function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
-function fmt(iso){try{return new Date(iso).toLocaleString('ar-EG',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}catch(e){return iso||''}}
+function fmt(iso){try{return new Date(iso?.toMillis?.()??iso).toLocaleString('ar-EG',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',timeZone:'Africa/Cairo'})}catch(e){return iso||''}}
 
-/* ---- auth ---- */
+/* The server, not the front end, decides who can access review material. */
+function gate(text){
+  document.querySelector('nav').hidden=true;
+  $('#review').hidden=false; $('#dash').hidden=true; $('#shorts').hidden=true;
+  $('#review').replaceChildren(Object.assign(document.createElement('div'),{className:'card empty',textContent:text}));
+  $('#dash').replaceChildren(); $('#shorts').replaceChildren();
+  $('#subline').textContent='مراجعة خاصة قبل النشر';
+}
 $('#authBtn').onclick=async()=>{
-  if(user){await signOut(auth);toast('خرجت');return}
-  try{await signInWithPopup(auth,new GoogleAuthProvider())}
-  catch(e){toast('الدخول محتاج يفتح في تاب جديد — جرّب تاني')}
+  try{
+    if(user){await signOut(auth);return}
+    await signInWithPopup(auth,new GoogleAuthProvider());
+  }catch(e){toast('تسجيل الدخول ما كملش. افتح الصفحة في Chrome وجرّب تاني.')}
 };
-onAuthStateChanged(auth,u=>{
-  user=u;
-  const b=$('#authBtn');
-  if(u){b.textContent=(u.email||'حساب').split('@')[0]+' · خروج';b.className='chip c-approved';loadApprovals()}
-  else{b.textContent='دخول بجوجل';b.className='chip c-draft'}
-  render();
+onAuthStateChanged(auth,async u=>{
+  const attempt=++generation; user=u;
+  S={data:null,tab:'review',sel:{},edits:{},appr:{}};
+  $('#authBtn').textContent=u?'خروج':'دخول بجوجل';
+  gate(u?'بنتأكد من صلاحية حسابك…':'سجّل دخول جوجل عشان تفتح الاستوديو.');
+  if(!u)return;
+  try{
+    const manifest=await getDocFromServer(doc(db,'studio_private','dashboard'));
+    if(attempt!==generation)return;
+    if(!manifest.exists()){gate('الاستوديو لسه بيتجهز للمراجعة.');return}
+    const data=manifest.data();
+    const versions=await Promise.all((data.videos||[]).filter(v=>v.revision).map(async v=>{
+      const result=await getDocFromServer(doc(db,'studio_approvals',v.id));
+      const a=result.exists()?result.data():null;
+      return [v.id,a?.revision===v.revision?a:null];
+    }));
+    if(attempt!==generation)return;
+    S.data=data; S.appr=Object.fromEntries(versions);
+    document.querySelector('nav').hidden=false;
+    $('#tab-review').click(); render();
+  }catch(e){if(attempt===generation)gate(e.code==='permission-denied'?'الحساب ده مش مسموح له يفتح الاستوديو.':'اتعذّر تحميل الاستوديو. جرّب تفتح الصفحة تاني.')}
 });
 
-/* ---- approvals in Firestore ---- */
-async function loadApprovals(){
-  if(!user||!S.data) return;
-  for(const v of (S.data.videos||[])){
-    try{
-      const d=await getDoc(doc(db,'studio_approvals',v.id));
-      if(d.exists()) S.appr[v.id]=d.data();
-    }catch(e){/* rules not published yet or no permission */}
-  }
-  render();
-}
-
-async function saveApproval(id,payload){
-  if(!user){toast('سجّل دخول الأول');signInWithPopup(auth,new GoogleAuthProvider()).catch(()=>{});return false}
+async function saveApproval(v,payload){
+  if(!user||!S.data||busy||!v.revision||v.reviewEnabled!==true)return false;
+  const uid=user.uid, attempt=generation;
+  busy=true;
   try{
-    await setDoc(doc(db,'studio_approvals',id),{...payload,uid:user.uid,email:user.email||'',at:new Date().toISOString()});
-    S.appr[id]=payload;return true;
+    const ref=doc(db,'studio_approvals',v.id), manifest=doc(db,'studio_private','dashboard');
+    await runTransaction(db,async tx=>{
+      const src=await tx.get(manifest);
+      const current=src.data()?.videos?.find(x=>x.id===v.id);
+      if(!current||current.revision!==v.revision||current.reviewEnabled!==true)throw new Error('stale');
+      tx.set(ref,{...payload,video:v.id,revision:v.revision,uid,at:serverTimestamp()});
+    });
+    const confirmed=await getDocFromServer(ref);
+    if(attempt!==generation)return false;
+    const a=confirmed.data();
+    if(!a||a.status!==payload.status||a.uid!==uid||a.revision!==v.revision||a.thumb!==payload.thumb||a.title!==payload.title||a.desc!==payload.desc||JSON.stringify(a.tags)!==JSON.stringify(payload.tags))throw new Error('not-confirmed');
+    S.appr[v.id]=a;return true;
   }catch(e){
-    toast('مقدرتش أحفظ: '+((e&&e.code)||'خطأ')+' — قواعد Firestore لسه محتاجة تتحدث');
+    toast(e.message==='stale'?'الفيديو اتحدّث. افتح الصفحة تاني قبل ما توافق.':e.code==='permission-denied'?'الحساب ده مش مسموح له يحفظ الموافقة.':'مقدرناش نأكد الحفظ. راجع الحالة بعد فتح الصفحة تاني.');
     return false;
-  }
+  }finally{busy=false}
 }
 
-/* ---- data ---- */
-async function load(){
-  try{
-    let r=await fetch(DATA_PATH+'?t='+Date.now(),{cache:'no-store'});
-    if(!r.ok) r=await fetch('studio/data.json?t='+Date.now(),{cache:'no-store'});
-    if(!r.ok) throw new Error('http '+r.status);
-    S.data=await r.json();
-  }catch(e){
-    $('#review').innerHTML='<div class="card"><div class="empty">مفيش بيانات متاحة دلوقتي.<br><span class="tiny">'+esc(e.message)+'</span></div></div>';
-    return;
-  }
-  if(user) await loadApprovals(); else render();
+function youtube(v){return /^[a-zA-Z0-9_-]{11}$/.test(v.youtube_id||'')?v.youtube_id:''}
+function asset(t){
+  if(typeof t?.jpeg==='string' && t.jpeg.length<=190000 && /^[a-zA-Z0-9+/]+={0,2}$/.test(t.jpeg)) return 'data:image/jpeg;base64,'+t.jpeg;
+  return '';
 }
 
 function counts(){
@@ -190,10 +205,10 @@ function render(){if(!S.data)return;renderReview();renderDash();renderShorts();c
 
 function thumbHTML(v,t){
   const sel=(S.sel[v.id]||(S.appr[v.id]&&S.appr[v.id].thumb)||v.thumb_pick)===t.key;
-  return `<div class="thumb ${sel?'sel':''}" data-v="${v.id}" data-k="${t.key}">
-    <img src="${t.file}" alt="${t.label}" loading="lazy">
+  return `<button type="button" class="thumb ${sel?'sel':''}" style="padding:0;color:inherit" aria-pressed="${sel}" data-v="${esc(v.id)}" data-k="${esc(t.key)}">
+    <img src="${asset(t)}" alt="${esc(t.label)}" loading="lazy">
     <span class="tag">${esc(t.label)}</span><span class="ok">✓</span>
-  </div>`;
+  </button>`;
 }
 
 function renderReview(){
@@ -202,34 +217,34 @@ function renderReview(){
   if(!vids.length){box.innerHTML='<div class="card"><div class="empty">مفيش فيديو مستني مراجعة دلوقتي.</div></div>';return}
   box.innerHTML=vids.map(v=>{
     const ed=S.edits[v.id]||{}, ap=S.appr[v.id]||{};
-    const title=ed.title!==undefined?ed.title:(ap.title||v.title);
-    const desc=ed.desc!==undefined?ed.desc:(ap.desc||v.desc);
+    const title=ed.title!==undefined?ed.title:(ap.title??v.title);
+    const desc=ed.desc!==undefined?ed.desc:(ap.desc??v.desc);
     const tags=ed.tags!==undefined?ed.tags:((ap.tags||v.tags||[]).join(' '));
-    const done=ap.status==='approved';
-    return `<div class="card" data-vid="${v.id}">
+    const done=ap.status==='approved', yt=youtube(v), poster=asset((v.thumbs||[])[0]);
+    return `<div class="card" data-vid="${esc(v.id)}">
       <div class="row"><h2>${esc(v.title)}</h2><span class="chip ${chip(done?'approved':v.status)}">${STATUS[done?'approved':v.status]||v.status}</span></div>
       <p class="sub">${v.kind==='short'?'شورت':'فيديو طويل'}${v.scheduled_at?' · '+fmt(v.scheduled_at):''}</p>
       <div class="preview">
-        ${v.youtube_id&&v.public===true?`<iframe src="https://www.youtube-nocookie.com/embed/${v.youtube_id}" allowfullscreen loading="lazy"></iframe>`:''}
+        ${yt&&v.public===true?`<iframe title="معاينة الفيديو" src="https://www.youtube-nocookie.com/embed/${yt}" allowfullscreen loading="lazy"></iframe>`:poster?`<img src="${poster}" alt="معاينة الصورة المصغرة">`:''}
         <div class="meta">
           <div><b>${esc(v.duration||'')}</b></div>
-          <div>${v.youtube_id?`<a href="https://youtu.be/${v.youtube_id}" target="_blank" style="color:var(--blue)">فتح على يوتيوب</a>`:'لسه مش مرفوع'}</div>
+          <div>${yt?`<a href="https://youtu.be/${yt}" target="_blank" rel="noopener noreferrer" style="color:var(--blue)">${v.public===true?'فتح على يوتيوب':'فتح الفيديو الخاص على يوتيوب'}</a>`:'لسه مش مرفوع'}</div>
           <div class="tiny">${esc(v.notes||'')}</div>
         </div>
       </div>
       <div class="lbl">اختار الصورة المصغرة (٣ تصاميم مختلفة)</div>
-      <div class="thumbs">${(v.thumbs||[]).map(t=>thumbHTML(v,t)).join('')}</div>
+      <div class="thumbs">${(v.thumbs||[]).filter(t=>asset(t)).map(t=>thumbHTML(v,t)).join('')}</div>
       <div class="lbl">العنوان</div>
-      <input data-f="title" data-v="${v.id}" value="${esc(title)}">
+      <input data-f="title" data-v="${esc(v.id)}" value="${esc(title)}">
       <div class="lbl">الوصف</div>
-      <textarea data-f="desc" data-v="${v.id}">${esc(desc||'')}</textarea>
+      <textarea data-f="desc" data-v="${esc(v.id)}">${esc(desc||'')}</textarea>
       <div class="lbl">الهاشتاجات</div>
-      <input data-f="tags" data-v="${v.id}" value="${esc(tags)}">
-      <div class="btns">
-        <button class="act go" data-approve="${v.id}">${done?'تأكيد الموافقة تاني':'موافق على النشر'}</button>
-        <button class="act no" data-reject="${v.id}">محتاج تعديل</button>
+      <input data-f="tags" data-v="${esc(v.id)}" value="${esc(tags)}">
+      ${v.reviewEnabled===true && v.revision && yt && (v.thumbs||[]).length===3 && v.thumbs.every(t=>asset(t))?`<div class="btns">
+        <button class="act go" data-approve="${esc(v.id)}">${done?'تأكيد الموافقة تاني':'موافق على النشر'}</button>
+        <button class="act no" data-reject="${esc(v.id)}">محتاج تعديل</button>
       </div>
-      <div class="note">${done?('محفوظ في السيرفر · '+fmt(ap.at)+' · '+esc(ap.email||'')):'الموافقة بتتسجل في Firestore والوكيل بينفذ النشر بعدها. مفيش نشر تلقائي.'}</div>
+      <p class="note">${done?'الموافقة محفوظة في السيرفر · '+fmt(ap.at):'الموافقة بتتسجل بس. مفيش نشر تلقائي من الصفحة.'}</p>`:'<p class="note">الموافقة هتظهر لما النسخة الصحيحة تبقى جاهزة للمراجعة.</p>'}
     </div>`;
   }).join('');
   box.querySelectorAll('.thumb').forEach(el=>el.onclick=()=>{S.sel[el.dataset.v]=el.dataset.k;renderReview()});
@@ -245,7 +260,7 @@ function renderDash(){
     const ap=S.appr[v.id]||{};
     return `<div class="card">
       <div class="row"><h2 style="font-size:14.5px">${esc(v.title)}</h2><span class="chip ${chip(ap.status==='approved'?'approved':v.status)}">${STATUS[ap.status==='approved'?'approved':v.status]||v.status}</span></div>
-      <p class="sub">${v.kind==='short'?'شورت':'طويل'}${v.scheduled_at?' · '+fmt(v.scheduled_at):''}${v.youtube_id?' · '+v.youtube_id:''}${ap.thumb?' · ثامبنيل '+ap.thumb:''}</p>
+      <p class="sub">${v.kind==='short'?'شورت':'طويل'}${v.scheduled_at?' · '+fmt(v.scheduled_at):''}${youtube(v)?' · '+youtube(v):''}${ap.thumb?' · ثامبنيل '+esc(ap.thumb):''}</p>
     </div>`}).join('')||'<div class="card"><div class="empty">مفيش فيديوهات.</div></div>';
   const log=(S.data.log||[]).slice().reverse().map(l=>`<li><time>${fmt(l.at)}</time><span>${esc(l.text)}</span></li>`).join('')||'<li><span>مفيش سجل لسه.</span></li>';
   $('#dash').innerHTML=rows+`<div class="card"><h2 style="font-size:14.5px;margin-bottom:8px">سجل الرفع</h2><ul class="log">${log}</ul></div>`;
@@ -260,31 +275,27 @@ function renderShorts(){
   $('#shorts').innerHTML=list.map((s,i)=>`<div class="card">
     <div class="row"><h2 style="font-size:14px">${esc(s.title)}</h2><span class="chip c-ready">${esc(s.start)}–${esc(s.end)}</span></div>
     <p class="sub">${esc(s.why||'')}</p>
-    <div class="btns"><button class="act go" data-cut="${i}">اطلب قص الشورت</button></div>
+
   </div>`).join('');
-  $('#shorts').querySelectorAll('[data-cut]').forEach(el=>el.onclick=()=>cut(el.dataset.cut));
+
 }
 
 async function approve(id){
   const v=S.data.videos.find(x=>x.id===id); if(!v)return;
   const pick=S.sel[id]||(S.appr[id]&&S.appr[id].thumb)||v.thumb_pick;
-  if(!pick){toast('اختار صورة مصغرة الأول');return}
+  if(!['A','B','C'].includes(pick)||!v.thumbs.some(t=>t.key===pick && asset(t))){toast('اختار صورة مصغرة الأول');return}
   const ed=S.edits[id]||{};
   const payload={video:id,status:'approved',thumb:pick,
-    title:ed.title!==undefined?ed.title:((S.appr[id]&&S.appr[id].title)||v.title),
-    desc:ed.desc!==undefined?ed.desc:((S.appr[id]&&S.appr[id].desc)||v.desc||''),
+    title:ed.title!==undefined?ed.title:(S.appr[id]?.title??v.title),
+    desc:ed.desc!==undefined?ed.desc:(S.appr[id]?.desc??v.desc??''),
     tags:(ed.tags!==undefined?ed.tags:((S.appr[id]&&S.appr[id].tags)||v.tags||[]).join(' ')).split(/\s+/).filter(Boolean)};
-  if(await saveApproval(id,payload)){toast('تم الحفظ — الوكيل هينشر');render()}
+  if(!payload.title.trim()||payload.title.length>100||payload.desc.length>5000||payload.tags.length>30){toast('راجع طول العنوان والوصف وعدد الهاشتاجات.');return}
+  if(await saveApproval(v,payload)){toast('اتأكد حفظ الموافقة. الصفحة ما نشرتش الفيديو.');render()}
 }
 
 async function reject(id){
-  const ed=S.edits[id]||{};
-  if(await saveApproval(id,{video:id,status:'changes',note:ed.note||''})){toast('اتسجل طلب التعديل');render()}
-}
-
-async function cut(i){
-  const s=(S.data.shorts||[])[i]; if(!s)return;
-  if(await saveApproval('cut-'+i,{video:'cut-'+i,status:'requested',start:s.start,end:s.end,title:s.title})){toast('الطلب اتسجل');render()}
+  const v=S.data.videos.find(x=>x.id===id); if(!v)return;
+  if(await saveApproval(v,{status:'changes'})){toast('اتأكد حفظ طلب التعديل');render()}
 }
 
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
@@ -294,7 +305,6 @@ document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
   window.scrollTo({top:0,behavior:'smooth'});
 });
 
-load();
 </script>
 </body>
 </html>
