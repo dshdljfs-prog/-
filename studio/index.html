@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b0b0f">
+<title>استوديو الفيديو — بوده المكسيكي</title>
+<style>
+  :root{
+    --bg:#0b0b0f; --card:#14141b; --card2:#1b1b24; --line:#2a2a36;
+    --txt:#f2f2f5; --mut:#9a9aa8; --red:#ff3b3b; --gold:#ffc531; --green:#2ee27a; --blue:#4b8bff;
+    --r:18px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    background:radial-gradient(120% 60% at 50% 0%,#191922 0%,var(--bg) 55%) fixed;
+    color:var(--txt);font-family:"Cairo","Segoe UI",system-ui,-apple-system,"Noto Sans Arabic",sans-serif;
+    padding-bottom:90px;
+  }
+  header{padding:18px 16px 8px;display:flex;align-items:center;gap:12px}
+  .logo{width:44px;height:44px;border-radius:14px;background:linear-gradient(145deg,var(--red),#8e0f0f);
+    display:grid;place-items:center;font-weight:900;font-size:19px;color:#fff;box-shadow:0 6px 18px rgba(255,59,59,.25)}
+  header h1{font-size:18px;margin:0;font-weight:800}
+  header p{margin:2px 0 0;font-size:12px;color:var(--mut)}
+  nav{display:flex;gap:8px;padding:10px 16px;position:sticky;top:0;background:rgba(11,11,15,.86);
+    backdrop-filter:blur(12px);z-index:20;border-bottom:1px solid var(--line)}
+  nav button{flex:1;padding:11px 8px;border-radius:12px;border:1px solid var(--line);background:var(--card);
+    color:var(--mut);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+  nav button.on{background:var(--red);border-color:var(--red);color:#fff}
+  main{padding:14px 16px;max-width:760px;margin:0 auto}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin-bottom:14px}
+  .row{display:flex;align-items:center;gap:10px;justify-content:space-between}
+  .chip{font-size:11px;font-weight:800;padding:5px 10px;border-radius:999px;white-space:nowrap}
+  .c-ready{background:rgba(255,197,49,.14);color:var(--gold)}
+  .c-approved{background:rgba(46,226,122,.14);color:var(--green)}
+  .c-scheduled{background:rgba(75,139,255,.14);color:var(--blue)}
+  .c-published{background:rgba(46,226,122,.14);color:var(--green)}
+  .c-private,.c-paused{background:rgba(255,59,59,.13);color:var(--red)}
+  .c-draft{background:#22222c;color:var(--mut)}
+  h2{font-size:16px;margin:0 0 4px;font-weight:800;line-height:1.5}
+  .sub{color:var(--mut);font-size:12.5px;line-height:1.7;margin:0}
+  .preview{display:flex;gap:12px;align-items:center;margin:12px 0}
+  .preview iframe{width:120px;height:213px;border:0;border-radius:12px;background:#000}
+  .preview .meta{font-size:12px;color:var(--mut);line-height:1.9}
+  .preview .meta b{color:var(--txt);font-weight:700}
+  .lbl{font-size:12px;color:var(--mut);margin:14px 0 7px;font-weight:700}
+  .thumbs{display:grid;grid-template-columns:1fr;gap:10px}
+  .thumb{position:relative;border:2px solid var(--line);border-radius:14px;overflow:hidden;cursor:pointer;background:#000}
+  .thumb img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover}
+  .thumb .tag{position:absolute;top:8px;right:8px;background:rgba(0,0,0,.72);backdrop-filter:blur(6px);
+    font-size:11px;font-weight:800;padding:4px 9px;border-radius:999px}
+  .thumb.sel{border-color:var(--green);box-shadow:0 0 0 3px rgba(46,226,122,.18)}
+  .thumb .ok{position:absolute;top:8px;left:8px;width:24px;height:24px;border-radius:50%;background:var(--green);
+    color:#04120a;display:none;place-items:center;font-weight:900;font-size:14px}
+  .thumb.sel .ok{display:grid}
+  input,textarea{width:100%;background:var(--card2);border:1px solid var(--line);border-radius:12px;
+    color:var(--txt);font:inherit;font-size:14px;padding:12px;line-height:1.7}
+  textarea{min-height:96px;resize:vertical}
+  .btns{display:flex;gap:10px;margin-top:16px}
+  button.act{flex:1;padding:15px;border-radius:14px;border:0;font:inherit;font-weight:900;font-size:15px;cursor:pointer}
+  .go{background:var(--green);color:#04120a}
+  .no{background:#23232e;color:var(--txt);border:1px solid var(--line)}
+  .note{font-size:12px;color:var(--mut);margin-top:10px;line-height:1.8}
+  .empty{text-align:center;color:var(--mut);font-size:13px;padding:26px 10px;line-height:1.9}
+  .log{list-style:none;margin:0;padding:0}
+  .log li{display:flex;gap:10px;padding:10px 0;border-bottom:1px dashed var(--line);font-size:12.5px;color:var(--mut)}
+  .log li:last-child{border:0}
+  .log time{color:var(--txt);font-weight:700;white-space:nowrap;font-size:12px}
+  .sheet{position:fixed;inset:0;background:rgba(0,0,0,.72);display:none;place-items:end center;z-index:50;padding:0}
+  .sheet.on{display:grid}
+  .sheet .box{background:var(--card);border:1px solid var(--line);border-radius:22px 22px 0 0;width:100%;max-width:520px;
+    padding:20px 18px calc(20px + env(safe-area-inset-bottom))}
+  .sheet h3{margin:0 0 4px;font-size:16px}
+  .sheet p{margin:0 0 14px;font-size:12.5px;color:var(--mut);line-height:1.8}
+  .toast{position:fixed;bottom:22px;right:50%;transform:translateX(50%) translateY(30px);background:#1f1f2a;
+    border:1px solid var(--line);color:var(--txt);padding:12px 18px;border-radius:14px;font-size:13px;font-weight:700;
+    opacity:0;transition:.25s;z-index:80;max-width:90vw;text-align:center}
+  .toast.on{opacity:1;transform:translateX(50%) translateY(0)}
+  .muted{color:var(--mut)}
+  .tiny{font-size:11.5px;color:var(--mut)}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">▶</div>
+  <div>
+    <h1>استوديو الفيديو</h1>
+    <p id="subline">قناة بوده المكسيكي — مراجعة قبل النشر</p>
+  </div>
+</header>
+
+<nav>
+  <button id="tab-review" class="on" data-tab="review">المراجعة</button>
+  <button id="tab-dash" data-tab="dash">اللوحة</button>
+  <button id="tab-shorts" data-tab="shorts">الشورتات</button>
+</nav>
+
+<main>
+  <section id="review"></section>
+  <section id="dash" hidden></section>
+  <section id="shorts" hidden></section>
+</main>
+
+<div class="sheet" id="sheet">
+  <div class="box">
+    <h3>دخول الأدمن</h3>
+    <p>المراجعة والموافقة بتتسجل على الموقع، فمحتاجة حساب الأدمن.</p>
+    <div class="lbl">الاسم</div>
+    <input id="lu" autocomplete="username" placeholder="اسم الأدمن">
+    <div class="lbl">كلمة السر</div>
+    <input id="lp" type="password" autocomplete="current-password" placeholder="••••••••">
+    <div class="btns">
+      <button class="act go" id="doLogin">دخول</button>
+      <button class="act no" id="cancelLogin">إلغاء</button>
+    </div>
+    <div class="note" id="loginErr"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const API='https://boda-gateway.bod01276461885.workers.dev';
+const DATA_PATH='studio/data.json';
+const $=s=>document.querySelector(s);
+let S={data:null,token:sessionStorage.getItem('studio_tok')||null,tab:'review',sel:{},edits:{}};
+
+const STATUS={ready:'جاهز للمراجعة',approved:'موافق عليه',scheduled:'مجدول',published:'منشور',
+  private:'خاص (موقوف)',paused:'موقوف',draft:'مسودة'};
+const chip=c=>'c-'+c;
+
+function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('on');
+  clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('on'),2600)}
+
+async function load(){
+  try{
+    const r=await fetch(DATA_PATH+'?t='+Date.now(),{cache:'no-store'});
+    if(!r.ok) throw new Error('http '+r.status);
+    S.data=await r.json();
+  }catch(e){
+    $('#review').innerHTML='<div class="card"><div class="empty">مفيش بيانات متاحة دلوقتي.<br><span class="tiny">'+e.message+'</span></div></div>';
+    return;
+  }
+  render();
+}
+
+function render(){renderReview();renderDash();renderShorts();counts()}
+
+function counts(){
+  const v=S.data.videos||[];
+  const n=k=>v.filter(x=>x.status===k).length;
+  $('#subline').textContent=`جاهز ${n('ready')+n('approved')} · مجدول ${n('scheduled')} · منشور ${n('published')}`;
+}
+
+function thumbHTML(v,t){
+  const sel=(S.sel[v.id]||v.thumb_pick)===t.key;
+  return `<div class="thumb ${sel?'sel':''}" data-v="${v.id}" data-k="${t.key}">
+    <img src="${t.file}" alt="${t.label}" loading="lazy">
+    <span class="tag">${t.label}</span><span class="ok">✓</span>
+  </div>`;
+}
+
+function renderReview(){
+  const vids=(S.data.videos||[]).filter(v=>v.status==='ready'||v.status==='approved');
+  const box=$('#review');
+  if(!vids.length){box.innerHTML='<div class="card"><div class="empty">مفيش فيديو مستني مراجعة دلوقتي.</div></div>';return}
+  box.innerHTML=vids.map(v=>{
+    const ed=S.edits[v.id]||{};
+    const title=ed.title!==undefined?ed.title:v.title;
+    const desc=ed.desc!==undefined?ed.desc:v.desc;
+    const tags=ed.tags!==undefined?ed.tags:(v.tags||[]).join(' ');
+    return `<div class="card" data-vid="${v.id}">
+      <div class="row"><h2>${v.title}</h2><span class="chip ${chip(v.status)}">${STATUS[v.status]||v.status}</span></div>
+      <p class="sub">${v.kind==='short'?'شورت':'فيديو طويل'}${v.scheduled_at?' · '+fmt(v.scheduled_at):''}</p>
+      <div class="preview">
+        ${v.youtube_id?`<iframe src="https://www.youtube-nocookie.com/embed/${v.youtube_id}" allowfullscreen loading="lazy"></iframe>`:''}
+        <div class="meta">
+          <div><b>${v.duration||''}</b></div>
+          <div>${v.youtube_id?`<a href="https://youtu.be/${v.youtube_id}" target="_blank" style="color:var(--blue)">فتح على يوتيوب</a>`:'لسه مش مرفوع'}</div>
+          <div class="tiny">${v.notes||''}</div>
+        </div>
+      </div>
+      <div class="lbl">اختار الصورة المصغرة (٣ تصاميم مختلفة)</div>
+      <div class="thumbs">${(v.thumbs||[]).map(t=>thumbHTML(v,t)).join('')}</div>
+      <div class="lbl">العنوان</div>
+      <input data-f="title" data-v="${v.id}" value="${esc(title)}">
+      <div class="lbl">الوصف</div>
+      <textarea data-f="desc" data-v="${v.id}">${esc(desc||'')}</textarea>
+      <div class="lbl">الهاشتاجات</div>
+      <input data-f="tags" data-v="${v.id}" value="${esc(tags)}">
+      <div class="btns">
+        <button class="act go" data-approve="${v.id}">موافق على النشر</button>
+        <button class="act no" data-reject="${v.id}">محتاج تعديل</button>
+      </div>
+      <div class="note">الموافقة بتتحفظ على السيرفر، والوكيل بينفذ النشر بعدها على القناة. مفيش نشر تلقائي.</div>
+    </div>`;
+  }).join('');
+  box.querySelectorAll('.thumb').forEach(el=>el.onclick=()=>{
+    S.sel[el.dataset.v]=el.dataset.k;renderReview();
+  });
+  box.querySelectorAll('[data-f]').forEach(el=>el.oninput=()=>{
+    const v=el.dataset.v;S.edits[v]=S.edits[v]||{};S.edits[v][el.dataset.f]=el.value;
+  });
+  box.querySelectorAll('[data-approve]').forEach(el=>el.onclick=()=>approve(el.dataset.approve));
+  box.querySelectorAll('[data-reject]').forEach(el=>el.onclick=()=>reject(el.dataset.reject));
+}
+
+function renderDash(){
+  const vids=(S.data.videos||[]);
+  const rows=vids.map(v=>`<div class="card">
+    <div class="row"><h2 style="font-size:14.5px">${v.title}</h2><span class="chip ${chip(v.status)}">${STATUS[v.status]||v.status}</span></div>
+    <p class="sub">${v.kind==='short'?'شورت':'طويل'}${v.scheduled_at?' · '+fmt(v.scheduled_at):''}${v.youtube_id?' · '+v.youtube_id:''}</p>
+  </div>`).join('')||'<div class="card"><div class="empty">مفيش فيديوهات.</div></div>';
+  const log=(S.data.log||[]).slice().reverse().map(l=>`<li><time>${fmt(l.at)}</time><span>${l.text}</span></li>`).join('')
+    ||'<li><span>مفيش سجل لسه.</span></li>';
+  $('#dash').innerHTML=rows+`<div class="card"><h2 style="font-size:14.5px;margin-bottom:8px">سجل الرفع</h2><ul class="log">${log}</ul></div>`;
+}
+
+function renderShorts(){
+  const list=S.data.shorts||[];
+  if(!list.length){
+    $('#shorts').innerHTML='<div class="card"><div class="empty">مفيش فيديو طويل متاح للقص دلوقتي.<br><span class="tiny">لما الفيديو الطويل يخلص، اللحظات المرشحة هتظهر هنا بترتيبها.</span></div></div>';
+    return;
+  }
+  $('#shorts').innerHTML=list.map((s,i)=>`<div class="card">
+    <div class="row"><h2 style="font-size:14px">${s.title}</h2><span class="chip c-ready">${s.start}–${s.end}</span></div>
+    <p class="sub">${s.why||''}</p>
+    <div class="btns"><button class="act go" data-cut="${i}">اطلب قص الشورت</button></div>
+  </div>`).join('');
+  $('#shorts').querySelectorAll('[data-cut]').forEach(el=>el.onclick=()=>cut(el.dataset.cut));
+}
+
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+function fmt(iso){try{const d=new Date(iso);return d.toLocaleString('ar-EG',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}catch(e){return iso||''}}
+
+async function needLogin(){ if(S.token) return true; $('#sheet').classList.add('on'); return false }
+$('#cancelLogin').onclick=()=>$('#sheet').classList.remove('on');
+$('#doLogin').onclick=async()=>{
+  const u=$('#lu').value.trim(),p=$('#lp').value;
+  $('#loginErr').textContent='';
+  try{
+    const r=await fetch(API+'/auth',{method:'POST',cache:'no-store',headers:{'content-type':'application/json'},
+      body:JSON.stringify({u:u,p:p})});
+    if(!r.ok) throw new Error('بيانات الدخول غلط');
+    const j=await r.json();
+    if(!j||!j.t) throw new Error('بيانات الدخول غلط');
+    S.token=j.t;sessionStorage.setItem('studio_tok',j.t);
+    $('#sheet').classList.remove('on');$('#lp').value='';
+    toast('تم الدخول');
+  }catch(e){$('#loginErr').textContent=e.message}
+};
+
+async function save(){
+  const r=await fetch(API+'/publish',{method:'POST',cache:'no-store',
+    headers:{'content-type':'application/json','Authorization':'Bearer '+S.token},
+    body:JSON.stringify({path:DATA_PATH,content:JSON.stringify(S.data,null,1),message:'studio update'})});
+  if(!r.ok) throw new Error(r.status===401?'انتهت الجلسة، سجّل دخول تاني':'تعذّر الحفظ ('+r.status+')');
+}
+
+async function approve(id){
+  if(!await needLogin())return;
+  const v=S.data.videos.find(x=>x.id===id); if(!v)return;
+  const pick=S.sel[id]||v.thumb_pick;
+  if(!pick){toast('اختار صورة مصغرة الأول');return}
+  const ed=S.edits[id]||{};
+  v.thumb_pick=pick;
+  if(ed.title!==undefined)v.title=ed.title;
+  if(ed.desc!==undefined)v.desc=ed.desc;
+  if(ed.tags!==undefined)v.tags=ed.tags.split(/\s+/).filter(Boolean);
+  v.status='approved'; v.approved_at=new Date().toISOString();
+  S.data.log=S.data.log||[];S.data.log.push({at:v.approved_at,text:`موافقة على «${v.title}» — الصورة ${pick}`});
+  try{await save();toast('تم الحفظ — الوكيل هينشر بعد كده');render()}
+  catch(e){toast(e.message)}
+}
+
+async function reject(id){
+  if(!await needLogin())return;
+  const v=S.data.videos.find(x=>x.id===id); if(!v)return;
+  const ed=S.edits[id]||{};
+  v.status='draft'; v.feedback=ed.note||v.feedback||'';
+  S.data.log=S.data.log||[];S.data.log.push({at:new Date().toISOString(),text:`طلب تعديل على «${v.title}»`});
+  try{await save();toast('اتسجل طلب التعديل');render()}catch(e){toast(e.message)}
+}
+
+async function cut(i){
+  if(!await needLogin())return;
+  const s=(S.data.shorts||[])[i]; if(!s)return;
+  S.data.log=S.data.log||[];S.data.log.push({at:new Date().toISOString(),text:`طلب قص شورت ${s.start}–${s.end}`});
+  try{await save();toast('الطلب اتسجل');render()}catch(e){toast(e.message)}
+}
+
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
+  S.tab=b.dataset.tab;
+  document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));
+  ['review','dash','shorts'].forEach(t=>$('#'+t).hidden=(t!==S.tab));
+  window.scrollTo({top:0,behavior:'smooth'});
+});
+
+load();
+</script>
+</body>
+</html>
