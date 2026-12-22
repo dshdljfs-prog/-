@@ -36,23 +36,6 @@
  },
  "apps": [
   {
-   "id": "mxtgrqvqi4f",
-   "name": "اختبار آمن",
-   "cat": "تطبيقات",
-   "ver": "1.0",
-   "size": "0 ميجابايت",
-   "desc": "",
-   "url": "https://github.com/dshdljfs-prog/-/releases/download/app-mxtgrqvqi4f/mxtgrqvqi4f-scan-test.apk",
-   "icon": "",
-   "shots": [],
-   "yt": "",
-   "date": 1797946909144,
-   "feat": false,
-   "rel": 0,
-   "dev": "",
-   "asset": "mxtgrqvqi4f-scan-test.apk"
-  },
-  {
    "id": "muje2tasazx",
    "name": "اختبار آمن",
    "cat": "تطبيقات",
@@ -277,7 +260,7 @@
    "color": "#ff0000"
   }
  ],
- "ver": 1797946304511,
+ "ver": 1797947009608,
  "sections": [],
  "bans": [],
  "admins": [
