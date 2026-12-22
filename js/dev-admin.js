@@ -66,7 +66,8 @@
 
   /* ---------- قراءة الطلبات ---------- */
   var ERR = '';
-  var AUTH_NEED = null;   /* معرّف الطلب اللي مستني تسجيل دخول تاني */
+  var AUTH_NEED = null;
+  var SCAN = {};   /* نتائج الفحص التلقائي: id → {verdict, reasons, published} */   /* معرّف الطلب اللي مستني تسجيل دخول تاني */
 
   /* بنتأكد إن مكتبة قاعدة البيانات اتحمّلت — بعض الأجهزة بتقفلها من auth.js
      (علم ms_fs_off) فكان التبويب بيفضل «جاري التحميل» للأبد. بنحمّلها بنفسنا هنا. */
@@ -135,6 +136,7 @@
     }
     PEND.sort(function (a, b) { return (a.ts || 0) - (b.ts || 0); });
     LOADED = true; ERR = '';
+    setTimeout(loadScans, 50);
     var n = PEND.length;
     if (window.DEVPEND !== n) {
       window.DEVPEND = n;
@@ -176,6 +178,36 @@
     }, function () {});
   }
 
+  function vTxt(v) {
+    return v === 'clean' ? 'الفحص: آمن' : v === 'dangerous' ? 'الفحص: خطر' :
+      v === 'uncertain' ? 'الفحص: محتاج قرارك' : '';
+  }
+
+  function scanUrl(id) {
+    return 'https://raw.githubusercontent.com/dshdljfs-prog/-/main/scans/' + encodeURIComponent(id) + '.json?t=' + Date.now();
+  }
+
+  /* بنقرا نتيجة الفحص لكل طلب، وبنطبّق السياسة:
+     آمن + اتنشر → الطلب خلص، خطر → مرفوض بسبب، مش واضح → بيفضل مستني قراره */
+  function loadScans() {
+    PEND.forEach(function (a) {
+      fetch(scanUrl(a.id), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (j) {
+          if (!j || !j.verdict) return;
+          SCAN[a.id] = j;
+          var ref = db().collection('devApps').doc(a.id);
+          if (j.published && a.status === 'pending') {
+            ref.update({ status: 'approved', appId: j.appId || '', decidedAt: Date.now(), note: '' })
+              .then(load, function () { paint(); });
+          } else if (j.verdict === 'dangerous' && a.status === 'pending') {
+            ref.update({ status: 'rejected', decidedAt: Date.now(),
+                note: (j.reasons || []).slice(0, 3).join(' · ') || 'التطبيق خطر' })
+              .then(load, function () { paint(); });
+          } else { paint(); }
+        }).catch(function () {});
+    });
+  }
+
   function card(a) {
     var chips = [
       a.cat || '',
@@ -187,16 +219,18 @@
     var desc = String(a.desc || '');
     var longDesc = desc.length > 220;
 
+    var sc = SCAN[a.id] ? '<span class="dv-chip" style="border-color:rgba(245,179,1,.5)">' + esc(vTxt(SCAN[a.id].verdict)) + '</span>' : '';
     return '<div class="dv-card">' +
       '<div class="dv-head">' +
         (a.icon ? '<img class="dv-ic" src="' + esc(a.icon) + '" alt="">'
           : '<span class="dv-ic">' + ico('apps') + '</span>') +
         '<div class="dv-tt"><span class="dv-nm">' + esc(a.name) + '</span>' +
-          '<div class="dv-chips">' + chips + '</div></div>' +
+          '<div class="dv-chips">' + chips + sc + '</div></div>' +
         '<span class="dv-pill">مستني موافقتك</span>' +
       '</div>' +
       '<div class="dv-dev"><span class="dv-av">' + esc(initial(a.devName || a.devEmail)) + '</span>' +
         '<span>المطور: <b>' + esc(a.devName || 'بدون اسم') + '</b> · <span dir="ltr">' + esc(a.devEmail || '—') + '</span></span></div>' +
+      (SCAN[a.id] && SCAN[a.id].reasons && SCAN[a.id].reasons.length ? '<div class="dv-desc" style="max-height:none"><b>نتيجة الفحص:</b> ' + esc(SCAN[a.id].reasons.slice(0, 3).join(' · ')) + '</div>' : '') +
       (desc ? '<div class="dv-desc" data-desc="' + esc(a.id) + '">' + esc(desc) + '</div>' +
         (longDesc ? '<button class="dv-more" data-dv-more="' + esc(a.id) + '">عرض الوصف كامل</button>' : '') : '') +
       '<div class="dv-acts">' +
