@@ -1,6 +1,7 @@
 name: SEO pages
 
-# بيولّد صفحة بحث ثابتة لكل تطبيق + sitemap.xml كل مرة data.json يتغيّر،
+# بيولّد صفحة بحث ثابتة لكل تطبيق + sitemap.xml + كارت معاينة (og/<id>.jpg)
+# كل مرة data.json يتغيّر،
 # والتطبيقات اللي في seo-noindex.txt (أو اسمها فيه "مهكر/مود") بتتعمل noindex.
 
 on:
@@ -25,6 +26,11 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Install Pillow (for OG preview cards)
+        # لو التسطيب فشل لأي سبب، gen_og بيخرج بكويس والصفحات بتستخدم أيقونة التطبيق
+        run: pip install --quiet pillow || echo "Pillow مش متاح — هنكمّل بالأيقونة"
+      - name: Generate OG preview cards
+        run: python3 scripts/gen_og.py
       - name: Generate app pages and sitemap
         run: python3 scripts/gen_seo.py
       - name: Commit and push if something changed
