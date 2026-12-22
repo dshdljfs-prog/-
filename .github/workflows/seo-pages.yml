@@ -29,8 +29,6 @@ jobs:
       - name: Install Pillow (for OG preview cards)
         # لو التسطيب فشل لأي سبب، gen_og بيخرج بكويس والصفحات بتستخدم أيقونة التطبيق
         run: pip install --quiet pillow || echo "Pillow مش متاح — هنكمّل بالأيقونة"
-      - name: Generate OG preview cards
-        run: python3 scripts/gen_og.py
       - name: Generate app pages and sitemap
         run: python3 scripts/gen_seo.py
       - name: Commit and push if something changed
@@ -42,6 +40,8 @@ jobs:
           for i in 1 2 3 4 5 6; do
             git fetch -q origin main
             git reset --hard -q origin/main
+            # الصور بتتولد بعد الريسيت، وإلا الريسيت بيمسحها قبل الكوميت
+            python3 scripts/gen_og.py
             python3 scripts/gen_seo.py
             git add -A
             if git diff --cached --quiet; then
