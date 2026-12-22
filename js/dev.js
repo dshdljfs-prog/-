@@ -77,6 +77,19 @@
     e.className = 'msg ' + (txt ? 'on ' : '') + (kind || '');
     e.textContent = txt || '';
   }
+  /* رسالة خطأ مفهومة: خطأ قاعدة البيانات مش مشكلة تسجيل دخول، ومابنعرضش الكود للمستخدم */
+  function errText(e) {
+    var code = String((e && e.code) || '');
+    var msg = String((e && e.message) || '');
+    if (code) {
+      if (/permission|insufficient/i.test(code + ' ' + msg))
+        return 'الطلب اترفض من السيرفر (صلاحيات قاعدة البيانات). جرّب تاني بعد شوية، ولو اتكرر كلّم الإدارة.';
+      return 'تعذّر حفظ الطلب في قاعدة البيانات. جرّب تاني بعد شوية.';
+    }
+    if (!msg) return 'تعذّر إرسال الطلب. جرّب تاني.';
+    if (/الملف أكبر|مش APK|تحقق الأمان|الرفع اترفض|تعذّر الاتصال/.test(msg)) return msg;
+    return 'تعذّر إرسال الطلب: ' + msg;
+  }
   function fsize(b) {
     if (!b) return '';
     var mb = b / 1048576;
@@ -444,10 +457,8 @@
       busy = false;
       if (b) { b.disabled = false; b.classList.remove('busy'); }
       if (bar) bar.classList.remove('on');
-      var code = (e && (e.code || e.message)) || '';
-      say('u_msg', /permission|insufficient/i.test(code)
-        ? 'الرفع اترفض من السيرفر. اتأكد إنك مسجل دخول وحاول تاني.'
-        : 'تعذّر إرسال التحديث: ' + code, 'err');
+      try { console.error('dev update submit', e); } catch (x) {}
+      say('u_msg', errText(e), 'err');
     });
   }
   function resetUpdate() {
@@ -579,10 +590,8 @@
     }, function (e) {
       setBusy(false);
       $('bar').classList.remove('on');
-      var code = (e && (e.code || e.message)) || '';
-      say('fmsg', /permission|insufficient/i.test(code)
-        ? 'الرفع اترفض من السيرفر. اتأكد إنك مسجل دخول وحاول تاني.'
-        : 'تعذّر إرسال الطلب: ' + code, 'err');
+      try { console.error('dev submit', e); } catch (x) {}
+      say('fmsg', errText(e), 'err');
     });
   }
 
