@@ -115,9 +115,11 @@
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import {getAuth,GoogleAuthProvider,signInWithPopup,signOut,onAuthStateChanged} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import {getFirestore,doc,getDocFromServer,runTransaction,serverTimestamp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import {initializeAppCheck,ReCaptchaEnterpriseProvider} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app-check.js';
 
 const $=s=>document.querySelector(s);
 const app=initializeApp(window.MS_FIREBASE_CONFIG);
+try{initializeAppCheck(app,{provider:new ReCaptchaEnterpriseProvider('6LeId00uAAAAAItXgVME5hu3vCrrIQKyqmgpf5gb'),isTokenAutoRefreshEnabled:true});}catch(e){console.warn('AppCheck',e)}
 const auth=getAuth(app), db=getFirestore(app);
 let user=null, generation=0, busy=false;
 let S={data:null,tab:'review',sel:{},edits:{},appr:{}};
