@@ -1,0 +1,141 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+بيحوّل روابط ملفات التطبيقات اللي على سيرفر الرفع (boda-devfiles) لأصول على GitHub Releases.
+الملف بيتنزّل على السيرفر (مش على جهاز صاحب المتجر)، بيترفع كـ asset على release خاص بالتطبيق،
+وبعدها الرابط في data.json بيتغيّر لرابط الأصل. لو حصل أي خطأ في تطبيق، الباقي بيكمّل.
+"""
+import json
+import os
+import sys
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+
+REPO = os.environ.get("REPO") or os.environ.get("GITHUB_REPOSITORY", "")
+TOKEN = os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN", "")
+API = "https://api.github.com"
+UPLOADS = "https://uploads.github.com"
+WORKER_PREFIX = "https://boda-devfiles.bod01276461885.workers.dev/f/"
+
+
+def gh(method, url, data=None, headers=None, timeout=600):
+    h = {
+        "Authorization": "Bearer " + TOKEN,
+        "Accept": "application/vnd.github+json",
+        "X-GitHub-Api-Version": "2022-11-28",
+        "User-Agent": "boda-dev-release",
+    }
+    if headers:
+        h.update(headers)
+    req = urllib.request.Request(url, data=data, headers=h, method=method)
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        body = r.read()
+        try:
+            return r.status, json.loads(body.decode() or "{}")
+        except Exception:
+            return r.status, {}
+
+
+def download(url, path):
+    with urllib.request.urlopen(url, timeout=900) as r, open(path, "wb") as f:
+        while True:
+            b = r.read(1 << 20)
+            if not b:
+                break
+            f.write(b)
+    return os.path.getsize(path)
+
+
+def safe(s, n=90):
+    out = "".join(c if (c.isalnum() or c in "-_.") else "_" for c in str(s))
+    return out[:n] or "app.apk"
+
+
+def main():
+    if not REPO or not TOKEN:
+        print("مفيش REPO أو TOKEN", file=sys.stderr)
+        return 1
+    with open("data.json", encoding="utf-8") as f:
+        d = json.load(f)
+    apps = d.get("apps") or []
+    changed = 0
+    for app in apps:
+        url = app.get("url") or ""
+        if not url.startswith(WORKER_PREFIX):
+            continue
+        aid = app.get("id") or "app"
+        raw_name = urllib.parse.unquote(url.rsplit("/", 1)[-1]) or "app.apk"
+        local = "/tmp/%s.apk" % safe(aid, 40)
+        try:
+            size = download(url, local)
+        except Exception as e:
+            print("تعذّر تنزيل %s: %s" % (aid, e), file=sys.stderr)
+            continue
+        tag = "app-" + safe(aid, 40)
+        rel = None
+        try:
+            st, rel = gh("POST", "%s/repos/%s/releases" % (API, REPO), json.dumps({
+                "tag_name": tag,
+                "name": (app.get("name") or aid)[:120],
+                "body": "ملف تطبيق من لوحة المطورين — %s" % aid,
+                "draft": False,
+                "prerelease": False,
+            }).encode("utf-8"), {"Content-Type": "application/json"})
+        except urllib.error.HTTPError as e:
+            if e.code == 422:
+                st, rel = gh("GET", "%s/repos/%s/releases/tags/%s" % (API, REPO, tag))
+            else:
+                print("تعذّر إنشاء الإصدار %s: %s" % (aid, e), file=sys.stderr)
+                continue
+        except Exception as e:
+            print("تعذّر إنشاء الإصدار %s: %s" % (aid, e), file=sys.stderr)
+            continue
+        asset_name = safe(aid + "-" + raw_name, 120)
+        try:
+            with open(local, "rb") as fh:
+                data = fh.read()
+            st, asset = gh(
+                "POST",
+                "%s/repos/%s/releases/%s/assets?name=%s" % (UPLOADS, REPO, rel["id"], urllib.parse.quote(asset_name)),
+                data,
+                {"Content-Type": "application/vnd.android.package-archive"},
+            )
+        except urllib.error.HTTPError as e:
+            if e.code == 422:  # الأصل موجود بالفعل — بنجيب رابطه
+                st, listing = gh("GET", "%s/repos/%s/releases/%s/assets" % (API, REPO, rel["id"]))
+                asset = None
+                for a in listing if isinstance(listing, list) else []:
+                    if a.get("name") == asset_name:
+                        asset = a
+                        break
+                if not asset:
+                    print("الأصل موجود بس مش لاقيه: %s" % aid, file=sys.stderr)
+                    continue
+            else:
+                print("تعذّر رفع الأصل %s: %s" % (aid, e), file=sys.stderr)
+                continue
+        except Exception as e:
+            print("تعذّر رفع الأصل %s: %s" % (aid, e), file=sys.stderr)
+            continue
+        app["url"] = asset.get("browser_download_url") or url
+        app["size"] = ("%.1f" % (size / 1048576.0)).rstrip("0").rstrip(".") + " ميجابايت"
+        app["asset"] = asset_name
+        changed += 1
+        print("اتنقل %s → %s (%d بايت)" % (aid, app["url"], size))
+        try:
+            os.remove(local)
+        except OSError:
+            pass
+    if changed:
+        with open("data.json", "w", encoding="utf-8") as f:
+            json.dump(d, f, ensure_ascii=False, indent=1)
+        print("اتحدّث data.json — %d تطبيق" % changed)
+    else:
+        print("مفيش ملفات محتاجة نقل")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
