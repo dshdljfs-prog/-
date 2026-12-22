@@ -1,0 +1,101 @@
+{
+ "id": "RQcqpXu7WZfpDTyI9KaT",
+ "name": "Almushaf_المصحف",
+ "url": "https://boda-devfiles.bod01276461885.workers.dev/f/deb7329b667549488d26/app-release.apk",
+ "at": 1797978543819,
+ "bytes": 2081780,
+ "sha256": "30cf9a8bd40cdb93848bc362f9408c6deabe8a048c1660990daa0614d926736d",
+ "verdict": "uncertain",
+ "reasons": [
+  "دومينات مكتوبة جوه الكود: ads.webintoapp.com، install.webintoapp.com، webintoapp.com، www.webintoapp.com",
+  "2 مكوّن مصدَّر (exported) — أي تطبيق تاني يقدر يناديه"
+ ],
+ "details": [
+  "دومينات مكتوبة جوه الكود: ads.webintoapp.com، install.webintoapp.com، webintoapp.com، www.webintoapp.com",
+  "2 مكوّن مصدَّر (exported) — أي تطبيق تاني يقدر يناديه"
+ ],
+ "facts": {
+  "permissions": [
+   "android.permission.INTERNET",
+   "android.permission.ACCESS_NETWORK_STATE",
+   "android.permission.POST_NOTIFICATIONS",
+   "com.ahmedsabry.mushaf.pro.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+  ],
+  "dangerousPermissions": [
+   {
+    "name": "android.permission.INTERNET",
+    "why": "الإنترنت"
+   },
+   {
+    "name": "android.permission.ACCESS_NETWORK_STATE",
+    "why": "حالة الشبكة"
+   },
+   {
+    "name": "android.permission.POST_NOTIFICATIONS",
+    "why": "الإشعارات"
+   }
+  ],
+  "components": [
+   {
+    "type": "provider",
+    "name": "androidx.core.content.FileProvider",
+    "exported": "false"
+   },
+   {
+    "type": "activity",
+    "name": "com.ahmedsabry.mushaf.pro.MainActivity",
+    "exported": "true"
+   },
+   {
+    "type": "provider",
+    "name": "androidx.startup.InitializationProvider",
+    "exported": "false"
+   },
+   {
+    "type": "receiver",
+    "name": "androidx.profileinstaller.ProfileInstallReceiver",
+    "exported": "true"
+   }
+  ],
+  "exported": [
+   {
+    "type": "activity",
+    "name": "com.ahmedsabry.mushaf.pro.MainActivity",
+    "exported": "true"
+   },
+   {
+    "type": "receiver",
+    "name": "androidx.profileinstaller.ProfileInstallReceiver",
+    "exported": "true"
+   }
+  ],
+  "urls": [
+   "ads.webintoapp.com",
+   "install.webintoapp.com",
+   "webintoapp.com",
+   "www.webintoapp.com"
+  ],
+  "ips": [],
+  "keys": [],
+  "dynamic": false,
+  "isApk": true,
+  "hasDex": true,
+  "cert": {
+   "sha256": "1d7d48e3db93b52bc0eedb1b6957cc897005120da9217b7fe45b97ce61631f1d",
+   "subject": "Egypt1 | Al Buhayrah1 | My Company1 | My Company1 | My Company1 | My Company0 ",
+   "scheme": "v2/v3",
+   "debug": false
+  },
+  "entries": 386,
+  "package": "com.ahmedsabry.mushaf.pro",
+  "versionName": "1.0",
+  "versionCode": "10000",
+  "bundledDex": [],
+  "highRisk": []
+ },
+ "vt": {
+  "unknown": true,
+  "malicious": 0,
+  "total": 0
+ }
+}
