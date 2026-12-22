@@ -54,6 +54,23 @@
    "asset": "mxz7v5gdkn5-app-release.apk"
   },
   {
+   "id": "mxz7x1bsqg4",
+   "name": "اختبار السحب 3",
+   "cat": "تطبيقات",
+   "ver": "1.0",
+   "size": "1 كيلوبايت",
+   "desc": "طلب تجريبي ثالث للتأكد من سلامة مسار النشر بعد إضافة src.",
+   "url": "https://boda-devfiles.bod01276461885.workers.dev/f/fa9f74dc2be24f7ab6c0/withdraw-test3.apk",
+   "src": "https://boda-devfiles.bod01276461885.workers.dev/f/fa9f74dc2be24f7ab6c0/withdraw-test3.apk",
+   "icon": "",
+   "shots": [],
+   "yt": "",
+   "date": 1797975042040,
+   "feat": false,
+   "rel": 0,
+   "dev": "dshdljfs@gmail.com"
+  },
+  {
    "id": "mxypjfh8923",
    "name": "Code Plus",
    "cat": "تطبيقات",
@@ -261,7 +278,7 @@
    "color": "#ff0000"
   }
  ],
- "ver": 1797974954733,
+ "ver": 1797975042668,
  "sections": [],
  "bans": [],
  "admins": [
