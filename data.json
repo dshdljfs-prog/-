@@ -36,6 +36,22 @@
  },
  "apps": [
   {
+   "id": "mxynupjzzmy",
+   "name": "اختبار ملف كبير",
+   "cat": "تطبيقات",
+   "ver": "1.0",
+   "size": "250 ميجابايت",
+   "desc": "اختبار رفع ملف 250 ميجا للتأكد إن المتجر بيستقبل التطبيقات الكبيرة من غير حد أقصى صغير.",
+   "url": "https://boda-devfiles.bod01276461885.workers.dev/f/fa5ae12a02164f74a5aa/big-test-250.apk",
+   "icon": "",
+   "shots": [],
+   "yt": "",
+   "date": 1797941341151,
+   "feat": false,
+   "rel": 0,
+   "dev": "dshdljfs@gmail.com"
+  },
+  {
    "shots": [],
    "name": "Budah Chat",
    "cat": "تطبيقات",
@@ -226,7 +242,7 @@
    "color": "#ff0000"
   }
  ],
- "ver": 1797940114372,
+ "ver": 1797941341282,
  "sections": [],
  "bans": [],
  "admins": [
