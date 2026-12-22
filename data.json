@@ -58,9 +58,9 @@
    "name": "اختبار السحب 3",
    "cat": "تطبيقات",
    "ver": "1.0",
-   "size": "1 كيلوبايت",
+   "size": "0 ميجابايت",
    "desc": "طلب تجريبي ثالث للتأكد من سلامة مسار النشر بعد إضافة src.",
-   "url": "https://boda-devfiles.bod01276461885.workers.dev/f/fa9f74dc2be24f7ab6c0/withdraw-test3.apk",
+   "url": "https://github.com/dshdljfs-prog/-/releases/download/app-mxz7x1bsqg4/mxz7x1bsqg4-withdraw-test3.apk",
    "src": "https://boda-devfiles.bod01276461885.workers.dev/f/fa9f74dc2be24f7ab6c0/withdraw-test3.apk",
    "icon": "",
    "shots": [],
@@ -68,7 +68,8 @@
    "date": 1797975042040,
    "feat": false,
    "rel": 0,
-   "dev": "dshdljfs@gmail.com"
+   "dev": "dshdljfs@gmail.com",
+   "asset": "mxz7x1bsqg4-withdraw-test3.apk"
   },
   {
    "id": "mxypjfh8923",
