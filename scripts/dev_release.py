@@ -39,7 +39,11 @@ def gh(method, url, data=None, headers=None, timeout=600):
 
 
 def download(url, path):
-    with urllib.request.urlopen(url, timeout=900) as r, open(path, "wb") as f:
+    # سيرفر الرفع (Cloudflare) بيرفض الطلبات اللي من غير User-Agent بتاع متصفح
+    req = urllib.request.Request(url, headers={
+        "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120 Safari/537.36"
+    })
+    with urllib.request.urlopen(req, timeout=900) as r, open(path, "wb") as f:
         while True:
             b = r.read(1 << 20)
             if not b:
@@ -61,6 +65,7 @@ def main():
         d = json.load(f)
     apps = d.get("apps") or []
     changed = 0
+    failed = 0
     for app in apps:
         url = app.get("url") or ""
         if not url.startswith(WORKER_PREFIX):
@@ -72,6 +77,7 @@ def main():
             size = download(url, local)
         except Exception as e:
             print("تعذّر تنزيل %s: %s" % (aid, e), file=sys.stderr)
+            failed += 1
             continue
         tag = "app-" + safe(aid, 40)
         rel = None
@@ -88,9 +94,11 @@ def main():
                 st, rel = gh("GET", "%s/repos/%s/releases/tags/%s" % (API, REPO, tag))
             else:
                 print("تعذّر إنشاء الإصدار %s: %s" % (aid, e), file=sys.stderr)
+                failed += 1
                 continue
         except Exception as e:
             print("تعذّر إنشاء الإصدار %s: %s" % (aid, e), file=sys.stderr)
+            failed += 1
             continue
         asset_name = safe(aid + "-" + raw_name, 120)
         try:
@@ -113,12 +121,15 @@ def main():
                         break
                 if not asset:
                     print("الأصل موجود بس مش لاقيه: %s" % aid, file=sys.stderr)
+                    failed += 1
                     continue
             else:
                 print("تعذّر رفع الأصل %s: %s" % (aid, e), file=sys.stderr)
+                failed += 1
                 continue
         except Exception as e:
             print("تعذّر رفع الأصل %s: %s" % (aid, e), file=sys.stderr)
+            failed += 1
             continue
         app["url"] = asset.get("browser_download_url") or url
         app["size"] = ("%.1f" % (size / 1048576.0)).rstrip("0").rstrip(".") + " ميجابايت"
@@ -135,6 +146,9 @@ def main():
         print("اتحدّث data.json — %d تطبيق" % changed)
     else:
         print("مفيش ملفات محتاجة نقل")
+    if failed:
+        print("فشل %d تطبيق" % failed, file=sys.stderr)
+        return 1
     return 0
 
 
