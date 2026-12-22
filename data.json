@@ -36,40 +36,6 @@
  },
  "apps": [
   {
-   "id": "mxypt56r7op",
-   "name": "اختبار التبويب",
-   "cat": "تطبيقات",
-   "ver": "1.0",
-   "size": "2 ميجابايت",
-   "desc": "طلب تجريبي صغير للتأكد إن الطلبات بتوصل لتبويب المطورين في لوحة التحكم وبتنشر صح.",
-   "url": "https://github.com/dshdljfs-prog/-/releases/download/app-mxypt56r7op/mxypt56r7op-tab-test.apk",
-   "icon": "",
-   "shots": [],
-   "yt": "",
-   "date": 1797944627331,
-   "feat": false,
-   "rel": 0,
-   "dev": "dshdljfs@gmail.com",
-   "asset": "mxypt56r7op-tab-test.apk"
-  },
-  {
-   "id": "mxyputome62",
-   "name": "اختبار التبويب",
-   "cat": "تطبيقات",
-   "ver": "1.0",
-   "size": "2 ميجابايت",
-   "desc": "طلب تجريبي صغير للتأكد إن الطلبات بتوصل لتبويب المطورين في لوحة التحكم وبتنشر صح.",
-   "url": "https://github.com/dshdljfs-prog/-/releases/download/app-mxyputome62/mxyputome62-tab-test.apk",
-   "icon": "",
-   "shots": [],
-   "yt": "",
-   "date": 1797944705734,
-   "feat": false,
-   "rel": 0,
-   "dev": "dshdljfs@gmail.com",
-   "asset": "mxyputome62-tab-test.apk"
-  },
-  {
    "id": "mxypjfh8923",
    "name": "Code Plus",
    "cat": "تطبيقات",
@@ -277,7 +243,7 @@
    "color": "#ff0000"
   }
  ],
- "ver": 1797944705954,
+ "ver": 1797944744365,
  "sections": [],
  "bans": [],
  "admins": [
