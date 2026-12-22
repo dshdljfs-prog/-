@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://accounts.google.com https://www.google.com/recaptcha/ https://apis.google.com; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https:; connect-src 'self' https://*.googleapis.com https://*.firebaseapp.com https://*.firebaseio.com https://www.google.com/recaptcha/ https://content-firebaseappcheck.googleapis.com https://firebaseappcheck.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; frame-src https://accounts.google.com https://*.firebaseapp.com https://www.google.com/recaptcha/; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="X-Content-Type-Options" content="nosniff">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>لوحة تحكم المطورين — متجر بوده المكسيكي</title>
+<meta name="description" content="انشر تطبيقك على متجر بوده المكسيكي: ارفع التطبيق من لوحة المطورين، وبعد مراجعة الإدارة يظهر في المتجر للناس.">
+<meta name="robots" content="index,follow">
+<link rel="icon" href="favicon.ico">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+:root{--gold:#fbbf24;--gold2:#d97706;--txt:#fff3d6;--mut:#c9b892;--line:#f59e0b33;--card:#171208;--ok:#22c55e;--warn:#f59e0b;--bad:#ef4444;--a:#9b3fc4}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(1200px 600px at 50% -10%,#241a06,#0d0b08 60%);color:var(--txt);font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;line-height:1.75;-webkit-text-size-adjust:100%;padding-bottom:30px}
+a{color:var(--gold)}
+.top{position:sticky;top:0;z-index:9;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 16px;background:#0d0b08e6;backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.top b{font-size:.95rem;color:var(--gold)}
+.top a{font-size:.85rem;text-decoration:none;border:1px solid var(--line);border-radius:99px;padding:5px 12px;color:var(--txt)}
+.wrap{max-width:680px;margin:0 auto;padding:14px 16px 10px}
+header{text-align:center;padding:6px 0 2px}
+h1{margin:6px 0;font-size:1.45rem;color:var(--gold);line-height:1.4}
+.lead{margin:0 auto;max-width:34rem;color:var(--mut);font-size:.93rem}
+.card{background:linear-gradient(160deg,#171208,#1f1708);border:1px solid var(--line);border-radius:18px;padding:16px;margin:14px 0}
+.card h2{margin:0 0 6px;font-size:1.05rem;color:var(--gold);line-height:1.5}
+label{display:block;font-size:.86rem;color:var(--mut);margin:10px 0 4px}
+input,textarea,select{width:100%;background:#0f0c06;border:1px solid var(--line);border-radius:12px;color:var(--txt);padding:11px 12px;font:inherit;font-size:.95rem}
+input:focus,textarea:focus,select:focus{outline:2px solid #fbbf2455;border-color:var(--gold)}
+textarea{min-height:110px;resize:vertical}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.row>*{flex:1 1 140px;min-width:0}
+.btn{display:inline-block;width:100%;margin-top:14px;background:linear-gradient(90deg,var(--gold),var(--gold2));color:#1a1205;border:0;border-radius:14px;padding:13px;font-size:1rem;font-weight:800;cursor:pointer}
+.btn:disabled{opacity:.55;cursor:default}
+.btn.ol{background:transparent;border:1px solid var(--gold);color:var(--gold);font-weight:700}
+.btn.sm{width:auto;padding:8px 14px;font-size:.85rem;margin-top:8px}
+.pick{border:1px dashed var(--line);border-radius:12px;padding:10px;display:flex;align-items:center;gap:10px;font-size:.86rem;color:var(--mut);cursor:pointer}
+.pick img{width:52px;height:52px;border-radius:12px;object-fit:cover;flex:none}
+.pick b{color:var(--txt);font-weight:600}
+.msg{margin-top:10px;font-size:.88rem;border-radius:10px;padding:8px 10px;display:none}
+.msg.on{display:block}
+.msg.err{background:#ef444422;border:1px solid #ef444466;color:#fecaca}
+.msg.ok{background:#22c55e22;border:1px solid #22c55e66;color:#bbf7d0}
+.msg.info{background:#fbbf2418;border:1px solid #fbbf2455;color:#fde68a}
+.bar{height:8px;border-radius:99px;background:#ffffff14;overflow:hidden;margin-top:10px;display:none}
+.bar.on{display:block}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--gold),var(--gold2));transition:width .25s}
+.app{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-top:1px solid var(--line)}
+.app:first-of-type{border-top:0}
+.app img{width:52px;height:52px;border-radius:12px;object-fit:cover;flex:none;background:#ffffff10}
+.app .t{flex:1;min-width:0}
+.app .t b{display:block;font-size:.95rem}
+.app .t small{display:block;color:var(--mut);font-size:.8rem}
+.chip{display:inline-block;border-radius:99px;padding:2px 10px;font-size:.76rem;font-weight:700;border:1px solid}
+.chip.p{color:#fde68a;border-color:#fbbf2466;background:#fbbf241a}
+.chip.a{color:#bbf7d0;border-color:#22c55e66;background:#22c55e1a}
+.chip.r{color:#fecaca;border-color:#ef444466;background:#ef44441a}
+.empty{color:var(--mut);font-size:.9rem;text-align:center;padding:14px 0}
+.who{display:flex;align-items:center;gap:10px;font-size:.88rem;color:var(--mut);margin-bottom:6px}
+.who img{width:32px;height:32px;border-radius:50%}
+.note{color:var(--mut);font-size:.8rem;margin-top:8px}
+footer{color:var(--mut);font-size:.8rem;text-align:center;margin-top:18px}
+.steps{font-size:.88rem;color:var(--mut);padding-inline-start:18px;margin:8px 0 0}
+.steps li{margin:3px 0}
+.hide{display:none!important}
+</style>
+</head>
+<body>
+<div class="top"><b>متجر بوده المكسيكي</b><a href="./">الرجوع للمتجر</a></div>
+<div class="wrap">
+<header>
+  <h1>لوحة تحكم المطورين</h1>
+  <p class="lead">ارفع تطبيقك على متجر بوده المكسيكي. كل تطبيق بيتراجع من الإدارة الأول، وبعد الموافقة بس بيظهر للناس في المتجر.</p>
+</header>
+
+<!-- مش مسجل دخول -->
+<section class="card" id="gate">
+  <h2>سجّل دخولك الأول</h2>
+  <p class="note" style="margin-top:0">تسجيل الدخول بحساب جوجل، عشان نعرف مين صاحب كل تطبيق وتقدر تتابع حالة طلبك.</p>
+  <button class="btn" id="signin" data-msa-in>تسجيل الدخول بحساب جوجل</button>
+  <div class="msg" id="gateMsg"></div>
+</section>
+
+<!-- مسجل دخول -->
+<section id="app" class="hide">
+  <div class="card">
+    <div class="who"><img id="uph" alt="" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'/%3E"><span id="uem"></span><button class="btn ol sm" id="signout" style="margin-inline-start:auto">خروج</button></div>
+    <div class="msg info on" id="rule">تطبيقك بيظهر في المتجر بعد موافقة إدارة المتجر، وتقدر تتابع الحالة من «تطبيقاتي» تحت.</div>
+  </div>
+
+  <div class="card">
+    <h2 id="formTitle">انشر تطبيق جديد</h2>
+    <label for="f_name">اسم التطبيق</label>
+    <input id="f_name" maxlength="60" placeholder="مثال: آلة حاسبة ذكية">
+    <div class="row">
+      <div><label for="f_cat">التصنيف</label><select id="f_cat"></select></div>
+      <div><label for="f_ver">الإصدار</label><input id="f_ver" maxlength="20" placeholder="1.0" dir="ltr"></div>
+    </div>
+    <label for="f_desc">وصف التطبيق</label>
+    <textarea id="f_desc" maxlength="4000" placeholder="اكتب وظيفة التطبيق ومميزاته في سطرين أو أكتر (20 حرف على الأقل)."></textarea>
+    <label>أيقونة التطبيق (صورة مربعة)</label>
+    <label class="pick" for="f_icon"><img id="ipv" alt="" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'/%3E"><span id="ipvTxt"><b>اختار صورة</b> من جهازك</span></label>
+    <input id="f_icon" type="file" accept="image/*" class="hide">
+    <label for="f_apk">ملف التطبيق (APK)</label>
+    <label class="pick" for="f_apk"><span id="apkTxt"><b>اختار ملف APK</b> من جهازك (لحد 15 ميجا)</span></label>
+    <input id="f_apk" type="file" accept=".apk,application/vnd.android.package-archive" class="hide">
+    <label for="f_link">أو رابط تحميل مباشر (لو ملفك أكبر من 15 ميجا)</label>
+    <input id="f_link" dir="ltr" maxlength="400" placeholder="https://.../app.apk">
+    <div class="row">
+      <div><label for="f_yt">رابط شرح على يوتيوب (اختياري)</label><input id="f_yt" dir="ltr" maxlength="200" placeholder="https://youtu.be/..."></div>
+    </div>
+    <div class="msg" id="fmsg"></div>
+    <div class="bar" id="bar"><i id="barI"></i></div>
+    <button class="btn" id="send">ابعت التطبيق للمراجعة</button>
+    <p class="note">بتبعت التطبيق مرة واحدة؛ لو عايز تعدّل بعد الرفض، امسح الطلب وارفع نسخة جديدة.</p>
+  </div>
+
+  <div class="card">
+    <h2>تطبيقاتي</h2>
+    <div id="mine"><div class="empty">جاري التحميل…</div></div>
+  </div>
+</section>
+
+<footer>© 2026 متجر بوده المكسيكي — <a href="about.html">عن بوده المكسيكي</a> · <a href="./">المتجر</a></footer>
+</div>
+<script src="firebase-config.js?v=20261207b"></script>
+<script src="appcheck.js?v=1"></script>
+<script src="auth.js?v=20261207i"></script>
+<script src="js/dev.js?v=1"></script>
+</body>
+</html>
