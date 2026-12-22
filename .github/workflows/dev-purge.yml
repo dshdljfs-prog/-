@@ -1,0 +1,39 @@
+name: Dev purge
+
+# بيمسح إصدارات (releases) التطبيقات اللي اتشالت من الكتالوج.
+# بيشتغل تلقائيًا على أي تعديل في data.json، وكمان يدويًا مع dry=1 للتجربة.
+# الهدف: التطبيق اللي بيتسحب من اللوحة ملفه يقف قابل للتحميل على طول.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - data.json
+  workflow_dispatch:
+    inputs:
+      dry:
+        description: "1 = اعرض اللي هيتمسح من غير ما تمسح"
+        required: false
+        default: "0"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: dev-purge
+  cancel-in-progress: false
+
+jobs:
+  purge:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Purge releases for apps no longer in data.json
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          DRY: ${{ github.event.inputs.dry || '0' }}
+        run: python3 scripts/dev_purge.py
