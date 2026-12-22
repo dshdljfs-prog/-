@@ -40,16 +40,17 @@
    "name": "اختبار السحب",
    "cat": "تطبيقات",
    "ver": "1.0",
-   "size": "1 كيلوبايت",
+   "size": "0 ميجابايت",
    "desc": "طلب تجريبي للتأكد من إمكانية سحب التطبيق بعد نشره.",
-   "url": "https://boda-devfiles.bod01276461885.workers.dev/f/25235f877afc40afbb71/withdraw-test.apk",
+   "url": "https://github.com/dshdljfs-prog/-/releases/download/app-mxz6xvusxg0/mxz6xvusxg0-withdraw-test.apk",
    "icon": "",
    "shots": [],
    "yt": "",
    "date": 1797973401988,
    "feat": false,
    "rel": 0,
-   "dev": "dshdljfs@gmail.com"
+   "dev": "dshdljfs@gmail.com",
+   "asset": "mxz6xvusxg0-withdraw-test.apk"
   },
   {
    "id": "mxypjfh8923",
