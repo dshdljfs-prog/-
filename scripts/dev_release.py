@@ -5,6 +5,7 @@
 الملف بيتنزّل على السيرفر (مش على جهاز صاحب المتجر)، بيترفع كـ asset على release خاص بالتطبيق،
 وبعدها الرابط في data.json بيتغيّر لرابط الأصل. لو حصل أي خطأ في تطبيق، الباقي بيكمّل.
 """
+import base64
 import json
 import os
 import sys
@@ -57,6 +58,50 @@ def safe(s, n=90):
     return out[:n] or "app.apk"
 
 
+def apply_moves(moves):
+    """بيحدّث روابط الملفات في data.json على المستودع مباشرة (commit عبر API)."""
+    for attempt in range(8):
+        try:
+            st, cur = gh("GET", "%s/repos/%s/contents/data.json?ref=main" % (API, REPO))
+        except Exception as e:
+            print("تعذّر قراءة data.json: %s" % e, file=sys.stderr)
+            time.sleep(3)
+            continue
+        raw = base64.b64decode(cur.get("content") or "")
+        try:
+            d = json.loads(raw.decode("utf-8"))
+        except Exception as e:
+            print("data.json مش مقروء: %s" % e, file=sys.stderr)
+            time.sleep(3)
+            continue
+        hit = 0
+        for app in d.get("apps") or []:
+            m = moves.get(app.get("id"))
+            if m and str(app.get("url") or "").startswith(WORKER_PREFIX):
+                app.update(m)
+                hit += 1
+        if not hit:
+            print("data.json محدّث بالفعل")
+            return True
+        payload = json.dumps({
+            "message": "Dev releases: نقل ملفات المطورين إلى GitHub Releases",
+            "content": base64.b64encode(json.dumps(d, ensure_ascii=False, indent=1).encode("utf-8")).decode(),
+            "sha": cur.get("sha"),
+            "branch": "main",
+        }).encode("utf-8")
+        try:
+            gh("PUT", "%s/repos/%s/contents/data.json" % (API, REPO), payload, {"Content-Type": "application/json"})
+            print("data.json اتحدّث — %d تطبيق" % hit)
+            return True
+        except urllib.error.HTTPError as e:
+            print("محاولة %d فشلت: %s" % (attempt + 1, e), file=sys.stderr)
+            time.sleep(4)
+        except Exception as e:
+            print("محاولة %d فشلت: %s" % (attempt + 1, e), file=sys.stderr)
+            time.sleep(4)
+    return False
+
+
 def main():
     if not REPO or not TOKEN:
         print("مفيش REPO أو TOKEN", file=sys.stderr)
@@ -66,6 +111,7 @@ def main():
     apps = d.get("apps") or []
     changed = 0
     failed = 0
+    moves = {}
     for app in apps:
         url = app.get("url") or ""
         if not url.startswith(WORKER_PREFIX):
@@ -134,16 +180,17 @@ def main():
         app["url"] = asset.get("browser_download_url") or url
         app["size"] = ("%.1f" % (size / 1048576.0)).rstrip("0").rstrip(".") + " ميجابايت"
         app["asset"] = asset_name
+        moves[aid] = {"url": app["url"], "size": app["size"], "asset": asset_name}
         changed += 1
         print("اتنقل %s → %s (%d بايت)" % (aid, app["url"], size))
         try:
             os.remove(local)
         except OSError:
             pass
-    if changed:
-        with open("data.json", "w", encoding="utf-8") as f:
-            json.dump(d, f, ensure_ascii=False, indent=1)
-        print("اتحدّث data.json — %d تطبيق" % changed)
+    if moves:
+        # بنحدّث data.json من خلال GitHub API (بيتجنّب تعارض الدفع مع بقية الوركفلوات)
+        if not apply_moves(moves):
+            failed += 1
     else:
         print("مفيش ملفات محتاجة نقل")
     if failed:
