@@ -169,18 +169,25 @@ async function openSeal(txt){var pr=PRIVK;if(!pr)return null;var o=JSON.parse(tx
 var TS_KEY='0x4AAAAAAG8ULPQLu2Xd3W29';
 function tsToken(){
  return new Promise(function(res){
-  var done=false,fin=function(t){if(done)return;done=true;res(t||'')};
-  try{
-   if(!window.turnstile)return fin('');
-   var d=document.createElement('div');
-   d.style.cssText='position:fixed;right:10px;bottom:10px;z-index:99999';
-   document.body.appendChild(d);
-   var id=turnstile.render(d,{sitekey:TS_KEY,appearance:'interaction-only',
-    callback:function(t){fin(t);setTimeout(function(){try{turnstile.remove(id)}catch(e){}try{d.remove()}catch(e){}},2000)},
-    'error-callback':function(){fin('')},
-    'timeout-callback':function(){fin('')}});
-   setTimeout(function(){fin('')},15000);
-  }catch(e){fin('')}
+  var done=false,t0=Date.now();
+  function fin(t){if(done)return;done=true;res(t||'')}
+  (function wait(){
+   if(done)return;
+   try{
+    if(!window.turnstile){
+     if(Date.now()-t0>4000)return fin('');
+     return setTimeout(wait,200);
+    }
+    var d=document.createElement('div');
+    d.style.cssText='position:fixed;right:10px;bottom:10px;z-index:99999';
+    document.body.appendChild(d);
+    var id=turnstile.render(d,{sitekey:TS_KEY,appearance:'interaction-only',
+     callback:function(t){fin(t);setTimeout(function(){try{turnstile.remove(id)}catch(e){}try{d.remove()}catch(e){}},2000)},
+     'error-callback':function(){fin('')},
+     'timeout-callback':function(){fin('')}});
+    setTimeout(function(){fin('')},15000);
+   }catch(e){fin('')}
+  })();
  });
 }
 var ADM_TOK=null;
