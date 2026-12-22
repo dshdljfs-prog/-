@@ -39,11 +39,11 @@
    "id": "mxz7v5gdkn5",
    "name": "Almushaf_المصحف",
    "cat": "تطبيقات",
-   "ver": "1.0",
-   "size": "7.9 ميجابايت",
+   "ver": "1.1",
+   "size": "2 ميجابايت",
    "desc": "تطبيق قران كريم وبه اذكار وتلاوت صوتيه التطبيق يعمل بدون نت ولكن التلاوة الصوتيه يمكنك تشغيلها باستخدام النت ويمكنك تنزيلها لسماعها بدون نت بعد ذلك",
-   "url": "https://github.com/dshdljfs-prog/-/releases/download/app-mxz7v5gdkn5/mxz7v5gdkn5-app-release.apk",
-   "src": "https://boda-devfiles.bod01276461885.workers.dev/f/a561fb9b9bc54074a34c/app-release.apk",
+   "url": "https://boda-devfiles.bod01276461885.workers.dev/f/deb7329b667549488d26/app-release.apk",
+   "src": "https://boda-devfiles.bod01276461885.workers.dev/f/deb7329b667549488d26/app-release.apk",
    "icon": "uploads/dev-q76YKRHKkQzMu7lNzZGQ-icon.jpg",
    "shots": [],
    "yt": "",
@@ -51,7 +51,10 @@
    "feat": false,
    "rel": 0,
    "dev": "ahmedsabry1413@gmail.com",
-   "asset": "mxz7v5gdkn5-app-release.apk"
+   "asset": "",
+   "updAt": 1797978852221,
+   "prevVer": "1.0",
+   "whatsNew": "تطبيق قران كريم يعمل بدون نت"
   },
   {
    "id": "mxypjfh8923",
@@ -261,7 +264,7 @@
    "color": "#ff0000"
   }
  ],
- "ver": 1797978494543,
+ "ver": 1797978852899,
  "sections": [],
  "bans": [],
  "admins": [
