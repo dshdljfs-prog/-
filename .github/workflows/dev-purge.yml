@@ -36,4 +36,5 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
           DRY: ${{ github.event.inputs.dry || '0' }}
+          UPLOAD_KEY: ${{ secrets.UPLOAD_DEL_KEY }}
         run: python3 scripts/dev_purge.py
