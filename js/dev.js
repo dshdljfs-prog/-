@@ -219,7 +219,7 @@
     if (st === 'rejected') return { c: 'r', t: 'مرفوض' };
     return { c: 'p', t: 'قيد المراجعة' };
   }
-  function appLink(id) { return 'https://dshdljfs-prog.github.io/-/#app=' + encodeURIComponent(id); }
+  function appLink(id) { return 'https://dshdljfs-prog.github.io/-/app/' + encodeURIComponent(id) + '/'; }
 
   function emptyBox(icon, title, sub) {
     return '<div class="empty"><div class="ei">' + icon + '</div><b>' + esc(title) + '</b><small>' + esc(sub) + '</small></div>';
@@ -281,6 +281,14 @@
 
   function renderMine(list) {
     var box = $('mine');
+    /* اسم المطور: آخر اسم محفوظ في طلباته، وإلا اسم حساب جوجل */
+    var saved = '';
+    for (var k = 0; k < list.length; k++) { if (list[k] && String(list[k].devName || '').trim()) { saved = String(list[k].devName).trim(); break; } }
+    if (!saved) saved = (U && U.displayName) || '';
+    ['f_dev', 'd_name'].forEach(function (i) {
+      var el = $(i);
+      if (el && !el.value && saved) el.value = saved;
+    });
     if (!list.length) {
       box.innerHTML = emptyBox(
         '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
@@ -325,6 +333,35 @@
       loadScans(out);
     }, function (e) {
       if (box) box.innerHTML = emptyBox('!', 'تعذّر تحميل تطبيقاتك', (e && (e.code || e.message)) || 'جرّب تحديث الصفحة');
+    });
+  }
+
+  /* ---------- حفظ اسم المطور على كل تطبيقاته ---------- */
+  function saveName() {
+    if (!U || busy) return;
+    var nm = (($('d_name') && $('d_name').value) || '').trim().replace(/\s+/g, ' ').slice(0, 40);
+    if (!nm) { say('d_msg', 'اكتب الاسم الأول', 'err'); return; }
+    busy = true;
+    bootFs().then(function () {
+      return db().collection('devApps').where('devUid', '==', U.uid).get();
+    }).then(function (qs) {
+      var jobs = [], approved = 0;
+      qs.forEach(function (d) {
+        var v = d.data() || {};
+        if (v.status === 'approved') approved++;
+        jobs.push(d.ref.update({ devName: nm }));
+      });
+      if (!jobs.length) throw new Error('مفيش تطبيقات ليك لسه — الاسم هيتحفظ مع أول تطبيق');
+      return Promise.all(jobs).then(function () { return approved; });
+    }).then(function (approved) {
+      busy = false;
+      if ($('f_dev')) $('f_dev').value = nm;
+      say('d_msg', approved
+        ? 'الاسم اتحفظ على ' + approved + ' تطبيق منشور. هيظهر في المتجر بعد ما الإدارة تحدّث الصفحة.'
+        : 'الاسم اتحفظ، وهيبقى على تطبيقاتك الجديدة.', 'ok');
+    }, function (e) {
+      busy = false;
+      say('d_msg', (e && (e.message || e.code)) || 'تعذّر الحفظ', 'err');
     });
   }
 
@@ -373,6 +410,7 @@
     var cat = $('f_cat').value || '';
     var ver = ($('f_ver').value || '').trim();
     var desc = ($('f_desc').value || '').trim();
+    var devName = (($('f_dev') && $('f_dev').value) || '').trim().replace(/\s+/g, ' ').slice(0, 40);
     var yt = ($('f_yt').value || '').trim();
     var link = ($('f_link').value || '').trim();
     var bad = validate(name, cat, desc, apkFile, link);
@@ -403,7 +441,7 @@
         yt: yt,
         apkUrl: apkUrl, apkName: apkFile ? apkFile.name.slice(0, 120) : '', apkSize: apkSize,
         apkChunks: 0,
-        devUid: U.uid, devEmail: U.email || '', devName: U.displayName || '',
+        devUid: U.uid, devEmail: U.email || '', devName: devName || U.displayName || '',
         status: 'pending', note: '', appId: '',
         ts: Date.now(), decidedAt: 0
       });
@@ -505,6 +543,8 @@
     });
 
     $('send').addEventListener('click', send);
+    if ($('d_save')) $('d_save').addEventListener('click', saveName);
+    if ($('d_name')) $('d_name').addEventListener('input', function () { var c = $('d_cnt'); if (c) c.textContent = this.value.length + ' / 40'; });
 
     $('mine').addEventListener('click', function (e) {
       var b = e.target.closest('[data-del]');

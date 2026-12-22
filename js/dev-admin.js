@@ -284,6 +284,36 @@
     return String(s || 'app').replace(/[^\w.\-]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 40) || 'app';
   }
 
+  /* المطور بيعدّل اسمه من صفحته، والاسم بيتحفظ في طلبه — هنا بنوصّله لتطبيقات المتجر */
+  function syncNames() {
+    var A = api(); if (!A || !A.need('pub')) return;
+    if (BUSY) return;
+    BUSY = true;
+    msg('بنحدّث أسماء المطورين…', 1);
+    db().collection('devApps').where('status', '==', 'approved').get().then(function (qs) {
+      var ST = A.st(), todo = [];
+      qs.forEach(function (d) {
+        var v = d.data() || {};
+        var nm = String(v.devName || '').trim();
+        if (!v.appId || !nm) return;
+        var ap = (ST.apps || []).filter(function (x) { return x.id === v.appId; })[0];
+        if (!ap || ap.devName === nm) return;
+        todo.push({ id: v.appId, nm: nm });
+      });
+      if (!todo.length) { BUSY = false; msg('كل الأسماء محدّثة بالفعل', 1); return; }
+      A.commit(function () {
+        var S2 = A.st();
+        todo.forEach(function (t) {
+          var ap = (S2.apps || []).filter(function (x) { return x.id === t.id; })[0];
+          if (ap) ap.devName = t.nm;
+        });
+      }).then(function (ok) {
+        BUSY = false;
+        msg(ok ? ('اتحدّث اسم المطور على ' + todo.length + ' تطبيق في المتجر') : 'فشل التحديث — اتأكد إنك داخل بحساب المدير', ok);
+      }, function () { BUSY = false; msg('فشل تحديث أسماء المطورين'); });
+    }, function () { BUSY = false; msg('تعذّر قراءة طلبات المطورين'); });
+  }
+
   function setBtns(off) {
     [].forEach.call(document.querySelectorAll('#dv_list .dv-ok, #dv_list .dv-no'), function (b) { b.disabled = !!off; });
   }
@@ -330,7 +360,7 @@
         size: a.apkSize ? fsize(a.apkSize) : '',
         desc: a.desc || '', url: url, src: url, icon: iconPath,
         shots: (a.shots || []).slice(0, 6), yt: a.yt || '',
-        date: Date.now(), feat: false, rel: 0, dev: a.devEmail || ''
+        date: Date.now(), feat: false, rel: 0, dev: a.devEmail || '', devName: a.devName || ''
       };
       msg('بننشر التطبيق في المتجر…', 1);
       return A.commit(function () { A.st().apps.unshift(app); }).then(function (ok) {
@@ -428,6 +458,7 @@
       '<small style="color:var(--mut);display:block;margin-bottom:12px">دي التطبيقات اللي المطورين رفعوها من <a href="dev.html" target="_blank" rel="noopener">صفحة المطورين</a>. مفيش تطبيق بيظهر للناس غير لما تدوس «موافق وانشر».</small>' +
       '<div class="dv-top"><span class="dv-cnt">' + ico('clock') + ' مستني موافقتك: <b id="dv_n">' + n + '</b></span>' +
         '<button class="btn ol" style="padding:6px 12px;margin:0" data-dv-reload>' + ico('refresh') + ' تحديث</button>' +
+        '<button class="btn ol" style="padding:6px 12px;margin:0" data-dv-names>' + ico('users') + ' تحديث أسماء المطورين</button>' +
         '<a class="btn ol" style="padding:6px 12px;margin:0;text-decoration:none" href="dev.html" target="_blank" rel="noopener">' + ico('link') + ' افتح صفحة المطورين</a></div>' +
       '<div id="dv_list"><div class="dv-empty">جاري التحميل…</div></div></div>' +
       '<div class="pn"><h3>' + ico('check') + ' طلبات اتحسمت</h3><div id="dv_done"><div class="dv-empty">—</div></div></div>';
@@ -438,6 +469,7 @@
     if (d.dvSignin) { reauth(d.dvSignin); return true; }
     if (d.dvNo) { reject(d.dvNo); return true; }
     if (d.dvReload !== undefined) { LOADED = false; paint(); load(); return true; }
+    if (d.dvNames !== undefined) { syncNames(); return true; }
     if (d.dvMore) {
       var box = document.querySelector('[data-desc="' + d.dvMore + '"]');
       var btn = document.querySelector('[data-dv-more="' + d.dvMore + '"]');
