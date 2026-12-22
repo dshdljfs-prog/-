@@ -36,23 +36,6 @@
  },
  "apps": [
   {
-   "id": "muje2tasazx",
-   "name": "اختبار آمن",
-   "cat": "تطبيقات",
-   "ver": "1.0",
-   "size": "0 ميجابايت",
-   "desc": "",
-   "url": "https://github.com/dshdljfs-prog/-/releases/download/app-muje2tasazx/muje2tasazx-scan-test.apk",
-   "icon": "",
-   "shots": [],
-   "yt": "",
-   "date": 1797946569873,
-   "feat": false,
-   "rel": 0,
-   "dev": "",
-   "asset": "muje2tasazx-scan-test.apk"
-  },
-  {
    "id": "mxypjfh8923",
    "name": "Code Plus",
    "cat": "تطبيقات",
@@ -260,7 +243,7 @@
    "color": "#ff0000"
   }
  ],
- "ver": 1797947009608,
+ "ver": 1797947223538,
  "sections": [],
  "bans": [],
  "admins": [
@@ -791,5 +774,8 @@
    "ver": "1.0",
    "icon": "14-icon-crypt.webp"
   }
+ ],
+ "rm": [
+  "muje2tasazx"
  ]
 }
