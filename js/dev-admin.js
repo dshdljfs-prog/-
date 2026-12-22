@@ -10,10 +10,11 @@
 
   var DB = null, PEND = [], DONE = [], LOADED = false, BUSY = false;
 
+  function api() { return window.MSAdmApi || null; }
   function db() { if (!DB) DB = firebase.firestore(); return DB; }
-  function esc(s) { return (window.esc ? window.esc(s) : String(s == null ? '' : s)); }
-  function ico(n) { return window.ico ? window.ico(n) : ''; }
-  function msg(t, ok) { if (window.msg) window.msg(t, ok); }
+  function esc(s) { var A = api(); return A ? A.esc(s) : String(s == null ? '' : s); }
+  function ico(n) { var A = api(); return A ? A.ico(n) : ''; }
+  function msg(t, ok) { var A = api(); if (A) A.msg(t, ok); }
   function fsize(b) {
     if (!b) return '';
     var mb = b / 1048576;
@@ -35,7 +36,8 @@
       var n = PEND.length;
       if (window.DEVPEND !== n) {
         window.DEVPEND = n;
-        if (window.tab !== 'dev' && window.renderAdmin) setTimeout(function () { try { renderAdmin() } catch (e) {} }, 0);
+        var A2 = api();
+        if (A2 && A2.tabNow() !== 'dev') setTimeout(function () { try { A2.render() } catch (e) {} }, 0);
       }
       paint();
     }, function (e) {
@@ -116,7 +118,7 @@
 
   function approve(id) {
     if (BUSY) return;
-    if (!window.need || !need('pub')) return;
+    var A = api(); if (!A || !A.need('pub')) return;
     var a = PEND.filter(function (x) { return x.id === id; })[0];
     if (!a) return;
     if (!confirm('هنشر «' + a.name + '» في المتجر ويظهر للناس. متأكد؟')) return;
@@ -134,7 +136,7 @@
       }).then(function (b64) {
         var path = 'uploads/dev-' + id + '-' + safeName(a.name) + '.apk';
         msg('بنرفع ملف التطبيق على المتجر…', 1);
-        return pubFile(path, b64, 'app from developer: ' + a.name).then(function () { url = path; });
+        return A.pubFile(path, b64, 'app from developer: ' + a.name).then(function () { url = path; });
       });
     }
 
@@ -145,14 +147,15 @@
       ext = (ext && ext[1] === 'png') ? 'png' : 'jpg';
       var b64 = a.icon.split(',')[1] || '';
       var path = 'uploads/dev-' + id + '-icon.' + ext;
-      return pubFile(path, b64, 'developer icon').then(function () { iconPath = path; });
+      return A.pubFile(path, b64, 'developer icon').then(function () { iconPath = path; });
     });
 
     /* 3) النشر في data.json */
     step = step.then(function () {
       if (!url) throw new Error('مفيش ملف ولا رابط للتطبيق');
       appId = id0();
-      var cat = (S.cfg && S.cfg.cats && S.cfg.cats.indexOf(a.cat) > -1) ? a.cat : (S.cfg.cats && S.cfg.cats[0]) || 'تطبيقات';
+      var ST = A.st();
+      var cat = (ST.cfg && ST.cfg.cats && ST.cfg.cats.indexOf(a.cat) > -1) ? a.cat : (ST.cfg.cats && ST.cfg.cats[0]) || 'تطبيقات';
       var app = {
         id: appId, name: a.name, cat: cat, ver: a.ver || '1.0',
         size: a.apkSize ? fsize(a.apkSize) : '',
@@ -161,7 +164,7 @@
         date: Date.now(), feat: false, rel: 0, dev: a.devEmail || ''
       };
       msg('بننشر التطبيق في المتجر…', 1);
-      return commit(function () { S.apps.unshift(app); }, true).then(function (ok) {
+      return A.commit(function () { A.st().apps.unshift(app); }).then(function (ok) {
         if (!ok) throw new Error('النشر في المتجر فشل — اتأكد إنك داخل بحساب المدير');
         return true;
       });
@@ -189,11 +192,11 @@
     });
   }
 
-  function id0() { return window.id ? window.id() : (Date.now().toString(36) + Math.random().toString(36).slice(2, 5)); }
+  function id0() { var A = api(); return A ? A.id() : (Date.now().toString(36) + Math.random().toString(36).slice(2, 5)); }
 
   function reject(id) {
     if (BUSY) return;
-    if (!window.need || !need('pub')) return;
+    var A = api(); if (!A || !A.need('pub')) return;
     var a = PEND.filter(function (x) { return x.id === id; })[0];
     if (!a) return;
     var why = prompt('سبب الرفض (المطور هيشوفه):', '');
@@ -228,5 +231,9 @@
 
   window.BodaDevAdmin = { render: render, click: click, load: load, pendCount: function () { return PEND.length; } };
   /* تحديث عدد الطلبات أول ما اللوحة تفتح، عشان يبان على التبويب */
-  setTimeout(function () { try { if (window.firebase && firebase.firestore) load(); } catch (e) {} }, 3000);
+  setTimeout(function () {
+    try {
+      if (window.MSAuth && MSAuth.isAdmin && MSAuth.isAdmin() && window.firebase && firebase.firestore) load();
+    } catch (e) {}
+  }, 3000);
 })();

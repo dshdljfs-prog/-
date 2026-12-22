@@ -35,6 +35,13 @@
   }
   function ready() { return window.firebase && firebase.auth && firebase.apps && firebase.apps.length; }
   function db() { if (!DB) DB = firebase.firestore(); return DB; }
+  /* قاعدة البيانات بتتحمّل بعد تسجيل الدخول بلحظة — بنستنى بدل ما نرمي خطأ */
+  function whenDb(cb, tries) {
+    tries = tries || 0;
+    if (window.firebase && firebase.firestore) { try { cb(db()); } catch (e) { say('fmsg', 'تعذّر تجهيز قاعدة البيانات: ' + (e.message || e), 'err'); } return; }
+    if (tries > 60) { say('fmsg', 'قاعدة البيانات مش متاحة دلوقتي، حدّث الصفحة وجرّب تاني.', 'err'); return; }
+    setTimeout(function () { whenDb(cb, tries + 1); }, 250);
+  }
 
   /* ---------- الأيقونة: ضغطها قبل الرفع ---------- */
   function compressImage(file) {
@@ -114,13 +121,15 @@
 
   function loadMine() {
     if (!U) return;
-    db().collection('devApps').where('devUid', '==', U.uid).get().then(function (qs) {
+    whenDb(function (d) {
+    d.collection('devApps').where('devUid', '==', U.uid).get().then(function (qs) {
       var out = [];
       qs.forEach(function (d) { var v = d.data() || {}; v.id = d.id; out.push(v); });
       out.sort(function (x, y) { return (y.ts || 0) - (x.ts || 0); });
       renderMine(out);
     }, function (e) {
       $('mine').innerHTML = '<div class="empty">تعذّر تحميل تطبيقاتك (' + esc(e && (e.code || e.message) || '') + ')</div>';
+    });
     });
   }
 
