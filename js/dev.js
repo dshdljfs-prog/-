@@ -14,7 +14,7 @@
 
   var SDK = 'https://www.gstatic.com/firebasejs/12.6.0/';
   var FILES_API = 'https://boda-devfiles.bod01276461885.workers.dev';
-  var MAX_BYTES = 200 * 1024 * 1024;     /* أقصى حجم APK (السيرفر بيقسّمه 20 ميجا للجزء) */
+  var MAX_BYTES = 1024 * 1024 * 1024;    /* أقصى حجم APK = 1 جيجا (السيرفر بيقسّمه 20 ميجا للجزء) */
   var CHUNK = 480000;                     /* بايت في كل جزء (بيتحول base64 ~640 ألف حرف) */
   var ICON_MAX = 110000;                  /* أقصى حجم للأيقونة بعد الضغط */
 
@@ -249,7 +249,7 @@
     if (!cat) return 'اختار التصنيف';
     if (!desc || desc.length < 20) return 'الوصف لازم يكون 20 حرف على الأقل';
     if (!apk && !link) return 'اختار ملف APK أو حط رابط تحميل مباشر';
-    if (apk && apk.size > MAX_BYTES) return 'حجم الملف أكبر من 200 ميجا — استخدم رابط تحميل مباشر بدل الملف';
+    if (apk && apk.size > MAX_BYTES) return 'حجم الملف أكبر من 1 جيجا — استخدم رابط تحميل مباشر بدل الملف';
     if (link && !/^https?:\/\/\S+$/i.test(link)) return 'الرابط لازم يبدأ بـ http أو https';
     return '';
   }
@@ -383,7 +383,7 @@
       var f = e.target.files && e.target.files[0];
       if (!f) return;
       if (!/\.apk$/i.test(f.name)) { say('fmsg', 'الملف لازم يكون APK.', 'err'); apkFile = null; return; }
-      if (f.size > MAX_BYTES) { say('fmsg', 'الملف أكبر من 200 ميجا.', 'err'); apkFile = null; return; }
+      if (f.size > MAX_BYTES) { say('fmsg', 'الملف أكبر من 1 جيجا.', 'err'); apkFile = null; return; }
       apkFile = f;
       $('apkDrop').classList.add('on');
       $('apkName').textContent = f.name.slice(0, 40);
