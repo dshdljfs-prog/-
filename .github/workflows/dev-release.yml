@@ -31,21 +31,3 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
         run: python3 scripts/dev_release.py
-      - name: Commit data.json if changed
-        run: |
-          if [ -z "$(git status --porcelain data.json)" ]; then
-            echo "مفيش تغيير"
-            exit 0
-          fi
-          git config user.name "dev-release-bot"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          for i in 1 2 3; do
-            git fetch origin main
-            git rebase origin/main || git rebase --abort
-            git add data.json
-            git commit -m "Dev releases: رفع ملفات المطورين على GitHub Releases" || exit 0
-            if git push origin HEAD:main; then exit 0; fi
-            sleep 5
-          done
-          echo "تعذّر الدفع بعد 3 محاولات" >&2
-          exit 1
