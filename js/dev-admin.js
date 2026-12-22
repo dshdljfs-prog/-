@@ -65,25 +65,109 @@
   }
 
   /* ---------- قراءة الطلبات ---------- */
-  function load() {
-    if (!window.firebase || !firebase.firestore) return;
-    db().collection('devApps').where('status', '==', 'pending').get().then(function (qs) {
-      PEND = [];
-      qs.forEach(function (d) { var v = d.data() || {}; v.id = d.id; PEND.push(v); });
-      PEND.sort(function (a, b) { return (a.ts || 0) - (b.ts || 0); });
-      LOADED = true;
-      var n = PEND.length;
-      if (window.DEVPEND !== n) {
-        window.DEVPEND = n;
-        var A2 = api();
-        if (A2 && A2.tabNow() !== 'dev') setTimeout(function () { try { A2.render() } catch (e) {} }, 0);
-      }
-      paint();
-    }, function (e) {
-      var box = document.getElementById('dv_list');
-      if (box) box.innerHTML = '<div class="dv-empty">تعذّر تحميل الطلبات: ' + esc((e && (e.code || e.message)) || '') + '</div>';
+  var ERR = '';
+
+  /* بنتأكد إن مكتبة قاعدة البيانات اتحمّلت — بعض الأجهزة بتقفلها من auth.js
+     (علم ms_fs_off) فكان التبويب بيفضل «جاري التحميل» للأبد. بنحمّلها بنفسنا هنا. */
+  function ensureFs() {
+    if (window.firebase && firebase.firestore) return Promise.resolve(true);
+    if (ensureFs._p) return ensureFs._p;
+    ensureFs._p = new Promise(function (res) {
+      var fin = function (ok) { ensureFs._p = null; res(ok); };
+      if (!window.firebase) return fin(false);
+      var t0 = Date.now();
+      var iv = setInterval(function () {
+        if (window.firebase && firebase.firestore) { clearInterval(iv); fin(true); }
+        else if (Date.now() - t0 > 15000) { clearInterval(iv); fin(false); }
+      }, 150);
+      try {
+        var sc = document.createElement('script');
+        sc.src = 'https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore-compat.js';
+        sc.async = true;
+        sc.onerror = function () { clearInterval(iv); fin(false); };
+        document.head.appendChild(sc);
+      } catch (e) { clearInterval(iv); fin(false); }
     });
-    db().collection('devApps').where('status', 'in', ['approved', 'rejected']).limit(15).get().then(function (qs) {
+    return ensureFs._p;
+  }
+
+  /* بنستنى تسجيل الدخول يخلص قبل ما نسأل — الطلب من غير توكن بيترفض */
+  function whenAuth() {
+    return new Promise(function (res) {
+      if (!window.firebase || !firebase.auth) return res(false);
+      if (firebase.auth().currentUser) return res(true);
+      var done = false;
+      var fin = function (v) { if (done) return; done = true; res(v); };
+      try {
+        var off = firebase.auth().onAuthStateChanged(function (u) { try { if (off) off(); } catch (e) {} fin(!!u); });
+      } catch (e) {}
+      setTimeout(function () { fin(!!(window.firebase && firebase.auth && firebase.auth().currentUser)); }, 6000);
+    });
+  }
+
+  function errBox() {
+    return '<div class="dv-empty"><b>تعذّر تحميل الطلبات</b>' + esc(ERR) +
+      '<div style="margin-top:10px"><button class="btn ol" style="padding:6px 12px;margin:0" data-dv-reload>حاول تاني</button></div></div>';
+  }
+
+  function fail(e) {
+    LOADED = false;
+    ERR = (e && (e.code || e.message)) || 'خطأ غير معروف';
+    var box = document.getElementById('dv_list');
+    if (box) box.innerHTML = errBox();
+  }
+
+  /* أي قراءة بتاخد أكتر من ١٢ ثانية بتعتبر فشلت — مفيش «جاري التحميل» للأبد */
+  function withTimeout(p, ms) {
+    return new Promise(function (res, rej) {
+      var done = false;
+      var t = setTimeout(function () { if (done) return; done = true; rej({ code: 'timeout', message: 'السيرفر مش بيرد — جرّب تحاول تاني' }); }, ms || 12000);
+      p.then(function (v) { if (done) return; done = true; clearTimeout(t); res(v); },
+             function (e) { if (done) return; done = true; clearTimeout(t); rej(e); });
+    });
+  }
+
+  function fillPending(qs, raw) {
+    PEND = [];
+    if (raw) { PEND = qs.slice(); } else {
+      qs.forEach(function (d) { var v = d.data() || {}; v.id = d.id; PEND.push(v); });
+    }
+    PEND.sort(function (a, b) { return (a.ts || 0) - (b.ts || 0); });
+    LOADED = true; ERR = '';
+    var n = PEND.length;
+    if (window.DEVPEND !== n) {
+      window.DEVPEND = n;
+      var A2 = api();
+      if (A2 && A2.tabNow() !== 'dev') setTimeout(function () { try { A2.render() } catch (e) {} }, 0);
+    }
+    paint();
+  }
+
+  function load() {
+    if (!window.firebase) { fail({ code: 'no-firebase', message: 'مكتبة فايربيز مش محمّلة — اعمل تحديث للصفحة' }); return; }
+    whenAuth().then(function () {
+      return ensureFs();
+    }).then(function (ok) {
+      if (!ok) throw { code: 'no-firestore', message: 'مكتبة قاعدة البيانات مش محمّلة' };
+      return withTimeout(db().collection('devApps').where('status', '==', 'pending').get());
+    }).then(function (qs) {
+      fillPending(qs);
+    }, function (e) {
+      /* محاولة تانية: نقرا المجموعة كلها ونفلتر إحنا — بتنجح لو الاستعلام نفسه اترفض */
+      if (e && e.code === 'timeout') { fail(e); return; }
+      try {
+        return withTimeout(db().collection('devApps').limit(100).get()).then(function (qs) {
+          var only = [];
+          qs.forEach(function (d) { var v = d.data() || {}; if (v.status === 'pending') { v.id = d.id; only.push(v); } });
+          fillPending(only, true);
+        }, function (e2) { fail(e2); });
+      } catch (e2) { fail(e2); }
+    });
+    whenAuth().then(function () { return ensureFs(); }).then(function (ok) {
+      if (!ok) return null;
+      return withTimeout(db().collection('devApps').where('status', 'in', ['approved', 'rejected']).limit(15).get());
+    }).then(function (qs) {
+      if (!qs) return;
       DONE = [];
       qs.forEach(function (d) { var v = d.data() || {}; v.id = d.id; DONE.push(v); });
       DONE.sort(function (a, b) { return (b.decidedAt || b.ts || 0) - (a.decidedAt || a.ts || 0); });
@@ -132,7 +216,8 @@
   function paint() {
     var box = document.getElementById('dv_list');
     if (box) {
-      if (!LOADED) box.innerHTML = '<div class="dv-empty">جاري التحميل…</div>';
+      if (ERR && !LOADED) box.innerHTML = errBox();
+      else if (!LOADED) box.innerHTML = '<div class="dv-empty">جاري التحميل…</div>';
       else if (!PEND.length) box.innerHTML = '<div class="dv-empty"><b>مفيش طلبات مستنية موافقة دلوقتي</b>كل طلب جديد من المطورين هيظهر هنا على طول</div>';
       else box.innerHTML = PEND.map(card).join('');
     }
