@@ -537,7 +537,7 @@ def publish(app, local, aid):
         "id": aid, "name": app.get("name") or aid, "cat": app.get("cat") or "تطبيقات",
         "ver": app.get("ver") or "1.0",
         "size": ("%.1f" % size_mb).rstrip("0").rstrip(".") + " ميجابايت",
-        "desc": app.get("desc") or "", "url": url, "icon": app.get("icon") or "",
+        "desc": app.get("desc") or "", "url": url, "src": app.get("src") or "", "icon": app.get("icon") or "",
         "shots": [], "yt": app.get("yt") or "", "date": int(time.time() * 1000),
         "feat": False, "rel": 0, "dev": app.get("devEmail") or "",
         "asset": asset_name,
@@ -602,7 +602,7 @@ def main():
 
     if v == "clean":
         try:
-            app = {"name": name, "apkName": os.path.basename(url.split("?")[0]), "cat": "تطبيقات"}
+            app = {"name": name, "apkName": os.path.basename(url.split("?")[0]), "cat": "تطبيقات", "src": url}
             appid = "m" + base64.b32encode(hashlib.sha256(did.encode()).digest()).decode().lower()[:10].replace("=", "")
             pub_url, ok = publish(app, local, appid)
             rec["published"] = bool(ok)
