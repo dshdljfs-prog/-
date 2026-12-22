@@ -94,14 +94,15 @@ def main():
             continue
         asset_name = safe(aid + "-" + raw_name, 120)
         try:
+            # بنرفع الملف كـ stream من غير ما نحمّله كله في الذاكرة (مهم للملفات الكبيرة)
             with open(local, "rb") as fh:
-                data = fh.read()
-            st, asset = gh(
-                "POST",
-                "%s/repos/%s/releases/%s/assets?name=%s" % (UPLOADS, REPO, rel["id"], urllib.parse.quote(asset_name)),
-                data,
-                {"Content-Type": "application/vnd.android.package-archive"},
-            )
+                st, asset = gh(
+                    "POST",
+                    "%s/repos/%s/releases/%s/assets?name=%s" % (UPLOADS, REPO, rel["id"], urllib.parse.quote(asset_name)),
+                    fh,
+                    {"Content-Type": "application/vnd.android.package-archive",
+                     "Content-Length": str(os.path.getsize(local))},
+                )
         except urllib.error.HTTPError as e:
             if e.code == 422:  # الأصل موجود بالفعل — بنجيب رابطه
                 st, listing = gh("GET", "%s/repos/%s/releases/%s/assets" % (API, REPO, rel["id"]))
