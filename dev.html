@@ -8,125 +8,402 @@
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>لوحة تحكم المطورين — متجر بوده المكسيكي</title>
 <meta name="description" content="انشر تطبيقك على متجر بوده المكسيكي: ارفع التطبيق من لوحة المطورين، وبعد مراجعة الإدارة يظهر في المتجر للناس.">
-<meta name="robots" content="index,follow">
+<meta name="theme-color" content="#0b0a08">
 <link rel="icon" href="favicon.ico">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
-:root{--gold:#fbbf24;--gold2:#d97706;--txt:#fff3d6;--mut:#c9b892;--line:#f59e0b33;--card:#171208;--ok:#22c55e;--warn:#f59e0b;--bad:#ef4444;--a:#9b3fc4}
+:root{
+  --gold:#f6c453;--gold2:#d99a1f;--gold3:#a86b0d;
+  --ink:#f7f1e3;--mut:#b9a888;--dim:#8a7c66;
+  --line:rgba(246,196,83,.16);--line2:rgba(246,196,83,.3);
+  --card:rgba(23,20,14,.86);--card2:rgba(31,26,17,.9);
+  --ok:#34d399;--warn:#fbbf24;--bad:#f87171;
+  --r:20px;--sh:0 18px 50px -24px rgba(0,0,0,.9)
+}
 *{box-sizing:border-box}
-body{margin:0;background:radial-gradient(1200px 600px at 50% -10%,#241a06,#0d0b08 60%);color:var(--txt);font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;line-height:1.75;-webkit-text-size-adjust:100%;padding-bottom:30px}
-a{color:var(--gold)}
-.top{position:sticky;top:0;z-index:9;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 16px;background:#0d0b08e6;backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
-.top b{font-size:.95rem;color:var(--gold)}
-.top a{font-size:.85rem;text-decoration:none;border:1px solid var(--line);border-radius:99px;padding:5px 12px;color:var(--txt)}
-.wrap{max-width:680px;margin:0 auto;padding:14px 16px 10px}
-header{text-align:center;padding:6px 0 2px}
-h1{margin:6px 0;font-size:1.45rem;color:var(--gold);line-height:1.4}
-.lead{margin:0 auto;max-width:34rem;color:var(--mut);font-size:.93rem}
-.card{background:linear-gradient(160deg,#171208,#1f1708);border:1px solid var(--line);border-radius:18px;padding:16px;margin:14px 0}
-.card h2{margin:0 0 6px;font-size:1.05rem;color:var(--gold);line-height:1.5}
-label{display:block;font-size:.86rem;color:var(--mut);margin:10px 0 4px}
-input,textarea,select{width:100%;background:#0f0c06;border:1px solid var(--line);border-radius:12px;color:var(--txt);padding:11px 12px;font:inherit;font-size:.95rem}
-input:focus,textarea:focus,select:focus{outline:2px solid #fbbf2455;border-color:var(--gold)}
-textarea{min-height:110px;resize:vertical}
-.row{display:flex;gap:10px;flex-wrap:wrap}
-.row>*{flex:1 1 140px;min-width:0}
-.btn{display:inline-block;width:100%;margin-top:14px;background:linear-gradient(90deg,var(--gold),var(--gold2));color:#1a1205;border:0;border-radius:14px;padding:13px;font-size:1rem;font-weight:800;cursor:pointer}
-.btn:disabled{opacity:.55;cursor:default}
-.btn.ol{background:transparent;border:1px solid var(--gold);color:var(--gold);font-weight:700}
-.btn.sm{width:auto;padding:8px 14px;font-size:.85rem;margin-top:8px}
-.pick{border:1px dashed var(--line);border-radius:12px;padding:10px;display:flex;align-items:center;gap:10px;font-size:.86rem;color:var(--mut);cursor:pointer}
-.pick img{width:52px;height:52px;border-radius:12px;object-fit:cover;flex:none}
-.pick b{color:var(--txt);font-weight:600}
-.msg{margin-top:10px;font-size:.88rem;border-radius:10px;padding:8px 10px;display:none}
-.msg.on{display:block}
-.msg.err{background:#ef444422;border:1px solid #ef444466;color:#fecaca}
-.msg.ok{background:#22c55e22;border:1px solid #22c55e66;color:#bbf7d0}
-.msg.info{background:#fbbf2418;border:1px solid #fbbf2455;color:#fde68a}
-.bar{height:8px;border-radius:99px;background:#ffffff14;overflow:hidden;margin-top:10px;display:none}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0;min-height:100vh;color:var(--ink);
+  font-family:"Segoe UI",system-ui,-apple-system,Tahoma,Arial,sans-serif;
+  line-height:1.75;letter-spacing:.1px;
+  background:
+    radial-gradient(900px 460px at 50% -12%,rgba(246,196,83,.13),transparent 62%),
+    radial-gradient(700px 420px at 92% 8%,rgba(168,107,13,.1),transparent 60%),
+    linear-gradient(180deg,#0d0b08 0%,#0a0908 46%,#080706 100%);
+  background-attachment:fixed;
+}
+body:before{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.5;
+  background-image:linear-gradient(rgba(246,196,83,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(246,196,83,.035) 1px,transparent 1px);
+  background-size:56px 56px;mask-image:radial-gradient(circle at 50% 0%,#000 0%,transparent 72%)
+}
+a{color:var(--gold);text-decoration:none}
+a:hover{color:#ffe0a3}
+
+/* ---------- هيدر ---------- */
+.top{
+  position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:12px;
+  padding:12px max(16px,calc((100vw - 1100px)/2));
+  background:rgba(10,9,7,.72);backdrop-filter:blur(14px) saturate(140%);
+  border-bottom:1px solid var(--line)
+}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.brand i{
+  width:36px;height:36px;border-radius:11px;flex:none;display:grid;place-items:center;
+  background:linear-gradient(145deg,#f6c453,#a86b0d);color:#1a1205;font-weight:900;font-size:1rem;
+  box-shadow:0 6px 18px -8px rgba(246,196,83,.7)
+}
+.brand b{font-size:.94rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brand small{display:block;font-size:.7rem;color:var(--dim);margin-top:-4px}
+.top .sp{flex:1}
+.pill{
+  display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line2);border-radius:99px;
+  padding:7px 14px;font-size:.8rem;color:var(--ink);background:rgba(246,196,83,.06);white-space:nowrap;
+  transition:.18s
+}
+.pill:hover{background:rgba(246,196,83,.14);border-color:var(--gold)}
+
+/* ---------- هيكل ---------- */
+.wrap{position:relative;z-index:1;max-width:1100px;margin:0 auto;padding:26px 16px 40px}
+.hero{text-align:center;padding:6px 0 22px}
+.eyebrow{
+  display:inline-flex;align-items:center;gap:8px;font-size:.74rem;letter-spacing:.6px;
+  color:var(--gold);border:1px solid var(--line2);background:rgba(246,196,83,.07);
+  border-radius:99px;padding:5px 14px;margin-bottom:14px
+}
+.hero h1{
+  margin:0;font-size:clamp(1.6rem,4.4vw,2.5rem);line-height:1.35;font-weight:800;
+  background:linear-gradient(180deg,#fff6e0 0%,#f6c453 52%,#c98a16 100%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  text-shadow:0 22px 60px rgba(246,196,83,.16)
+}
+.hero p{margin:10px auto 0;max-width:36rem;color:var(--mut);font-size:.95rem}
+.traits{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:16px}
+.trait{
+  display:inline-flex;align-items:center;gap:7px;font-size:.78rem;color:var(--mut);
+  border:1px solid var(--line);border-radius:99px;padding:6px 12px;background:rgba(255,255,255,.02)
+}
+.trait b{color:var(--ink);font-weight:600}
+.dotok{width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 10px var(--ok)}
+
+/* ---------- كروت ---------- */
+.card{
+  position:relative;background:var(--card);border:1px solid var(--line);border-radius:var(--r);
+  padding:20px;box-shadow:var(--sh);backdrop-filter:blur(6px);overflow:hidden
+}
+.card:before{
+  content:"";position:absolute;inset:0 0 auto 0;height:1px;
+  background:linear-gradient(90deg,transparent,rgba(246,196,83,.55),transparent)
+}
+.card h2{margin:0 0 4px;font-size:1.06rem;font-weight:700;display:flex;align-items:center;gap:9px}
+.card h2 .n{
+  width:26px;height:26px;border-radius:9px;display:grid;place-items:center;font-size:.8rem;font-weight:800;
+  background:rgba(246,196,83,.14);color:var(--gold);border:1px solid var(--line2);flex:none
+}
+.card .sub{color:var(--dim);font-size:.82rem;margin:0 0 16px}
+
+/* ---------- دخول ---------- */
+.gate{max-width:520px;margin:8px auto;text-align:center}
+.gate .ic{
+  width:64px;height:64px;margin:2px auto 14px;border-radius:20px;display:grid;place-items:center;
+  background:linear-gradient(150deg,rgba(246,196,83,.2),rgba(168,107,13,.08));
+  border:1px solid var(--line2);color:var(--gold)
+}
+.gate p{color:var(--mut);font-size:.9rem;margin:0 0 6px}
+.gbtn{
+  display:flex;align-items:center;justify-content:center;gap:10px;width:100%;margin-top:16px;
+  background:#fff;color:#1f1f1f;border:0;border-radius:14px;padding:13px;font-size:.98rem;font-weight:700;
+  cursor:pointer;box-shadow:0 10px 30px -14px rgba(255,255,255,.5);transition:.16s
+}
+.gbtn:hover{transform:translateY(-1px)}
+.gbtn svg{width:20px;height:20px;flex:none}
+
+/* ---------- حساب المستخدم ---------- */
+.who{
+  display:flex;align-items:center;gap:12px;background:var(--card2);border:1px solid var(--line);
+  border-radius:16px;padding:12px 14px;margin-bottom:18px
+}
+.who .av{
+  width:42px;height:42px;border-radius:50%;flex:none;display:grid;place-items:center;font-weight:800;
+  background:linear-gradient(150deg,#f6c453,#a86b0d);color:#1a1205;overflow:hidden
+}
+.who .av img{width:100%;height:100%;object-fit:cover}
+.who .id{min-width:0;flex:1}
+.who .id b{display:block;font-size:.92rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.who .id small{display:block;font-size:.76rem;color:var(--dim);direction:ltr;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ghost{
+  border:1px solid var(--line2);background:transparent;color:var(--mut);border-radius:10px;
+  padding:7px 12px;font:inherit;font-size:.78rem;cursor:pointer;transition:.16s;flex:none
+}
+.ghost:hover{color:var(--ink);border-color:var(--gold)}
+
+/* ---------- شبكة ---------- */
+.grid{display:grid;grid-template-columns:1.35fr .95fr;gap:18px;align-items:start}
+@media(max-width:900px){.grid{grid-template-columns:1fr}}
+.col{display:flex;flex-direction:column;gap:18px;min-width:0}
+
+/* ---------- فورم ---------- */
+.field{margin-bottom:16px}
+.field:last-child{margin-bottom:0}
+.lab{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:7px}
+.lab label{font-size:.83rem;color:var(--mut);font-weight:600}
+.lab .cnt{font-size:.72rem;color:var(--dim);font-variant-numeric:tabular-nums}
+input[type=text],input[type=url],textarea,select{
+  width:100%;background:#0c0a07;border:1px solid var(--line);border-radius:13px;color:var(--ink);
+  padding:12px 14px;font:inherit;font-size:.94rem;transition:.16s;appearance:none
+}
+select{background-image:linear-gradient(45deg,transparent 50%,var(--gold) 50%),linear-gradient(135deg,var(--gold) 50%,transparent 50%);background-position:calc(0% + 18px) 50%,calc(0% + 23px) 50%;background-size:5px 5px,5px 5px;background-repeat:no-repeat;padding-left:36px}
+input::placeholder,textarea::placeholder{color:#6f6455}
+input:focus,textarea:focus,select:focus{outline:0;border-color:var(--gold);box-shadow:0 0 0 3px rgba(246,196,83,.14);background:#0f0c08}
+textarea{min-height:120px;resize:vertical;line-height:1.8}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:520px){.two{grid-template-columns:1fr}}
+
+/* ---------- رفع الملفات ---------- */
+.drop{
+  display:flex;align-items:center;gap:12px;width:100%;cursor:pointer;text-align:right;
+  border:1px dashed rgba(246,196,83,.34);border-radius:14px;padding:14px;
+  background:rgba(246,196,83,.035);transition:.18s
+}
+.drop:hover{border-color:var(--gold);background:rgba(246,196,83,.08)}
+.drop .di{
+  width:44px;height:44px;border-radius:12px;flex:none;display:grid;place-items:center;
+  background:rgba(246,196,83,.12);color:var(--gold)
+}
+.drop .dt{min-width:0;flex:1}
+.drop .dt b{display:block;font-size:.88rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.drop .dt small{display:block;font-size:.75rem;color:var(--dim);margin-top:1px}
+.drop.on{border-style:solid;border-color:rgba(52,211,153,.5);background:rgba(52,211,153,.07)}
+.drop.on .di{background:rgba(52,211,153,.14);color:var(--ok)}
+.drop img{width:44px;height:44px;border-radius:12px;object-fit:cover;flex:none}
+
+/* ---------- زر أساسي ---------- */
+.cta{
+  display:flex;align-items:center;justify-content:center;gap:9px;width:100%;margin-top:6px;
+  background:linear-gradient(135deg,#f8d071,#e0a52a 55%,#b97a11);color:#1c1305;border:0;border-radius:14px;
+  padding:14px;font-size:1rem;font-weight:800;cursor:pointer;transition:.18s;
+  box-shadow:0 14px 34px -18px rgba(246,196,83,.9)
+}
+.cta:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 18px 40px -18px rgba(246,196,83,1)}
+.cta:disabled{opacity:.55;cursor:default;transform:none}
+.cta .sp{
+  width:16px;height:16px;border-radius:50%;border:2px solid rgba(28,19,5,.35);border-top-color:#1c1305;
+  animation:sp .7s linear infinite;display:none
+}
+.cta.busy .sp{display:block}
+@keyframes sp{to{transform:rotate(360deg)}}
+
+/* ---------- رسائل ---------- */
+.msg{margin-top:12px;font-size:.85rem;border-radius:12px;padding:11px 13px;display:none;align-items:flex-start;gap:8px;line-height:1.7}
+.msg.on{display:flex}
+.msg.err{background:rgba(248,113,113,.1);border:1px solid rgba(248,113,113,.4);color:#fecaca}
+.msg.ok{background:rgba(52,211,153,.1);border:1px solid rgba(52,211,153,.4);color:#bbf7d0}
+.msg.info{background:rgba(246,196,83,.08);border:1px solid rgba(246,196,83,.3);color:#fde9b8}
+
+/* ---------- شريط التقدم ---------- */
+.bar{height:6px;border-radius:99px;background:rgba(255,255,255,.07);overflow:hidden;margin-top:12px;display:none}
 .bar.on{display:block}
-.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--gold),var(--gold2));transition:width .25s}
-.app{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-top:1px solid var(--line)}
-.app:first-of-type{border-top:0}
-.app img{width:52px;height:52px;border-radius:12px;object-fit:cover;flex:none;background:#ffffff10}
-.app .t{flex:1;min-width:0}
-.app .t b{display:block;font-size:.95rem}
-.app .t small{display:block;color:var(--mut);font-size:.8rem}
-.chip{display:inline-block;border-radius:99px;padding:2px 10px;font-size:.76rem;font-weight:700;border:1px solid}
-.chip.p{color:#fde68a;border-color:#fbbf2466;background:#fbbf241a}
-.chip.a{color:#bbf7d0;border-color:#22c55e66;background:#22c55e1a}
-.chip.r{color:#fecaca;border-color:#ef444466;background:#ef44441a}
-.empty{color:var(--mut);font-size:.9rem;text-align:center;padding:14px 0}
-.who{display:flex;align-items:center;gap:10px;font-size:.88rem;color:var(--mut);margin-bottom:6px}
-.who img{width:32px;height:32px;border-radius:50%}
-.note{color:var(--mut);font-size:.8rem;margin-top:8px}
-footer{color:var(--mut);font-size:.8rem;text-align:center;margin-top:18px}
-.steps{font-size:.88rem;color:var(--mut);padding-inline-start:18px;margin:8px 0 0}
-.steps li{margin:3px 0}
+.bar i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#e0a52a,#f8d071);transition:width .3s}
+
+/* ---------- تطبيقاتي ---------- */
+.apps{display:flex;flex-direction:column;gap:10px}
+.app{
+  display:flex;gap:12px;align-items:flex-start;background:rgba(255,255,255,.02);
+  border:1px solid var(--line);border-radius:16px;padding:13px;transition:.18s
+}
+.app:hover{border-color:var(--line2);background:rgba(255,255,255,.035)}
+.app .ai{width:50px;height:50px;border-radius:14px;flex:none;object-fit:cover;background:rgba(246,196,83,.1);display:grid;place-items:center;color:var(--gold)}
+.app .ab{min-width:0;flex:1}
+.app .ab>b{display:block;font-size:.92rem;font-weight:700;margin-bottom:3px}
+.meta{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 8px}
+.chip{
+  font-size:.71rem;color:var(--mut);border:1px solid var(--line);border-radius:99px;padding:2px 9px;
+  background:rgba(255,255,255,.02);white-space:nowrap
+}
+.st{display:inline-flex;align-items:center;gap:6px;font-size:.73rem;font-weight:700;border-radius:99px;padding:3px 10px;border:1px solid}
+.st:before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.st.p{color:#fcd34d;border-color:rgba(251,191,36,.45);background:rgba(251,191,36,.1)}
+.st.a{color:#6ee7b7;border-color:rgba(52,211,153,.45);background:rgba(52,211,153,.1)}
+.st.r{color:#fca5a5;border-color:rgba(248,113,113,.45);background:rgba(248,113,113,.1)}
+.reason{margin-top:8px;font-size:.8rem;color:#fca5a5;background:rgba(248,113,113,.07);border:1px solid rgba(248,113,113,.25);border-radius:10px;padding:8px 10px}
+.arow{display:flex;gap:8px;flex-wrap:wrap;margin-top:9px}
+.mini{
+  display:inline-flex;align-items:center;gap:6px;font-size:.76rem;border-radius:10px;padding:6px 11px;
+  border:1px solid var(--line2);color:var(--gold);background:rgba(246,196,83,.06);cursor:pointer;font:inherit
+}
+.mini:hover{background:rgba(246,196,83,.14)}
+.mini.plain{border-color:rgba(255,255,255,.12);color:var(--mut);background:transparent}
+.mini.plain:hover{color:#fca5a5;border-color:rgba(248,113,113,.5)}
+
+/* ---------- حالات فارغة/تحميل ---------- */
+.empty{text-align:center;padding:26px 12px;color:var(--dim)}
+.empty .ei{
+  width:54px;height:54px;margin:0 auto 10px;border-radius:16px;display:grid;place-items:center;
+  background:rgba(246,196,83,.08);border:1px solid var(--line);color:var(--gold)
+}
+.empty b{display:block;color:var(--ink);font-size:.9rem;margin-bottom:3px;font-weight:600}
+.empty small{font-size:.78rem;color:var(--dim)}
+.skel{height:64px;border-radius:16px;background:linear-gradient(90deg,rgba(255,255,255,.03),rgba(255,255,255,.07),rgba(255,255,255,.03));background-size:200% 100%;animation:sk 1.2s ease-in-out infinite}
+@keyframes sk{0%{background-position:200% 0}100%{background-position:-200% 0}}
+
+/* ---------- خطوات جانبية ---------- */
+.steps{list-style:none;margin:0;padding:0;counter-reset:s}
+.steps li{
+  position:relative;padding:0 30px 14px 0;font-size:.85rem;color:var(--mut);
+  border-inline-start:1px solid var(--line);margin-inline-start:9px
+}
+.steps li:last-child{border-color:transparent;padding-bottom:0}
+.steps li:before{
+  counter-increment:s;content:counter(s);position:absolute;inset-inline-start:-11px;top:0;
+  width:21px;height:21px;border-radius:50%;display:grid;place-items:center;font-size:.68rem;font-weight:800;
+  background:#141109;border:1px solid var(--line2);color:var(--gold)
+}
+.steps li b{color:var(--ink);font-weight:600;display:block;font-size:.86rem;margin-bottom:1px}
+footer{position:relative;z-index:1;text-align:center;color:var(--dim);font-size:.78rem;padding:8px 16px 34px}
+footer a{color:var(--mut)}
 .hide{display:none!important}
 </style>
 </head>
 <body>
-<div class="top"><b>متجر بوده المكسيكي</b><a href="./">الرجوع للمتجر</a></div>
-<div class="wrap">
-<header>
-  <h1>لوحة تحكم المطورين</h1>
-  <p class="lead">ارفع تطبيقك على متجر بوده المكسيكي. كل تطبيق بيتراجع من الإدارة الأول، وبعد الموافقة بس بيظهر للناس في المتجر.</p>
-</header>
-
-<!-- مش مسجل دخول -->
-<section class="card" id="gate">
-  <h2>سجّل دخولك الأول</h2>
-  <p class="note" style="margin-top:0">تسجيل الدخول بحساب جوجل، عشان نعرف مين صاحب كل تطبيق وتقدر تتابع حالة طلبك.</p>
-  <button class="btn" id="signin" data-msa-in>تسجيل الدخول بحساب جوجل</button>
-  <div class="msg" id="gateMsg"></div>
-</section>
-
-<!-- مسجل دخول -->
-<section id="app" class="hide">
-  <div class="card">
-    <div class="who"><img id="uph" alt="" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'/%3E"><span id="uem"></span><button class="btn ol sm" id="signout" style="margin-inline-start:auto">خروج</button></div>
-    <div class="msg info on" id="rule">تطبيقك بيظهر في المتجر بعد موافقة إدارة المتجر، وتقدر تتابع الحالة من «تطبيقاتي» تحت.</div>
-  </div>
-
-  <div class="card">
-    <h2 id="formTitle">انشر تطبيق جديد</h2>
-    <label for="f_name">اسم التطبيق</label>
-    <input id="f_name" maxlength="60" placeholder="مثال: آلة حاسبة ذكية">
-    <div class="row">
-      <div><label for="f_cat">التصنيف</label><select id="f_cat"></select></div>
-      <div><label for="f_ver">الإصدار</label><input id="f_ver" maxlength="20" placeholder="1.0" dir="ltr"></div>
-    </div>
-    <label for="f_desc">وصف التطبيق</label>
-    <textarea id="f_desc" maxlength="4000" placeholder="اكتب وظيفة التطبيق ومميزاته في سطرين أو أكتر (20 حرف على الأقل)."></textarea>
-    <label>أيقونة التطبيق (صورة مربعة)</label>
-    <label class="pick" for="f_icon"><img id="ipv" alt="" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'/%3E"><span id="ipvTxt"><b>اختار صورة</b> من جهازك</span></label>
-    <input id="f_icon" type="file" accept="image/*" class="hide">
-    <label for="f_apk">ملف التطبيق (APK)</label>
-    <label class="pick" for="f_apk"><span id="apkTxt"><b>اختار ملف APK</b> من جهازك (لحد 15 ميجا)</span></label>
-    <input id="f_apk" type="file" accept=".apk,application/vnd.android.package-archive" class="hide">
-    <label for="f_link">أو رابط تحميل مباشر (لو ملفك أكبر من 15 ميجا)</label>
-    <input id="f_link" dir="ltr" maxlength="400" placeholder="https://.../app.apk">
-    <div class="row">
-      <div><label for="f_yt">رابط شرح على يوتيوب (اختياري)</label><input id="f_yt" dir="ltr" maxlength="200" placeholder="https://youtu.be/..."></div>
-    </div>
-    <div class="msg" id="fmsg"></div>
-    <div class="bar" id="bar"><i id="barI"></i></div>
-    <button class="btn" id="send">ابعت التطبيق للمراجعة</button>
-    <p class="note">بتبعت التطبيق مرة واحدة؛ لو عايز تعدّل بعد الرفض، امسح الطلب وارفع نسخة جديدة.</p>
-  </div>
-
-  <div class="card">
-    <h2>تطبيقاتي</h2>
-    <div id="mine"><div class="empty">جاري التحميل…</div></div>
-  </div>
-</section>
-
-<footer>© 2026 متجر بوده المكسيكي — <a href="about.html">عن بوده المكسيكي</a> · <a href="./">المتجر</a></footer>
+<div class="top">
+  <div class="brand"><i>ب</i><span><b>متجر بوده المكسيكي</b><small>لوحة تحكم المطورين</small></span></div>
+  <span class="sp"></span>
+  <a class="pill" href="./">المتجر ←</a>
 </div>
-<script src="firebase-config.js?v=20261207b"></script>
-<script src="appcheck.js?v=1"></script>
-<script src="auth.js?v=20261207i"></script>
-<script src="js/dev.js?v=1"></script>
+
+<div class="wrap">
+  <header class="hero">
+    <span class="eyebrow">منطقة المطورين</span>
+    <h1>ارفع تطبيقك على متجر بوده المكسيكي</h1>
+    <p>مكان واحد ترفع منه تطبيقك، تتابع حالته، وتشوفه في المتجر بعد ما الإدارة توافق عليه.</p>
+    <div class="traits">
+      <span class="trait"><i class="dotok"></i> مراجعة قبل النشر</span>
+      <span class="trait"><b>ملفك</b> على المتجر نفسه</span>
+      <span class="trait">متابعة حالة الطلب</span>
+    </div>
+  </header>
+
+  <!-- مش مسجل دخول -->
+  <section class="card gate" id="gate">
+    <div class="ic" aria-hidden="true">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M12 3l7 3v6c0 4.2-3 7.5-7 9-4-1.5-7-4.8-7-9V6l7-3z"/><path d="M9.5 12.2l1.8 1.8 3.4-3.6"/></svg>
+    </div>
+    <h2 style="justify-content:center">سجّل دخولك الأول</h2>
+    <p>تسجيل الدخول بحساب جوجل عشان نعرف مين صاحب كل تطبيق، وتقدر تتابع طلبك بعد كده.</p>
+    <button class="gbtn" id="signin" data-msa-in>
+      <svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.6l6.7-6.7C35.6 2.6 30.2.5 24 .5 14.6.5 6.5 5.9 2.6 13.8l7.8 6c1.9-5.7 7.2-9.8 13.6-9.8z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-2.8-.4-4.1H24v8.4h12.5c-.3 2.1-1.6 5.2-4.6 7.3l7.6 5.9c4.5-4.2 6.6-10.3 6.6-17.5z"/><path fill="#FBBC05" d="M10.4 28.2c-.5-1.5-.8-3-.8-4.7s.3-3.2.8-4.7l-7.8-6C.9 16.2 0 19.9 0 23.5s.9 7.3 2.6 10.7l7.8-6z"/><path fill="#34A853" d="M24 47c6.2 0 11.4-2 15.2-5.6l-7.6-5.9c-2 1.4-4.7 2.4-7.6 2.4-6.4 0-11.7-4.1-13.6-9.8l-7.8 6C6.5 42.1 14.6 47 24 47z"/></svg>
+      تسجيل الدخول بحساب جوجل
+    </button>
+    <div class="msg" id="gateMsg"></div>
+  </section>
+
+  <!-- مسجل دخول -->
+  <section id="app" class="hide">
+    <div class="who">
+      <span class="av" id="avBox"><img id="uph" alt="" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'/%3E"></span>
+      <span class="id"><b id="uname">—</b><small id="uem">—</small></span>
+      <button class="ghost" id="signout">خروج</button>
+    </div>
+
+    <div class="grid">
+      <div class="col">
+        <section class="card">
+          <h2><span class="n">1</span> بيانات التطبيق</h2>
+          <p class="sub">الاسم والوصف اللي هيظهر بيهم تطبيقك في المتجر.</p>
+
+          <div class="field">
+            <div class="lab"><label for="f_name">اسم التطبيق</label></div>
+            <input id="f_name" type="text" maxlength="60" placeholder="مثال: آلة حاسبة ذكية">
+          </div>
+
+          <div class="two">
+            <div class="field">
+              <div class="lab"><label for="f_cat">التصنيف</label></div>
+              <select id="f_cat"></select>
+            </div>
+            <div class="field">
+              <div class="lab"><label for="f_ver">الإصدار</label></div>
+              <input id="f_ver" type="text" maxlength="20" placeholder="1.0" dir="ltr">
+            </div>
+          </div>
+
+          <div class="field">
+            <div class="lab"><label for="f_desc">وصف التطبيق</label><span class="cnt" id="descCnt">0 / 4000</span></div>
+            <textarea id="f_desc" maxlength="4000" placeholder="اكتب وظيفة التطبيق وأهم مميزاته في سطرين أو أكتر (20 حرف على الأقل)."></textarea>
+          </div>
+        </section>
+
+        <section class="card">
+          <h2><span class="n">2</span> الأيقونة وملف التطبيق</h2>
+          <p class="sub">أيقونة مربعة واضحة، وملف APK للتطبيق نفسه.</p>
+
+          <div class="field">
+            <div class="lab"><label>أيقونة التطبيق</label><span class="cnt">اختياري · تتصغّر تلقائيًا</span></div>
+            <label class="drop" for="f_icon" id="iconDrop">
+              <span class="di" id="iconPrev"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1.6"/><path d="M21 15l-5-5L5 21"/></svg></span>
+              <span class="dt"><b id="iconName">اختار صورة من جهازك</b><small id="iconHint">PNG أو JPG · مربعة أفضل</small></span>
+            </label>
+            <input id="f_icon" type="file" accept="image/*" class="hide">
+          </div>
+
+          <div class="field">
+            <div class="lab"><label>ملف التطبيق (APK)</label><span class="cnt">لحد 15 ميجا</span></div>
+            <label class="drop" for="f_apk" id="apkDrop">
+              <span class="di" id="apkPrev"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 16V4"/><path d="M7 9l5-5 5 5"/><path d="M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg></span>
+              <span class="dt"><b id="apkName">اختار ملف APK من جهازك</b><small id="apkHint">هيترفع على المتجر بعد الموافقة</small></span>
+            </label>
+            <input id="f_apk" type="file" accept=".apk,application/vnd.android.package-archive" class="hide">
+          </div>
+        </section>
+
+        <section class="card">
+          <h2><span class="n">3</span> روابط إضافية</h2>
+          <p class="sub">اختياري، بس بيخلي صفحة تطبيقك أقوى.</p>
+          <div class="field">
+            <div class="lab"><label for="f_yt">رابط شرح على يوتيوب</label></div>
+            <input id="f_yt" type="url" dir="ltr" maxlength="200" placeholder="https://youtu.be/...">
+          </div>
+          <div class="field">
+            <div class="lab"><label for="f_link">أو رابط تحميل مباشر</label><span class="cnt">لو ملفك أكبر من 15 ميجا</span></div>
+            <input id="f_link" type="url" dir="ltr" maxlength="400" placeholder="https://.../app.apk">
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="msg info on" style="margin-top:0">
+            <span>تطبيقك بيظهر في المتجر بعد موافقة الإدارة. تقدر تتابع الحالة في «تطبيقاتي» على الجنب.</span>
+          </div>
+          <div class="msg" id="fmsg"></div>
+          <div class="bar" id="bar"><i id="barI"></i></div>
+          <button class="cta" id="send"><span class="sp"></span> ابعت التطبيق للمراجعة</button>
+          <p class="sub" style="margin:12px 0 0;text-align:center">بتبعت التطبيق مرة واحدة؛ لو عايز تعدّل بعد الرفض، امسح الطلب وارفع نسخة جديدة.</p>
+        </section>
+      </div>
+
+      <div class="col">
+        <section class="card">
+          <h2>تطبيقاتي</h2>
+          <p class="sub">كل طلباتك وحالتها لحظة بلحظة.</p>
+          <div class="apps" id="mine">
+            <div class="skel"></div><div class="skel"></div>
+          </div>
+        </section>
+
+        <section class="card">
+          <h2>إزاي بيتم النشر؟</h2>
+          <ol class="steps">
+            <li><b>ترفع التطبيق</b> البيانات والأيقونة وملف APK من هنا.</li>
+            <li><b>الإدارة تراجع</b> تطبيقك من لوحة تحكم المتجر.</li>
+            <li><b>يظهر في المتجر</b> بملفك على المتجر نفسه، وبلينك خاص ليك.</li>
+          </ol>
+        </section>
+      </div>
+    </div>
+  </section>
+</div>
+
+<footer>© 2026 متجر بوده المكسيكي · <a href="about.html">عن بوده المكسيكي</a> · <a href="./">المتجر</a></footer>
+<!-- الصفحة بتشتغل لوحدها؛ مكتبات فايربيس بتتحمّل بعد أول رسم من js/dev.js -->
+<script src="js/dev.js?v=3" defer></script>
 </body>
 </html>
