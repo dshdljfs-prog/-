@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-22T08:30:55Z",
+ "generated": "2026-12-22T08:53:55Z",
  "sizes": {
   "mv8s9eeas6v": {
    "b": 4977859,
@@ -24,6 +24,10 @@
   "mxp24j0ibx8": {
    "b": 8283061,
    "src": "repo"
+  },
+  "mxygurnk6js": {
+   "b": 50000,
+   "src": "url"
   }
  }
 }
