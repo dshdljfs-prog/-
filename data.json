@@ -36,22 +36,6 @@
  },
  "apps": [
   {
-   "id": "mxygurnk6js",
-   "name": "تطبيق تجربة الرفع",
-   "cat": "تطبيقات",
-   "ver": "1.0",
-   "size": "49 كيلوبايت",
-   "desc": "تطبيق تجريبي بيتحذف بعد التجربة — للتأكد إن الملف بيترفع على السيرفر مرة واحدة وإن الموافقة مش بتنزّل حاجة.",
-   "url": "https://boda-devfiles.bod01276461885.workers.dev/f/be396edfe9b340308105/test.apk",
-   "icon": "",
-   "shots": [],
-   "yt": "",
-   "date": 1797929586560,
-   "feat": false,
-   "rel": 0,
-   "dev": "dshdljfs@gmail.com"
-  },
-  {
    "shots": [],
    "name": "Budah Chat",
    "cat": "تطبيقات",
@@ -242,7 +226,7 @@
    "color": "#ff0000"
   }
  ],
- "ver": 1797929586837,
+ "ver": 1797929616286,
  "sections": [],
  "bans": [],
  "admins": [
