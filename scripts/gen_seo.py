@@ -141,7 +141,7 @@ main{max-width:900px;margin:0 auto;padding:18px 16px 40px}
 .hero{display:flex;gap:16px;align-items:center;flex-wrap:wrap;border:1px solid var(--bd);background:var(--card);border-radius:18px;padding:16px;margin-bottom:18px}
 .hero img.ic{width:96px;height:96px;object-fit:contain;border-radius:18px;background:var(--soft);padding:6px;flex:0 0 auto}
 .hero h1{margin:0 0 6px;font-size:1.5rem;line-height:1.4}
-.hero .sub{margin:0;color:var(--mut);font-size:.95rem}
+.hero .sub{margin:0;color:var(--mut);font-size:.95rem}.hero .dev{margin:0 0 6px;color:var(--a);font-size:.95rem}.hero .dev b{font-weight:700}
 .tags{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .tag{background:var(--soft);border:1px solid var(--bd);border-radius:99px;padding:2px 12px;font-size:.85rem;color:var(--mut)}
 .btn{display:inline-block;background:var(--g);color:#fff;text-decoration:none;font-weight:700;border-radius:12px;padding:12px 26px;margin:6px 0}
@@ -161,6 +161,22 @@ footer a{color:var(--mut)}
 """
 
 
+def dev_of(app):
+    """اسم المطور اللي الطلب فيه بالفعل — مفيش تخمين ولا تسمية بديلة."""
+    for k in ("devName", "developer", "dev"):
+        v = str(app.get(k) or "").strip()
+        if v:
+            return v
+    return ""
+
+
+def og_image(aid, icon):
+    """صورة الكارت اللي مولّدها gen_og.py لو موجودة، وإلا أيقونة التطبيق."""
+    if os.path.exists(os.path.join(ROOT, "og", aid + ".jpg")):
+        return BASE + "og/%s.jpg" % aid, True
+    return icon, False
+
+
 def page(app, related, noindex):
     aid = app["id"]
     name = app.get("name") or "تطبيق"
@@ -169,12 +185,17 @@ def page(app, related, noindex):
     size = app.get("size") or size_of(aid)
     desc = app.get("desc") or ""
     icon = absu(app.get("icon") or "icon-192.png")
+    ogimg, ogbig = og_image(aid, icon)
     shots = [absu(s) for s in (app.get("shots") or []) if s]
     apk = absu(app.get("url") or "")
     url = BASE + "app/%s/" % aid
     date = iso_date(app.get("date"))
     title = ("%s — تحميل APK | %s" % (name, SITE_NAME)) if apk else ("%s | %s" % (name, SITE_NAME))
-    mdesc = clip("تحميل %s %s من %s. %s" % (name, ver, SITE_NAME, desc), 158)
+    dev = dev_of(app)
+    mdesc = "تحميل %s %s من %s." % (name, ver, SITE_NAME)
+    if dev:
+        mdesc += " المطور: %s." % dev
+    mdesc = clip(mdesc + " " + desc, 158)
     catmap = CAT_MAP.get(cat, "UtilitiesApplication")
     robots = "noindex,follow" if noindex else "index,follow,max-image-preview:large"
 
@@ -189,7 +210,7 @@ def page(app, related, noindex):
         "description": clip(desc, 320),
         "image": icon,
         "datePublished": date,
-        "author": {"@type": "Person", "name": AUTHOR, "url": BASE + "about.html"},
+        "author": {"@type": "Person", "name": dev or AUTHOR, "url": BASE + "about.html"},
         "publisher": {"@type": "Organization", "name": SITE_NAME, "url": BASE},
         "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EGP", "availability": "https://schema.org/InStock"},
     }
@@ -255,11 +276,13 @@ def page(app, related, noindex):
 <meta property="og:title" content="{name} — تحميل من {site}">
 <meta property="og:description" content="{mdesc}">
 <meta property="og:url" content="{url}">
-<meta property="og:image" content="{icon}">
+<meta property="og:image" content="{ogimg}">
+{ogdims}<meta property="og:image:alt" content="{imgalt}">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="{name} — تحميل من {site}">
 <meta name="twitter:description" content="{mdesc}">
-<meta name="twitter:image" content="{icon}">
+<meta name="twitter:image" content="{ogimg}">
+<meta name="twitter:image:alt" content="{imgalt}">
 <link rel="icon" href="{base}favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="192x192" href="{base}icon-192.png">
 <link rel="apple-touch-icon" href="{base}apple-touch-icon.png">
@@ -278,6 +301,7 @@ def page(app, related, noindex):
     <img class="ic" src="{icon}" alt="أيقونة {name}" width="96" height="96">
     <div style="min-width:0;flex:1">
       <h1>{name}</h1>
+      {dev_html}
       <p class="sub">{meta_line}</p>
       <div class="tags"><span class="tag">{cat}</span>{ver_tag}{size_tag}<span class="tag">تحميل مباشر</span></div>
     </div>
@@ -304,6 +328,9 @@ def page(app, related, noindex):
 """.format(
         title=esc(title), mdesc=esc(mdesc), url=url, base=BASE, site=SITE_NAME, robots=robots,
         name=esc(name), icon=esc(icon), aid=aid, cat=esc(cat), meta_line=esc(meta_line),
+        ogimg=esc(ogimg), imgalt=esc("كارت تطبيق %s على %s" % (name, SITE_NAME)),
+        ogdims=('<meta property="og:image:width" content="1200">\n<meta property="og:image:height" content="630">\n') if ogbig else "",
+        dev_html=('<p class="dev">المطور: <b>%s</b></p>' % txt(dev)) if dev else "",
         ver_tag='<span class="tag">v%s</span>' % esc(ver) if ver else "",
         size_tag='<span class="tag">%s</span>' % esc(size) if size else "",
         ver_txt=esc(ver) if ver else "",
