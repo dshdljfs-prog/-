@@ -53,6 +53,22 @@
    "asset": "mxypt56r7op-tab-test.apk"
   },
   {
+   "id": "mxyputome62",
+   "name": "اختبار التبويب",
+   "cat": "تطبيقات",
+   "ver": "1.0",
+   "size": "2 ميجابايت",
+   "desc": "طلب تجريبي صغير للتأكد إن الطلبات بتوصل لتبويب المطورين في لوحة التحكم وبتنشر صح.",
+   "url": "https://boda-devfiles.bod01276461885.workers.dev/f/87ce2144215d4531b1e0/tab-test.apk",
+   "icon": "",
+   "shots": [],
+   "yt": "",
+   "date": 1797944705734,
+   "feat": false,
+   "rel": 0,
+   "dev": "dshdljfs@gmail.com"
+  },
+  {
    "id": "mxypjfh8923",
    "name": "Code Plus",
    "cat": "تطبيقات",
@@ -260,7 +276,7 @@
    "color": "#ff0000"
   }
  ],
- "ver": 1797944627519,
+ "ver": 1797944705954,
  "sections": [],
  "bans": [],
  "admins": [
