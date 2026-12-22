@@ -147,6 +147,19 @@ def main():
             failed += 1
             continue
         asset_name = safe(aid + "-" + raw_name, 120)
+        # التحديث: بنشيل الأصول القديمة من إصدار نفس التطبيق الأول، عشان النسخة القديمة
+        # ماتفضلش متاحة والجديدة تاخد مكانها. لو المسح فشل بنكمّل عادي — الرفع بيرجع 422
+        # وبنسيب الرابط القديم بدل ما نكسر التطبيق.
+        try:
+            st, listing = gh("GET", "%s/repos/%s/releases/%s/assets" % (API, REPO, rel["id"]))
+            for old_a in (listing if isinstance(listing, list) else []):
+                oid = old_a.get("id")
+                if not oid:
+                    continue
+                gh("DELETE", "%s/repos/%s/releases/assets/%s" % (API, REPO, oid))
+                print("اتمسح الأصل القديم %s" % (old_a.get("name") or oid))
+        except Exception as e:
+            print("تعذّر مسح الأصول القديمة لـ %s: %s" % (aid, e), file=sys.stderr)
         try:
             # بنرفع الملف كـ stream من غير ما نحمّله كله في الذاكرة (مهم للملفات الكبيرة)
             with open(local, "rb") as fh:
