@@ -321,6 +321,167 @@
     [].forEach.call(document.querySelectorAll('#dv_list .dv-ok, #dv_list .dv-no'), function (b) { b.disabled = !!off; });
   }
 
+  /* ---------- تحديث أي تطبيق في المتجر (مالك المتجر) ---------- */
+  /* نفس مسار تحديث المطوّر: الملف الجديد بياخد مكان القديم في نفس الإدخال،
+     والإصدار و«ما الجديد» بيتحدّثوا، والملف القديم بيتشال من المتجر. */
+  var FILES_API = 'https://boda-devfiles.bod01276461885.workers.dev';
+  var TS_KEY = '0x4AAAAAAG8ULPQLu2Xd3W29';
+  var updApk = null, updBusy = false;
+
+  function updMsg(t, ok) {
+    var e = document.getElementById('dv_upd_msg');
+    if (e) { e.textContent = t || ''; e.style.color = ok ? '#16a34a' : '#dc2626'; }
+  }
+  function tsToken() {
+    return new Promise(function (res) {
+      var done = false;
+      function fin(t) { if (done) return; done = true; res(t || ''); }
+      try {
+        if (!window.turnstile) {
+          if (!document.getElementById('dvts')) {
+            var sc = document.createElement('script');
+            sc.id = 'dvts'; sc.async = true; sc.defer = true;
+            sc.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+            document.head.appendChild(sc);
+          }
+          var t0 = Date.now();
+          (function w() {
+            if (done) return;
+            if (!window.turnstile) { if (Date.now() - t0 > 8000) return fin(''); return setTimeout(w, 250); }
+            go();
+          })();
+          return;
+        }
+        go();
+      } catch (e) { fin(''); }
+      function go() {
+        try {
+          var d = document.createElement('div');
+          d.style.cssText = 'position:fixed;right:10px;bottom:10px;z-index:99999';
+          document.body.appendChild(d);
+          var id = turnstile.render(d, {
+            sitekey: TS_KEY, appearance: 'interaction-only',
+            callback: function (t) { fin(t); setTimeout(function () { try { turnstile.remove(id) } catch (e) {} try { d.remove() } catch (e) {} }, 2000); },
+            'error-callback': function () { fin(''); },
+            'timeout-callback': function () { fin(''); }
+          });
+          setTimeout(function () { fin(''); }, 20000);
+        } catch (e) { fin(''); }
+      }
+    });
+  }
+  function upPost(url, token, body, method, tsTok) {
+    return new Promise(function (res, rej) {
+      var x = new XMLHttpRequest();
+      x.open(method || 'POST', url, true);
+      x.setRequestHeader('Authorization', 'Bearer ' + token);
+      if (tsTok) x.setRequestHeader('x-ts', tsTok);
+      if (body) x.setRequestHeader('Content-Type', 'application/octet-stream');
+      x.onload = function () {
+        var j = null;
+        try { j = JSON.parse(x.responseText); } catch (e) {}
+        if (x.status === 200 && j) return res(j);
+        var m = (j && j.e) || ('http' + x.status);
+        rej(new Error(m === 'big' ? 'الملف أكبر من المسموح' : m === 'auth' ? 'الرفع اترفض — سجّل دخول تاني' :
+          m === 'captcha' ? 'تحقق الأمان فشل — جرّب تاني' : m === 'type' ? 'الملف مش APK صالح' :
+          m === 'slow' ? 'محاولات كتير — استنى شوية' : 'تعذّر رفع الملف (' + m + ')'));
+      };
+      x.onerror = function () { rej(new Error('تعذّر الاتصال بسيرفر الملفات')); };
+      x.send(body || null);
+    });
+  }
+  function uploadApk(file, token, onp) {
+    return tsToken().then(function (tk) {
+      return upPost(FILES_API + '/new?name=' + encodeURIComponent(file.name) + '&size=' + file.size, token, null, 'POST', tk);
+    }).then(function (info) {
+      var total = info.count, done = 0, i = 0;
+      function step() {
+        if (i >= total) return null;
+        var start = i * info.chunk, end = Math.min(file.size, start + info.chunk), idx = i;
+        return upPost(FILES_API + '/chunk?id=' + info.id + '&i=' + idx, token, file.slice(start, end),
+          function () {}, 'PUT').then(function () { i++; done += (end - start); if (onp) onp(done / file.size); return step(); });
+      }
+      return step().then(function () { return upPost(FILES_API + '/done?id=' + info.id, token); });
+    });
+  }
+
+  function updCard() {
+    var A = api();
+    var apps = (A && A.st() && A.st().apps) || [];
+    var opts = apps.map(function (x) {
+      return '<option value="' + esc(x.id) + '">' + esc(x.name || x.id) + (x.ver ? ' · v' + esc(x.ver) : '') + '</option>';
+    }).join('') || '<option value="">مفيش تطبيقات في المتجر</option>';
+    return '<div class="pn"><h3>' + ico('up') + ' تحديث تطبيق في المتجر</h3>' +
+      '<small style="color:var(--mut);display:block;margin-bottom:10px">لأي تطبيق في المتجر — نفس الإدخال بيتحدّث، والملف القديم بيتشال. التطبيق مش هيتكرر.</small>' +
+      '<div class="f"><label>التطبيق</label><select id="dv_upd_app">' + opts + '</select>' +
+      '<label>الإصدار الجديد</label><input id="dv_upd_ver" dir="ltr" placeholder="1.1" maxlength="20">' +
+      '<label>ما الجديد في الإصدار ده (اختياري)</label><textarea id="dv_upd_new" rows="3" maxlength="600"></textarea>' +
+      '<label>ملف التطبيق الجديد (APK)</label><input id="dv_upd_file" type="file" accept=".apk,application/vnd.android.package-archive">' +
+      '<button class="btn" style="margin-top:10px" data-dv-upd-go>' + ico('up') + ' انشر التحديث</button>' +
+      '<div id="dv_upd_msg" style="font-size:.85rem;margin-top:8px"></div></div></div>';
+  }
+
+  function wireUpd() {
+    var f = document.getElementById('dv_upd_file');
+    if (f && !f.__w) {
+      f.__w = 1;
+      f.addEventListener('change', function () {
+        var x = f.files && f.files[0];
+        if (!x) { updApk = null; return; }
+        if (!/\.apk$/i.test(x.name)) { updApk = null; updMsg('الملف لازم يكون APK', 0); return; }
+        if (x.size > 1024 * 1024 * 1024) { updApk = null; updMsg('الملف أكبر من 1 جيجا', 0); return; }
+        updApk = x; updMsg('الملف جاهز · ' + fsize(x.size), 1);
+      });
+    }
+  }
+
+  function updGo() {
+    var A = api(); if (!A || !A.need('pub')) return;
+    if (updBusy) return;
+    var sel = document.getElementById('dv_upd_app');
+    var id = sel ? sel.value : '';
+    var app = (A.st().apps || []).filter(function (x) { return x.id === id; })[0];
+    var ver = ((document.getElementById('dv_upd_ver') || {}).value || '').trim().slice(0, 20);
+    var wn = ((document.getElementById('dv_upd_new') || {}).value || '').trim().slice(0, 600);
+    if (!app) { updMsg('اختار التطبيق', 0); return; }
+    if (!ver) { updMsg('اكتب رقم الإصدار الجديد', 0); return; }
+    if (String(app.ver || '') === ver) { updMsg('الإصدار الجديد لازم يبقى مختلف عن الحالي (v' + ver + ')', 0); return; }
+    if (!updApk) { updMsg('اختار ملف APK جديد', 0); return; }
+    var u = window.firebase && firebase.auth && firebase.auth().currentUser;
+    if (!u) { updMsg('سجّل دخول المدير الأول', 0); return; }
+    updBusy = true;
+    var oldVer = String(app.ver || '');
+    var sizeMb = (Math.round((updApk.size / 1048576) * 10) / 10) + ' ميجابايت';
+    updMsg('جاري رفع الملف…', 1);
+    u.getIdToken().then(function (tk) {
+      return uploadApk(updApk, tk, function (p) { updMsg('جاري رفع الملف… ' + Math.round(p * 100) + '%', 1); });
+    }).then(function (r) {
+      updMsg('بننشر التحديث في المتجر…', 1);
+      return A.commit(function () {
+        var S2 = A.st();
+        var x = (S2.apps || []).filter(function (y) { return y.id === id; })[0];
+        if (!x) throw new Error('التطبيق اختفى من المتجر');
+        x.ver = ver;
+        x.size = sizeMb;
+        x.url = r.url;
+        x.src = r.url;
+        x.asset = '';
+        x.updAt = Date.now();
+        x.prevVer = oldVer;
+        if (wn) x.whatsNew = wn;
+      }).then(function (ok) { if (!ok) throw new Error('النشر في المتجر فشل — اتأكد إنك داخل بحساب المدير'); });
+    }).then(function () {
+      updBusy = false; updApk = null;
+      var f = document.getElementById('dv_upd_file'); if (f) f.value = '';
+      updMsg('اتنشر التحديث v' + ver + '. الملف القديم بيتشال والجديد بياخد مكانه.', 1);
+      try { A.render(); } catch (e) {}
+    }, function (e) {
+      updBusy = false;
+      try { console.error('admin update', e); } catch (x) {}
+      updMsg('تعذّر نشر التحديث: ' + ((e && (e.message || e.code)) || 'خطأ غير معروف'), 0);
+    });
+  }
+
   /* ---------- نشر تحديث: بيعدّل نفس الإدخال في المتجر، مش بيضيف تطبيق جديد ---------- */
   function applyUpdate(a, A) {
     var ST = A.st();
@@ -493,6 +654,7 @@
   function render() {
     css();
     setTimeout(load, 60);
+    setTimeout(wireUpd, 0);
     /* بنجيب توكن النشر بدري عشان «موافق وانشر» تشتغل من أول دوسة */
     setTimeout(function () {
       try {
@@ -501,7 +663,8 @@
       } catch (e) {}
     }, 200);
     var n = PEND.length || 0;
-    return '<div class="pn"><h3>' + ico('users') + ' طلبات المطورين</h3>' +
+    return updCard() +
+      '<div class="pn"><h3>' + ico('users') + ' طلبات المطورين</h3>' +
       '<small style="color:var(--mut);display:block;margin-bottom:12px">دي التطبيقات اللي المطورين رفعوها من <a href="dev.html" target="_blank" rel="noopener">صفحة المطورين</a>. مفيش تطبيق بيظهر للناس غير لما تدوس «موافق وانشر».</small>' +
       '<div class="dv-top"><span class="dv-cnt">' + ico('clock') + ' مستني موافقتك: <b id="dv_n">' + n + '</b></span>' +
         '<button class="btn ol" style="padding:6px 12px;margin:0" data-dv-reload>' + ico('refresh') + ' تحديث</button>' +
@@ -512,6 +675,7 @@
   }
 
   function click(d) {
+    if (d.dvUpdGo !== undefined) { updGo(); return true; }
     if (d.dvOk) { approve(d.dvOk); return true; }
     if (d.dvSignin) { reauth(d.dvSignin); return true; }
     if (d.dvNo) { reject(d.dvNo); return true; }
