@@ -489,7 +489,7 @@ function mergeLive(live,local,base){
  Object.keys(ks).forEach(function(k){
   if(k==='ver')return;
   var L=out[k],M=local[k],B=base?base[k]:undefined;
-  if(Array.isArray(L)&&Array.isArray(M)&&_idArr(L)&&_idArr(M)){out[k]=mergeArr(L,M,_idArr(B)?B:[]);return}
+  if(Array.isArray(L)&&Array.isArray(M)&&_idArr(L)&&_idArr(M)){var _ma=mergeArr(L,M,_idArr(B)?B:[]);if(k==='apps'&&Array.isArray(local.rm)&&local.rm.length){var _rm={};local.rm.forEach(function(x){_rm[x]=1});_ma=_ma.filter(function(x){return !_rm[x.id]})}out[k]=_ma;return}
   if(M===undefined){if(B!==undefined)delete out[k];return}
   if(JSON.stringify(M)===JSON.stringify(B))return;
   out[k]=_cl(M);
@@ -678,7 +678,7 @@ function adminClick(t){var d=t.dataset;if(window.BodaDevAdmin&&BodaDevAdmin.clic
  if(d.secEdit){var so=S.sections.find(function(a){return a.id===d.secEdit});if(!so)return;F=JSON.parse(JSON.stringify(so));renderAdmin();return}
  if(d.secUp!==undefined||d.secDn!==undefined){if(!need('pub'))return;var si=+(d.secUp!==undefined?d.secUp:d.secDn),sj=d.secUp!==undefined?si-1:si+1;if(sj<0||sj>=S.sections.length)return;commit(function(){var a=S.sections;var x=a[si];a[si]=a[sj];a[sj]=x});return}
  if(d.del){var p=d.del.split(':'),mp={a:'apps',p:'posts',t:'ticker',l:'adlinks',s:'sections',m:'admins'},m=mp[p[0]];if(!m)return;if(!need(p[0]==='m'?'own':'pub'))return;var it=S[m].find(function(a){return a.id===p[1]});if(!it){msg('العنصر غير موجود');return}
- askConfirm('هل تريد حذف «'+(it.name||it.title||it.text)+'» ؟',function(){commit(function(){S[m]=S[m].filter(function(a){return a.id!==p[1]})}).then(function(ok){if(ok){msg(p[0]==='m'?'تم حذف المدير نهائيًا ':'تم الحذف ',1);if(p[0]==='m')renderAdmin()}})});return}
+ askConfirm('هل تريد حذف «'+(it.name||it.title||it.text)+'» ؟',function(){commit(function(){S[m]=S[m].filter(function(a){return a.id!==p[1]});if(m==='apps'){S.rm=(S.rm||[]).filter(function(x){return x!==p[1]}).concat([p[1]]).slice(-200)}}).then(function(ok){if(ok){msg(p[0]==='m'?'تم حذف المدير نهائيًا ':'تم الحذف ',1);if(p[0]==='m')renderAdmin()}})});return}
  if(d.saveApp!==undefined){if(!need('pub'))return;grab();F=F||{shots:[]};if(!F.name||!F.name.trim()){msg('اكتب اسم التطبيق');return}if(F.url&&!url(F.url)){msg('رابط التحميل غير صحيح');return}if(F.yt&&!ytId(F.yt)){msg('رابط يوتيوب غير صحيح');return}
  var ed=F.id,fa=JSON.parse(JSON.stringify(F));fa.name=fa.name.trim();fa.url=url(fa.url);fa.shots=fa.shots||[];
  commit(function(){if(ed){S.apps=S.apps.map(function(a){return a.id===ed?Object.assign({},a,fa):a})}else{fa.id=id();fa.date=Date.now();S.apps.unshift(fa)}setOv(ed||fa.id,fa);cat='الكل';q='';secId='';$('q').value=''},true).then(function(ok){if(ok){try{localStorage.removeItem('adraft')}catch(e){}}});return}
