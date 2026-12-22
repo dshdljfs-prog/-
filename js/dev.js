@@ -14,7 +14,7 @@
 
   var SDK = 'https://www.gstatic.com/firebasejs/12.6.0/';
   var FILES_API = 'https://boda-devfiles.bod01276461885.workers.dev';
-  var MAX_BYTES = 15 * 1024 * 1024;      /* أقصى حجم APK */
+  var MAX_BYTES = 200 * 1024 * 1024;     /* أقصى حجم APK (السيرفر بيقسّمه 20 ميجا للجزء) */
   var CHUNK = 480000;                     /* بايت في كل جزء (بيتحول base64 ~640 ألف حرف) */
   var ICON_MAX = 110000;                  /* أقصى حجم للأيقونة بعد الضغط */
 
@@ -113,24 +113,42 @@
     });
   }
 
-  /* ---------- رفع الملف على مستودع الملفات (سيرفر) ---------- */
-  function uploadApk(file, token, onProgress) {
+  /* ---------- رفع الملف على سيرفر الملفات (مقسّم 20 ميجا عشان يعدّي أي حجم) ---------- */
+  function post(url, token, body, onProgress, method) {
     return new Promise(function (res, rej) {
       var x = new XMLHttpRequest();
-      x.open('POST', FILES_API + '/up?name=' + encodeURIComponent(file.name), true);
+      x.open(method || 'POST', url, true);
       x.setRequestHeader('Authorization', 'Bearer ' + token);
-      x.setRequestHeader('Content-Type', 'application/octet-stream');
-      x.upload.onprogress = function (e) { if (e.lengthComputable && onProgress) onProgress(e.loaded / e.total); };
+      if (body) x.setRequestHeader('Content-Type', 'application/octet-stream');
+      if (onProgress) x.upload.onprogress = function (e) { if (e.lengthComputable) onProgress(e.loaded, e.total); };
       x.onload = function () {
         var j = null;
         try { j = JSON.parse(x.responseText); } catch (e) {}
-        if (x.status === 200 && j && j.url) { res(j); return; }
+        if (x.status === 200 && j) { res(j); return; }
         var m = (j && j.e) || ('http' + x.status);
-        rej(new Error(m === 'big' ? 'الملف أكبر من المسموح على السيرفر' : m === 'auth' ? 'الرفع اترفض — سجّل دخول تاني' : 'تعذّر رفع الملف (' + m + ')'));
+        rej(new Error(m === 'big' ? 'الملف أكبر من المسموح' : m === 'auth' ? 'الرفع اترفض — سجّل دخول تاني' : 'تعذّر رفع الملف (' + m + ')'));
       };
       x.onerror = function () { rej(new Error('تعذّر الاتصال بسيرفر الملفات')); };
-      x.send(file);
+      x.send(body || null);
     });
+  }
+
+  function uploadApk(file, token, onProgress) {
+    return post(FILES_API + '/new?name=' + encodeURIComponent(file.name) + '&size=' + file.size, token)
+      .then(function (info) {
+        var total = info.count, done = 0, i = 0;
+        function step() {
+          if (i >= total) return null;
+          var start = i * info.chunk, end = Math.min(file.size, start + info.chunk);
+          var idx = i;
+          return post(FILES_API + '/chunk?id=' + info.id + '&i=' + idx, token, file.slice(start, end),
+            function (loaded) { if (onProgress) onProgress((done + loaded) / file.size); }, 'PUT')
+            .then(function () { i++; done += (end - start); if (onProgress) onProgress(done / file.size); return step(); });
+        }
+        return step().then(function () {
+          return post(FILES_API + '/done?id=' + info.id, token);
+        });
+      });
   }
 
   /* ---------- الحالة ---------- */
@@ -231,7 +249,7 @@
     if (!cat) return 'اختار التصنيف';
     if (!desc || desc.length < 20) return 'الوصف لازم يكون 20 حرف على الأقل';
     if (!apk && !link) return 'اختار ملف APK أو حط رابط تحميل مباشر';
-    if (apk && apk.size > MAX_BYTES) return 'حجم الملف أكبر من 15 ميجا — اضغطه أو حط رابط تحميل بدل الملف';
+    if (apk && apk.size > MAX_BYTES) return 'حجم الملف أكبر من 200 ميجا — استخدم رابط تحميل مباشر بدل الملف';
     if (link && !/^https?:\/\/\S+$/i.test(link)) return 'الرابط لازم يبدأ بـ http أو https';
     return '';
   }
@@ -308,7 +326,7 @@
     $('iconName').textContent = 'اختار صورة من جهازك';
     $('iconHint').textContent = 'PNG أو JPG · مربعة أفضل';
     $('apkName').textContent = 'اختار ملف APK من جهازك';
-    $('apkHint').textContent = 'هيترفع على المتجر بعد الموافقة';
+    $('apkHint').textContent = 'هيترفع على سيرفر المتجر بعد الموافقة';
     var c = $('descCnt'); if (c) c.textContent = '0 / 4000';
   }
 
@@ -365,7 +383,7 @@
       var f = e.target.files && e.target.files[0];
       if (!f) return;
       if (!/\.apk$/i.test(f.name)) { say('fmsg', 'الملف لازم يكون APK.', 'err'); apkFile = null; return; }
-      if (f.size > MAX_BYTES) { say('fmsg', 'الملف أكبر من 15 ميجا.', 'err'); apkFile = null; return; }
+      if (f.size > MAX_BYTES) { say('fmsg', 'الملف أكبر من 200 ميجا.', 'err'); apkFile = null; return; }
       apkFile = f;
       $('apkDrop').classList.add('on');
       $('apkName').textContent = f.name.slice(0, 40);
