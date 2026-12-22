@@ -316,6 +316,11 @@ footer a{color:var(--mut)}
             <input id="f_name" type="text" maxlength="60" placeholder="مثال: آلة حاسبة ذكية">
           </div>
 
+          <div class="field">
+            <div class="lab"><label for="f_dev">اسم المطور</label><span class="cnt">اللي يظهر تحت اسم تطبيقك</span></div>
+            <input id="f_dev" type="text" maxlength="40" placeholder="اكتب اسمك زي ما تحب يظهر في المتجر">
+          </div>
+
           <div class="two">
             <div class="field">
               <div class="lab"><label for="f_cat">التصنيف</label></div>
@@ -384,6 +389,12 @@ footer a{color:var(--mut)}
         <section class="card">
           <h2>تطبيقاتي</h2>
           <p class="sub">كل طلباتك وحالتها لحظة بلحظة.</p>
+          <div class="field">
+            <div class="lab"><label for="d_name">اسم المطور على تطبيقاتك</label><span class="cnt" id="d_cnt">0 / 40</span></div>
+            <input id="d_name" type="text" maxlength="40" placeholder="اسمك زي ما يظهر في المتجر">
+            <button class="ghost" id="d_save" type="button" style="margin-top:8px">حفظ الاسم على كل تطبيقاتي</button>
+            <div class="msg" id="d_msg"></div>
+          </div>
           <div class="apps" id="mine">
             <div class="skel"></div><div class="skel"></div>
           </div>
