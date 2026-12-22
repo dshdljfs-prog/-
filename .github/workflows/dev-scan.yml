@@ -7,6 +7,8 @@ name: Dev scan
 #   - لو الحكم "آمن": بينشر التطبيق على طول (إصدار + data.json) من غير أي خطوة بشرية
 
 on:
+  repository_dispatch:
+    types: [dev_scan]
   workflow_dispatch:
     inputs:
       id:
@@ -24,7 +26,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: dev-scan-${{ github.event.inputs.id }}
+  group: dev-scan-${{ github.event.inputs.id || github.event.client_payload.id }}
   cancel-in-progress: false
 
 jobs:
@@ -41,7 +43,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
           VT_KEY: ${{ secrets.VT_KEY }}
-          ID: ${{ github.event.inputs.id }}
-          URL: ${{ github.event.inputs.url }}
-          NAME: ${{ github.event.inputs.name }}
+          ID: ${{ github.event.inputs.id || github.event.client_payload.id }}
+          URL: ${{ github.event.inputs.url || github.event.client_payload.url }}
+          NAME: ${{ github.event.inputs.name || github.event.client_payload.name }}
         run: python3 scripts/dev_scan.py "$ID" "$URL" "$NAME"
