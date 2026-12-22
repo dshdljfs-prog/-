@@ -16,6 +16,50 @@
   var FILES_API = 'https://boda-devfiles.bod01276461885.workers.dev';
   var GATE = 'https://boda-gateway.bod01276461885.workers.dev';
   var RAW = 'https://raw.githubusercontent.com/dshdljfs-prog/-/main/';
+
+  /* ---- Turnstile: توكن لكل بدء رفع ---- */
+  var TS_KEY = '0x4AAAAAAG8ULPQLu2Xd3W29';
+  var tsLoaded = null;
+  function loadTs() {
+    if (window.turnstile) return Promise.resolve(true);
+    if (tsLoaded) return tsLoaded;
+    tsLoaded = new Promise(function (res) {
+      var s = document.createElement('script');
+      s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+      s.async = true; s.defer = true;
+      s.onload = function () { res(true); };
+      s.onerror = function () { res(false); };
+      document.head.appendChild(s);
+      setTimeout(function () { res(!!window.turnstile); }, 6000);
+    });
+    return tsLoaded;
+  }
+  function tsToken() {
+    return new Promise(function (res) {
+      var done = false, t0 = Date.now();
+      function fin(t) { if (done) return; done = true; res(t || ''); }
+      (function wait() {
+        if (done) return;
+        try {
+          if (!window.turnstile) {
+            if (Date.now() - t0 > 6000) return fin('');
+            loadTs();
+            return setTimeout(wait, 200);
+          }
+          var d = document.createElement('div');
+          d.style.cssText = 'position:fixed;right:10px;bottom:10px;z-index:99999';
+          document.body.appendChild(d);
+          var id = turnstile.render(d, {
+            sitekey: TS_KEY, appearance: 'interaction-only',
+            callback: function (t) { fin(t); setTimeout(function () { try { turnstile.remove(id) } catch (e) {} try { d.remove() } catch (e) {} }, 2000); },
+            'error-callback': function () { fin(''); },
+            'timeout-callback': function () { fin(''); }
+          });
+          setTimeout(function () { fin(''); }, 20000);
+        } catch (e) { fin('') }
+      })();
+    });
+  }
   var SCAN = {};            /* نتائج الفحص: id → {verdict, reasons} */
   var MAX_BYTES = 1024 * 1024 * 1024;    /* أقصى حجم APK = 1 جيجا (السيرفر بيقسّمه 20 ميجا للجزء) */
   var CHUNK = 480000;                     /* بايت في كل جزء (بيتحول base64 ~640 ألف حرف) */
@@ -117,11 +161,12 @@
   }
 
   /* ---------- رفع الملف على سيرفر الملفات (مقسّم 20 ميجا عشان يعدّي أي حجم) ---------- */
-  function post(url, token, body, onProgress, method) {
+  function post(url, token, body, onProgress, method, tsTok) {
     return new Promise(function (res, rej) {
       var x = new XMLHttpRequest();
       x.open(method || 'POST', url, true);
       x.setRequestHeader('Authorization', 'Bearer ' + token);
+      if (tsTok) x.setRequestHeader('x-ts', tsTok);
       if (body) x.setRequestHeader('Content-Type', 'application/octet-stream');
       if (onProgress) x.upload.onprogress = function (e) { if (e.lengthComputable) onProgress(e.loaded, e.total); };
       x.onload = function () {
@@ -129,7 +174,7 @@
         try { j = JSON.parse(x.responseText); } catch (e) {}
         if (x.status === 200 && j) { res(j); return; }
         var m = (j && j.e) || ('http' + x.status);
-        rej(new Error(m === 'big' ? 'الملف أكبر من المسموح' : m === 'auth' ? 'الرفع اترفض — سجّل دخول تاني' : 'تعذّر رفع الملف (' + m + ')'));
+        rej(new Error(m === 'big' ? 'الملف أكبر من المسموح' : m === 'auth' ? 'الرفع اترفض — سجّل دخول تاني' : m === 'captcha' ? 'تحقق الأمان فشل — جرّب تاني' : m === 'origin' ? 'الطلب اترفض (مصدر غير معروف)' : m === 'type' ? 'الملف مش APK صالح' : m === 'slow' ? 'محاولات كتير — استنى شوية وجرّب تاني' : 'تعذّر رفع الملف (' + m + ')'));
       };
       x.onerror = function () { rej(new Error('تعذّر الاتصال بسيرفر الملفات')); };
       x.send(body || null);
@@ -137,7 +182,10 @@
   }
 
   function uploadApk(file, token, onProgress) {
-    return post(FILES_API + '/new?name=' + encodeURIComponent(file.name) + '&size=' + file.size, token)
+    return tsToken()
+      .then(function (tk) {
+        return post(FILES_API + '/new?name=' + encodeURIComponent(file.name) + '&size=' + file.size, token, null, null, 'POST', tk);
+      })
       .then(function (info) {
         var total = info.count, done = 0, i = 0;
         function step() {
