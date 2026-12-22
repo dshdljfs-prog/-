@@ -141,7 +141,7 @@ function ratingHTML(i){var r=agg(i),m=mine(i),d=dlc(i),st='';for(var k=1;k<=5;k+
 function updRate(i){if(!cur||cur!==i||!$('rsum'))return;var h=ratingHTML(i);$('rsum').innerHTML=h.sum;$('rbox').innerHTML=h.box}
 function rate(a,v){if(!gate())return;if(mine(a)){msg('قيّمت هذا التطبيق من قبل',1);return}ls('r_'+a,v);var ap=S.apps.find(function(x){return x.id===a});evt(' تقييم '+v+' من 5 لتطبيق «'+(ap?ap.name:a)+'»');
  var r=RT[a]&&RT[a].live?RT[a]:(RT[a]={n:0,s:0,dl:0,live:true});r.n++;r.s+=v;route();updRate(a);msg('شكرًا لتقييمك ',1);chit('rn_'+a);for(var i=0;i<v;i++)chit('rs_'+a)}
-function dlEvent(i){var ap=S.apps.find(function(x){return x.id===i}),k='dlev_'+i;chit('dl_'+i);var r=RT[i]&&RT[i].live?RT[i]:(RT[i]={n:0,s:0,dl:0,live:true});r.dl=(r.dl||0)+1;if(Date.now()-(+ls(k)||0)>3600000){ls(k,Date.now());evt(' تم تنزيل تطبيق «'+(ap?ap.name:i)+'»')}route();updRate(i)}
+function dlEvent(i){var ap=S.apps.find(function(x){return x.id===i}),k='dlev_'+i;try{dlRecMark(i)}catch(e){}var _un=$('dlupd');if(_un&&_un.parentNode)_un.parentNode.removeChild(_un);chit('dl_'+i);var r=RT[i]&&RT[i].live?RT[i]:(RT[i]={n:0,s:0,dl:0,live:true});r.dl=(r.dl||0)+1;if(Date.now()-(+ls(k)||0)>3600000){ls(k,Date.now());evt(' تم تنزيل تطبيق «'+(ap?ap.name:i)+'»')}route();updRate(i)}
 
 /* ---------- ads ---------- */
 function ad(k){var a=S.ads[k];if(!a||!a.on||!(a.img||a.text||a.code))return '';var u=url(a.link);if(a.code)return '<div class="ad adc" data-k="'+k+'"></div>';return '<a class="ad" '+(u?'href="'+esc(u)+'" target="_blank" rel="noopener sponsored"':'')+'>إعلان<br>'+(a.text?esc(a.text):'')+(a.img?'<img src="'+esc(im(a.img))+'" alt="'+esc(a.text||'إعلان')+'" loading="lazy" decoding="async">':'')+'</a>'}
@@ -268,13 +268,23 @@ var taps=[];$('lock').addEventListener('click',function(){if(blocked||!S.maint.o
 
 /* ---------- public render ---------- */
 function fav(i){return (ls('fav')||'').split(',').indexOf(i)>-1}
+/* ---------- اسم المطور + سجل التحميل في المتصفح ده ---------- */
+/* اسم المطور: devName لو موجود، وإلا الجزء اللي قبل @ من الإيميل — الإيميل الكامل مايظهرش أبدًا */
+function devNameOf(x){var n=String((x&&x.devName)||'').trim();if(n)return n;var e=String((x&&x.dev)||'').trim();if(e&&e.indexOf('@')>0)return e.split('@')[0];return ''}
+/* سجل التحميل: {appId:{v,u,t}} — الموقع مش عارف مين نصّب إيه، فالإشارة الوحيدة هي تحميل من المتصفح ده */
+function dlRecAll(){try{var o=JSON.parse(ls('dlrec')||'{}');return (o&&typeof o==='object'&&!Array.isArray(o))?o:{}}catch(e){return {}}}
+function dlRecMark(id){var x=S.apps.find(function(a){return a.id===id});if(!x)return;var o=dlRecAll();o[id]={v:String(x.ver||''),u:String(x.url||''),t:Date.now()};try{ls('dlrec',JSON.stringify(o))}catch(e){}}
+function dlRecOf(id){return dlRecAll()[id]||null}
+/* «فيه تحديث» = التطبيق اتغيّر بعد ما نزّلناه من المتصفح ده (إصدار مختلف أو ملف أحدث) */
+function dlNewer(x){if(!x||!x.id)return false;var r=dlRecOf(x.id);if(!r)return false;var up=+(x.updAt||0)||0;if(r.t&&up&&up>r.t)return true;var v=String(x.ver||''),rv=String(r.v||'');return !!(v&&rv&&v!==rv)}
+var UPDB='display:inline-block;background:linear-gradient(135deg,#f6c453,#d99a1f);color:#1a1205;font-size:.68rem;font-weight:800;border-radius:99px;padding:1px 9px;margin-inline-start:6px;vertical-align:middle;white-space:nowrap';
 function thumb(x){var i=(x.shots&&x.shots[0])||x.icon;return i?'style="background-image:url('+esc(im(i))+')"':''}
 function appCard(x){var r=agg(x.id),d=dlc(x.id),pubA=can('pub'),ic=x.icon||(x.shots&&x.shots[0]);
  var sn=soon(x),pm=!!ls('pre_me_'+x.id);
- var tags=(sn?'<span class="badge soon">'+ico('clock')+' قريبًا</span>':'')+(x.feat?'<span class="badge feat">'+ico('star')+' مميز</span>':'')+(x.paid?'<span class="badge paid">'+ico('diamond')+' '+esc(x.price||'مدفوع')+'</span>':'')+'<span class="atag">'+esc(x.cat)+'</span>'+(szOf(x)?'<span class="atag">'+esc(szOf(x))+'</span>':'')+(x.ver?'<span class="atag">v'+esc(x.ver)+'</span>':'');
+ var tags=(dlNewer(x)?'<span style="'+UPDB+'">'+ico('refresh')+' في تحديث جديد</span>':'')+(sn?'<span class="badge soon">'+ico('clock')+' قريبًا</span>':'')+(x.feat?'<span class="badge feat">'+ico('star')+' مميز</span>':'')+(x.paid?'<span class="badge paid">'+ico('diamond')+' '+esc(x.price||'مدفوع')+'</span>':'')+'<span class="atag">'+esc(x.cat)+'</span>'+(szOf(x)?'<span class="atag">'+esc(szOf(x))+'</span>':'')+(x.ver?'<span class="atag">v'+esc(x.ver)+'</span>':'');
  return '<div class="card"><div class="acard"><div class="acard-h" data-app="'+x.id+'" role="button" tabindex="0">'+
  '<span class="aicon"'+(ic?' style="background-image:url('+esc(im(ic))+')"':'')+'>'+(ic?'':''+ico('apps')+'')+'</span>'+
- '<div class="acard-t"><h3>'+esc(x.name)+'</h3><div class="adev">'+esc(String(S.cfg.author||'').trim())+'</div>'+
+ '<div class="acard-t"><h3>'+esc(x.name)+'</h3><div class="adev">'+esc(devNameOf(x)||String(S.cfg.author||'').trim())+'</div>'+
  '<div class="arate">'+(sn?'<span data-pren="'+x.id+'">'+preLbl(preN(x.id))+'</span><span class="adot">·</span><span data-cd="'+x.rel+'">'+relTxt(x.rel)+'</span>':stars(r.avg)+' <b>'+(r.c?r.avg.toFixed(1):'—')+'</b><span class="adot">·</span><span>'+(d?d+' تحميل':'جديد')+'</span>')+'</div>'+
  '<div class="atags">'+tags+'</div></div></div>'+
  '<p class="ex">'+esc((x.desc||'').slice(0,120))+'</p>'+
@@ -325,23 +335,32 @@ function route(){
 function modal(h){var m=$('modal');m.innerHTML='<div class="box"><button class="x" data-close>'+ico('x')+'</button>'+h+'</div>';m.classList.remove('hidden');fillCodes();if(cur&&$('cms'))cmRender()}
 function closeM(){clearInterval(timer);cur=null;$('modal').classList.add('hidden');$('modal').innerHTML='';try{if(/^#app=/.test(location.hash))history.replaceState(null,'',location.pathname+location.search)}catch(e){}}
 function drawer(o){$('dr').classList.toggle('open',o);$('ov').classList.toggle('hidden',!o)}
-function appURL(i){return location.origin+location.pathname+'#app='+encodeURIComponent(i)}
+function siteBase(){var p=location.pathname.replace(/[^\/]*$/,'');return location.origin+p}
+function appURL(i){return siteBase()+'app/'+encodeURIComponent(i)+'/'}
 function shareApp(i){var a=S.apps.find(function(x){return x.id===i});if(!a)return;var U=appURL(i),tx='تطبيق «'+a.name+'» على '+S.cfg.name+' — افتحه وحمّله من هنا:';var fb=function(){if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(tx+'\n'+U).then(function(){msg('تم نسخ لينك التطبيق ',1)}).catch(function(){prompt('انسخ اللينك:',U)})}else prompt('انسخ اللينك:',U)};if(/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)&&navigator.share){try{navigator.share({title:a.name,text:tx,url:U}).then(function(){},fb);return}catch(e){}}fb()}
 document.addEventListener('click',function(e){var b=e.target&&e.target.closest?e.target.closest('[data-share-app]'):null;if(b){e.preventDefault();shareApp(b.getAttribute('data-share-app'))}},true);
 function openHashApp(){var m=String(location.hash||'').match(/^#app=([^&]+)/);if(!m)return;var id=decodeURIComponent(m[1]);if(!S.apps.some(function(a){return a.id===id}))return;openApp(id)}
 window.addEventListener('hashchange',function(){if(/^#app=/.test(location.hash))openHashApp()});
 function openApp(i){var x=S.apps.find(function(a){return a.id===i});if(!x)return;cur=i;try{history.replaceState(null,'','#app='+encodeURIComponent(i))}catch(e){}var rh=ratingHTML(i),yt=ytId(x.yt);
- modal('<div style="display:flex;gap:12px;align-items:center;margin-top:14px">'+(x.icon?'<img src="'+esc(im(x.icon))+'" alt="'+esc(x.name)+'" width="72" height="72" style="border-radius:16px;object-fit:cover">':'<span style="font-size:3rem">'+ico('apps')+'</span>')+'<div><h2 style="margin:0">'+esc(x.name)+'</h2><div id="rsum">'+rh.sum+'</div></div></div>'+
+ modal('<div style="display:flex;gap:12px;align-items:center;margin-top:14px">'+(x.icon?'<img src="'+esc(im(x.icon))+'" alt="'+esc(x.name)+'" width="72" height="72" style="border-radius:16px;object-fit:cover">':'<span style="font-size:3rem">'+ico('apps')+'</span>')+'<div><h2 style="margin:0">'+esc(x.name)+'</h2>'+(devNameOf(x)?'<div style="color:var(--mut);font-size:.8rem;margin-top:2px">المطور: '+esc(devNameOf(x))+'</div>':'')+'<div id="rsum">'+rh.sum+'</div></div></div>'+
  '<div class="info"><div>'+ico('tag')+' '+esc(x.cat)+'</div><div><span class="sz">'+DL+esc(szOf(x)||'—')+'</span></div><div>'+ico('tag')+' '+esc(x.ver||'—')+'</div>'+(soon(x)?'<div>'+ico('calendar')+' '+fd(x.rel)+'</div>':'')+'</div>'+(soon(x)?'<div id="dl" class="dlsoon">'+soonBox(x)+'</div>':'')+'<button class="btn ol" data-share-app="'+esc(i)+'" style="width:100%;margin:6px 0 10px">'+ico('link')+' مشاركة التطبيق</button>'+
  (x.shots&&x.shots.length?'<div class="shots">'+x.shots.map(function(s,k){return '<img src="'+esc(im(s))+'" alt="'+esc(x.name)+' — لقطة شاشة '+(k+1)+'" loading="lazy" decoding="async" data-shot="'+i+'|'+k+'">'}).join('')+'</div>':'')+
  (yt?'<div class="vid"><iframe src="https://www.youtube-nocookie.com/embed/'+yt+'" loading="lazy" allowfullscreen allow="encrypted-media; picture-in-picture; fullscreen" referrerpolicy="strict-origin-when-cross-origin" title="شرح التطبيق"></iframe></div>':'')+
  '<p style="white-space:pre-wrap">'+esc(x.desc)+'</p>'+ad('mid')+
- (soon(x)?'':'<div id="dl">'+dlCard(x)+'</div>')+similarHTML(i)+
+ (soon(x)?'':updNote(x)+'<div id="dl">'+dlCard(x)+'</div>')+similarHTML(i)+
  '<div id="rbox" style="margin:14px 0;text-align:center">'+rh.box+'</div><div id="cms"></div>'+
  '<div class="act"><button class="btn ol" data-fav="'+i+'">'+ico('heart',fav(i)?'on':'')+' '+(fav(i)?'في المفضلة':'أضف للمفضلة')+'</button><button class="btn ol" data-share="'+esc(x.name)+'">'+ico('link')+' مشاركة</button></div>'+
  (can('pub')?'<div class="act" style="margin-top:10px"><button class="btn ol" data-edit="'+i+'">'+ico('pencil')+' تعديل التطبيق</button><button class="btn dg" data-del="a:'+i+'">'+ico('trash')+' حذف</button></div>':''))}
 /* ---------- premium download experience (black & gold) ---------- */
 (function(){try{var st=document.createElement('style');st.id='dlxcss';st.textContent='.ic.on{fill:currentColor}#rbox .stars{letter-spacing:4px}#rbox .stars i{display:inline-block;padding:2px 2px;transition:transform .12s ease}#rbox .stars i .ic{width:30px;height:30px;color:#9a9384;transition:color .12s ease,transform .12s ease}#rbox .stars i .ic.on{color:#f5c451}#rbox .stars i:hover .ic{color:#f5c451;transform:scale(1.12)}#rbox>div:first-child{font-weight:700;color:var(--tx);margin-bottom:6px}.dlx{position:relative;margin:10px 0 4px;padding:14px;border-radius:18px;overflow:hidden;background:linear-gradient(180deg,#171512,#0c0b0a 70%);border:1px solid rgba(226,178,64,.38);box-shadow:0 10px 30px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.05)}.dlx:before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(130% 90% at 50% -10%,rgba(245,196,81,.16),transparent 62%)}.dlx-h{display:flex;align-items:center;gap:10px;margin-bottom:12px;position:relative}.dlx-i{width:40px;height:40px;flex:0 0 40px;border-radius:13px;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,rgba(245,196,81,.18),rgba(245,196,81,.06));border:1px solid rgba(245,196,81,.34);color:#f5c451}.dlx-i .ic{width:21px;height:21px}.dlx-h b{display:block;font-size:1.02rem;color:#f8f4ea;letter-spacing:.2px}.dlx-h small{display:block;color:#b8ae9c;font-size:.78rem;margin-top:2px}.dlx-btn{position:relative;width:100%;border:0;cursor:pointer;border-radius:14px;padding:15px 18px;font-weight:800;font-size:1.04rem;font-family:inherit;color:#1b1407;text-decoration:none;display:flex;align-items:center;justify-content:center;gap:9px;background:linear-gradient(135deg,#ffe08a,#eab52f 52%,#c9961a);box-shadow:0 10px 26px rgba(224,172,46,.30),inset 0 1px 0 rgba(255,255,255,.5);transition:transform .12s ease,box-shadow .2s ease;letter-spacing:.2px}.dlx-btn:hover{box-shadow:0 12px 30px rgba(224,172,46,.42),inset 0 1px 0 rgba(255,255,255,.55)}.dlx-btn:active{transform:scale(.985)}.dlx-btn .ic{width:20px;height:20px}.dlx-btn.ol{background:rgba(255,255,255,.05);color:#f0d99a;border:1px solid rgba(226,178,64,.4);box-shadow:none;font-size:.92rem;padding:12px}.dlx-m{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:11px;position:relative}.dlx-m span{display:inline-flex;align-items:center;gap:4px;font-size:.73rem;color:#d6ccb8;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.08);border-radius:99px;padding:4px 10px}.dlx-m span .ic{width:13px;height:13px;color:#f5c451}.dlx-bar{position:relative;height:8px;border-radius:99px;background:rgba(255,255,255,.09);overflow:hidden;margin:14px 0 8px}.dlx-bar b{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#ffe08a,#eab52f);box-shadow:0 0 12px rgba(234,181,47,.6);transition:width 15s linear}.dlx-p{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:.76rem;color:#b8ae9c;position:relative}.dlx-p b{color:#f5c451;font-size:.85rem}.dlx-ok{display:flex;align-items:center;justify-content:center;gap:7px;color:#7fe0a4;font-weight:800;font-size:.95rem;margin:2px 0 12px;position:relative}.dlx-ok .ic{width:19px;height:19px}.dlx-note{margin-top:10px;text-align:center;font-size:.74rem;color:#9d9484;position:relative}.dlx-note a{color:#f5c451}.dlx-done .dlx-ok{margin-bottom:10px}';document.head.appendChild(st)}catch(e){}})();
+function updNote(x){
+ var r=dlRecOf(x.id);if(!dlNewer(x))return '';
+ var had=r&&r.v?('الإصدار '+r.v):'نسخة أقدم';
+ return '<div id="dlupd" style="margin:12px 0 0;border:1px solid rgba(246,196,83,.45);background:rgba(246,196,83,.10);border-radius:16px;padding:11px 13px;display:flex;gap:9px;align-items:flex-start">'+
+  '<span style="flex:none;color:#f6c453">'+ico('refresh')+'</span>'+
+  '<span style="min-width:0"><b style="display:block;font-size:.9rem">فيه إصدار جديد'+(x.ver?' · v'+esc(x.ver):'')+'</b>'+
+  '<small style="display:block;color:var(--mut);font-size:.76rem;margin-top:3px;line-height:1.6">انت نزّلت '+esc(had)+' من المتصفح ده. التحميل اللي تحت بيجيب النسخة الجديدة.</small></span></div>'
+}
 function dlSz(x){return szOf(x)||x.size||''}
 function dlCard(x){var s=dlSz(x),v=x.ver||'';
  return '<div class="dlx"><div class="dlx-h"><span class="dlx-i">'+ico('dl')+'</span><div><b>تحميل التطبيق</b><small>'+esc(x.name)+' · ملف APK آمن</small></div></div>'
@@ -1101,7 +1120,7 @@ document.addEventListener('click',function(e){
  if(d.lbn!==undefined){lightbox(LBI,LBK+1);return}
  if(d.rate){rate(cur,+d.rate);return}
  if(d.fav){var f=(ls('fav')||'').split(',').filter(Boolean),i=f.indexOf(d.fav);if(i>-1)f.splice(i,1);else f.push(d.fav);ls('fav',f.join(','));route();if(cur)openApp(cur);return}
- if(d.share!==undefined){if(navigator.share)navigator.share({title:d.share,url:location.href}).catch(function(){});else if(navigator.clipboard)navigator.clipboard.writeText(location.href);return}
+ if(d.share!==undefined){var _su=cur?appURL(cur):siteBase();if(navigator.share)navigator.share({title:d.share,url:_su}).catch(function(){});else if(navigator.clipboard)navigator.clipboard.writeText(_su);return}
 });
 document.addEventListener('change',function(e){if(e.target.id==='so'){sort=e.target.value;route()}if(e.target.id==='sec_k'){grabSec();renderAdmin()}});
 function doorNorm(s){return String(s||'').replace(/[\u200b-\u200d\ufeff\u064b-\u0652\u0640]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ة/g,'ه').replace(/[ىي]/g,'ي').replace(/\s+/g,' ').trim().toLowerCase()}
