@@ -360,7 +360,8 @@
         size: a.apkSize ? fsize(a.apkSize) : '',
         desc: a.desc || '', url: url, src: url, icon: iconPath,
         shots: (a.shots || []).slice(0, 6), yt: a.yt || '',
-        date: Date.now(), feat: false, rel: 0, dev: a.devEmail || '', devName: a.devName || ''
+        date: Date.now(), feat: false, rel: 0, dev: a.devEmail || '', devName: a.devName || '',
+        whatsNew: a.whatsNew || ''
       };
       msg('بننشر التطبيق في المتجر…', 1);
       return A.commit(function () { A.st().apps.unshift(app); }).then(function (ok) {

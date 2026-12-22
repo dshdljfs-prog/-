@@ -411,6 +411,7 @@
     var ver = ($('f_ver').value || '').trim();
     var desc = ($('f_desc').value || '').trim();
     var devName = (($('f_dev') && $('f_dev').value) || '').trim().replace(/\s+/g, ' ').slice(0, 40);
+    var whatsNew = (($('f_new') && $('f_new').value) || '').trim().slice(0, 600);
     var yt = ($('f_yt').value || '').trim();
     var link = ($('f_link').value || '').trim();
     var bad = validate(name, cat, desc, apkFile, link);
@@ -441,7 +442,7 @@
         yt: yt,
         apkUrl: apkUrl, apkName: apkFile ? apkFile.name.slice(0, 120) : '', apkSize: apkSize,
         apkChunks: 0,
-        devUid: U.uid, devEmail: U.email || '', devName: devName || U.displayName || '',
+        devUid: U.uid, devEmail: U.email || '', devName: devName || U.displayName || '', whatsNew: whatsNew,
         status: 'pending', note: '', appId: '',
         ts: Date.now(), decidedAt: 0
       });
@@ -464,7 +465,7 @@
   }
 
   function resetForm() {
-    ['f_name', 'f_ver', 'f_desc', 'f_yt', 'f_link'].forEach(function (i) { if ($(i)) $(i).value = ''; });
+    ['f_name', 'f_ver', 'f_desc', 'f_yt', 'f_link', 'f_new'].forEach(function (i) { if ($(i)) $(i).value = ''; });
     iconData = ''; apkFile = null;
     var d1 = $('iconDrop'), d2 = $('apkDrop');
     if (d1) { d1.classList.remove('on'); $('iconPrev').innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1.6"/><path d="M21 15l-5-5L5 21"/></svg>'; }
