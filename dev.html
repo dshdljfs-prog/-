@@ -388,6 +388,40 @@ footer a{color:var(--mut)}
           <button class="cta" id="send"><span class="sp"></span> ابعت التطبيق للمراجعة</button>
           <p class="sub" style="margin:12px 0 0;text-align:center">بتبعت التطبيق مرة واحدة؛ لو عايز تعدّل بعد الرفض، امسح الطلب وارفع نسخة جديدة.</p>
         </section>
+
+        <section class="card" id="updCard">
+          <h2><span class="n">4</span> نشر تحديث لتطبيقك</h2>
+          <p class="sub">اختار تطبيق منشور عندك، ارفع النسخة الجديدة، وهيحلّ محل القديمة. اللي نزّله قبل كده من المتصفح ده هيشوف عليه «في تحديث جديد».</p>
+
+          <div class="field">
+            <div class="lab"><label for="u_app">التطبيق</label><span class="cnt" id="u_cnt">—</span></div>
+            <select id="u_app"></select>
+          </div>
+
+          <div class="field">
+            <div class="lab"><label for="u_ver">الإصدار الجديد</label><span class="cnt" id="u_cur">—</span></div>
+            <input id="u_ver" type="text" maxlength="20" placeholder="1.1" dir="ltr">
+          </div>
+
+          <div class="field">
+            <div class="lab"><label for="u_new">ما الجديد في الإصدار ده</label><span class="cnt">اختياري · 600 حرف</span></div>
+            <textarea id="u_new" maxlength="600" placeholder="أهم التغييرات في الإصدار الجديد — بتظهر في صفحة التطبيق وفي قسم «التحديثات»."></textarea>
+          </div>
+
+          <div class="field">
+            <div class="lab"><label>ملف التطبيق الجديد (APK)</label><span class="cnt">لحد 1 جيجا</span></div>
+            <label class="drop" for="u_apk" id="uDrop">
+              <span class="di"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 16V4"/><path d="M7 9l5-5 5 5"/><path d="M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg></span>
+              <span class="dt"><b id="uName">اختار ملف APK جديد</b><small id="uHint">هيترفع على المتجر بعد الموافقة</small></span>
+            </label>
+            <input id="u_apk" type="file" accept=".apk,application/vnd.android.package-archive" class="hide">
+          </div>
+
+          <div class="msg" id="u_msg"></div>
+          <div class="bar" id="u_bar"><i id="u_barI"></i></div>
+          <button class="cta" id="u_send">انشر التحديث</button>
+          <p class="sub" style="margin:12px 0 0;text-align:center">التحديث بيستنى موافقة الإدارة زي أول مرة. بعد الموافقة الملف القديم بيتشال من المتجر والجديد بياخد مكانه.</p>
+        </section>
       </div>
 
       <div class="col">
@@ -420,6 +454,6 @@ footer a{color:var(--mut)}
 
 <footer>© 2026 متجر بوده المكسيكي · <a href="about.html">عن بوده المكسيكي</a> · <a href="./">المتجر</a></footer>
 <!-- الصفحة بتشتغل لوحدها؛ مكتبات فايربيس بتتحمّل بعد أول رسم من js/dev.js -->
-<script src="js/dev.js?v=8" defer></script>
+<script src="js/dev.js?v=9" defer></script>
 </body>
 </html>
