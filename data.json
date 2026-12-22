@@ -42,7 +42,7 @@
    "ver": "1.0",
    "size": "7.9 ميجابايت",
    "desc": "تطبيق قران كريم وبه اذكار وتلاوت صوتيه التطبيق يعمل بدون نت ولكن التلاوة الصوتيه يمكنك تشغيلها باستخدام النت ويمكنك تنزيلها لسماعها بدون نت بعد ذلك",
-   "url": "https://boda-devfiles.bod01276461885.workers.dev/f/a561fb9b9bc54074a34c/app-release.apk",
+   "url": "https://github.com/dshdljfs-prog/-/releases/download/app-mxz7v5gdkn5/mxz7v5gdkn5-app-release.apk",
    "src": "https://boda-devfiles.bod01276461885.workers.dev/f/a561fb9b9bc54074a34c/app-release.apk",
    "icon": "uploads/dev-q76YKRHKkQzMu7lNzZGQ-icon.jpg",
    "shots": [],
@@ -50,7 +50,8 @@
    "date": 1797974954077,
    "feat": false,
    "rel": 0,
-   "dev": "ahmedsabry1413@gmail.com"
+   "dev": "ahmedsabry1413@gmail.com",
+   "asset": "mxz7v5gdkn5-app-release.apk"
   },
   {
    "id": "mxypjfh8923",
