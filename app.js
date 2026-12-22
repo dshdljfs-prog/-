@@ -346,7 +346,7 @@ function dlSz(x){return szOf(x)||x.size||''}
 function dlCard(x){var s=dlSz(x),v=x.ver||'';
  return '<div class="dlx"><div class="dlx-h"><span class="dlx-i">'+ico('dl')+'</span><div><b>تحميل التطبيق</b><small>'+esc(x.name)+' · ملف APK آمن</small></div></div>'
  +'<button class="dlx-btn" data-dl="'+esc(x.id)+'">'+ico('dl')+' تحميل الآن</button>'
- +'<div class="dlx-m">'+(v?'<span>'+ico('tag')+' الإصدار '+esc(v)+'</span>':'')+(s?'<span>'+ico('save')+' '+esc(s)+'</span>':'')+'<span>'+ico('shield')+' مفحوص</span><span>'+ico('bolt')+' رابط مباشر</span></div></div>'}
+ +'<div class="dlx-m">'+(v?'<span>'+ico('tag')+' الإصدار '+esc(v)+'</span>':'')+(s?'<span>'+ico('save')+' '+esc(s)+'</span>':'')+'<span>'+ico('shield')+' فحص مبدئي</span><span>'+ico('bolt')+' رابط مباشر</span></div></div>'}
 function startDl(i){var x=S.apps.find(function(a){return a.id===i});if(!x)return;var u=url(x.url),s=dlSz(x),v=x.ver||'',n=15;
  var d=$('dl');if(!d)return;
  d.innerHTML=ad('top')+'<div class="dlx"><div class="dlx-h"><span class="dlx-i">'+ico('bolt')+'</span><div><b>جاري تجهيز رابط التحميل</b><small>'+esc(x.name)+(v?' · الإصدار '+esc(v):'')+(s?' · '+esc(s):'')+'</small></div></div>'
@@ -356,7 +356,7 @@ function startDl(i){var x=S.apps.find(function(a){return a.id===i});if(!x)return
  clearInterval(timer);timer=setInterval(function(){n--;var c=$('cd');if(c)c.textContent=Math.max(0,n);var m=$('dlxmsg');if(m){m.textContent=msgs[Math.min(msgs.length-1,Math.floor((15-n)/4))]}
   if(n<=0){clearInterval(timer);var box=$('dl');if(!box)return;
    box.innerHTML=u?'<div class="dlx"><div class="dlx-ok">'+ico('check')+' التحميل جاهز</div><a class="dlx-btn" data-dlgo="'+esc(i)+'" href="'+esc(u)+'" target="_blank" rel="noopener" download>'+ico('dl')+' تحميل الآن'+(s?' · '+esc(s):'')+'</a>'
-    +'<div class="dlx-m">'+(v?'<span>'+ico('tag')+' الإصدار '+esc(v)+'</span>':'')+'<span>'+ico('shield')+' ملف مفحوص</span><span>'+ico('bolt')+' رابط مباشر</span></div>'
+    +'<div class="dlx-m">'+(v?'<span>'+ico('tag')+' الإصدار '+esc(v)+'</span>':'')+'<span>'+ico('shield')+' فحص مبدئي</span><span>'+ico('bolt')+' رابط مباشر</span></div>'
     +'<div class="dlx-note">لو التحميل ما بدأش، <a href="'+esc(u)+'" target="_blank" rel="noopener">اضغط هنا</a></div></div>'
    :'<div class="dlx"><div class="dlx-ok" style="color:#ffb0b0">'+ico('warn')+' رابط التحميل غير متاح حاليًا</div></div>'}},1000)}
 document.addEventListener('click',function(e){var a=e.target&&e.target.closest?e.target.closest('[data-dlgo]'):null;if(!a)return;var id=a.getAttribute('data-dlgo');
@@ -489,7 +489,7 @@ function mergeLive(live,local,base){
  Object.keys(ks).forEach(function(k){
   if(k==='ver')return;
   var L=out[k],M=local[k],B=base?base[k]:undefined;
-  if(Array.isArray(L)&&Array.isArray(M)&&_idArr(L)&&_idArr(M)){var _ma=mergeArr(L,M,_idArr(B)?B:[]);if(k==='apps'&&Array.isArray(local.rm)&&local.rm.length){var _rm={};local.rm.forEach(function(x){_rm[x]=1});_ma=_ma.filter(function(x){return !_rm[x.id]})}out[k]=_ma;return}
+  if(Array.isArray(L)&&Array.isArray(M)&&_idArr(L)&&_idArr(M)){var _ma=mergeArr(L,M,_idArr(B)?B:[]);if(k==='apps'&&Array.isArray(local.rm)&&local.rm.length){var _rm={};local.rm.forEach(function(x){_rm[x]=1});_ma=_ma.filter(function(x){return !_rm[x.id]})}out[k]=_ma;return}if((k==='rm'||k==='rmUp')&&Array.isArray(M)){var _u={};(Array.isArray(L)?L:[]).concat(M).forEach(function(x){_u[x]=1});out[k]=Object.keys(_u).slice(-200);return}
   if(M===undefined){if(B!==undefined)delete out[k];return}
   if(JSON.stringify(M)===JSON.stringify(B))return;
   out[k]=_cl(M);
