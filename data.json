@@ -59,14 +59,15 @@
    "ver": "1.0",
    "size": "2 ميجابايت",
    "desc": "طلب تجريبي صغير للتأكد إن الطلبات بتوصل لتبويب المطورين في لوحة التحكم وبتنشر صح.",
-   "url": "https://boda-devfiles.bod01276461885.workers.dev/f/87ce2144215d4531b1e0/tab-test.apk",
+   "url": "https://github.com/dshdljfs-prog/-/releases/download/app-mxyputome62/mxyputome62-tab-test.apk",
    "icon": "",
    "shots": [],
    "yt": "",
    "date": 1797944705734,
    "feat": false,
    "rel": 0,
-   "dev": "dshdljfs@gmail.com"
+   "dev": "dshdljfs@gmail.com",
+   "asset": "mxyputome62-tab-test.apk"
   },
   {
    "id": "mxypjfh8923",
