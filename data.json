@@ -42,14 +42,15 @@
    "ver": "1.0",
    "size": "2 ميجابايت",
    "desc": "طلب تجريبي صغير للتأكد إن الطلبات بتوصل لتبويب المطورين في لوحة التحكم وبتنشر صح.",
-   "url": "https://boda-devfiles.bod01276461885.workers.dev/f/71ada12bc3ee44879021/tab-test.apk",
+   "url": "https://github.com/dshdljfs-prog/-/releases/download/app-mxypt56r7op/mxypt56r7op-tab-test.apk",
    "icon": "",
    "shots": [],
    "yt": "",
    "date": 1797944627331,
    "feat": false,
    "rel": 0,
-   "dev": "dshdljfs@gmail.com"
+   "dev": "dshdljfs@gmail.com",
+   "asset": "mxypt56r7op-tab-test.apk"
   },
   {
    "id": "mxypjfh8923",
