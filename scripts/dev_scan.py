@@ -503,6 +503,45 @@ def write_data(d, sha, msg):
        json.dumps(body).encode(), {"Content-Type": "application/json"})
 
 
+def find_update_target(facts):
+    """بيرجّع معرّف التطبيق المنشور اللي الملف ده تحديث ليه، أو None.
+
+    المطابقة باسم الحزمة: بنقرا سجلات الفحص القديمة، ولو فيها نفس اسم الحزمة بنشوف
+    رابط الملف بتاعها موجود في data.json ولا لأ. لو موجود يبقى الملف الجديد نسخة
+    تانية من نفس التطبيق — ومش بننشره تلقائي كتطبيق جديد عشان مايبقاش عندنا إدخالين
+    لنفس التطبيق. القرار بيرجع للإدارة من اللوحة.
+    """
+    pkg = str((facts or {}).get("package") or "").strip()
+    if not pkg:
+        return None
+    try:
+        d, _ = read_data()
+    except Exception:
+        return None
+    by_url = {}
+    for a in d.get("apps") or []:
+        for k in ("src", "url"):
+            u = str(a.get(k) or "").strip()
+            if u:
+                by_url[u] = a.get("id")
+    if not os.path.isdir("scans"):
+        return None
+    for fn in sorted(os.listdir("scans")):
+        if not fn.endswith(".json"):
+            continue
+        try:
+            with open(os.path.join("scans", fn), encoding="utf-8") as f:
+                rec = json.load(f)
+        except Exception:
+            continue
+        if str((rec.get("facts") or {}).get("package") or "").strip() != pkg:
+            continue
+        aid = by_url.get(str(rec.get("url") or "").strip())
+        if aid:
+            return aid
+    return None
+
+
 def publish(app, local, aid):
     """بينشر التطبيق: إصدار على GitHub + إضافة في data.json، وبيتأكد إن الإضافة ثبتت."""
     tag = "app-" + safe(aid, 40)
@@ -602,7 +641,13 @@ def main():
     v, why = verdict_of(facts, reasons, risks, vt)
     rec.update({"verdict": v, "reasons": why, "details": reasons, "facts": facts, "vt": vt})
 
-    if v == "clean":
+    upd_of = find_update_target(facts)
+    if upd_of:
+        rec["updateOf"] = upd_of
+        rec["note"] = ("نفس حزمة تطبيق منشور — ده تحديث للإصدار، ومحتاج موافقة الإدارة "
+                       "(التحديثات مابتنشرش تلقائي)")
+
+    if v == "clean" and not upd_of:
         try:
             app = {"name": name, "apkName": os.path.basename(url.split("?")[0]), "cat": "تطبيقات", "src": url}
             appid = "m" + base64.b32encode(hashlib.sha256(did.encode()).digest()).decode().lower()[:10].replace("=", "")
