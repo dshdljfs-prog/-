@@ -1,20 +1,25 @@
 /* ============================================================================
    متجر بوده المكسيكي — لوحة تحكم المطورين (js/dev.js)
    ----------------------------------------------------------------------------
-   المطور بيسجل دخول بجوجل، يرفع تطبيقه (بيانات + أيقونة + ملف APK)، والطلب
-   بيتخزن في Firestore في مجموعة devApps بحالة pending.
-   التطبيق مايظهرش في المتجر غير لما صاحب المتجر يوافق من لوحة التحكم،
-   وساعتها اللوحة بترفع الملفات على المستودع وتنشر data.json.
+   الصفحة بتترسم فورًا من غير أي مكتبات. مكتبات Firebase (تسجيل الدخول +
+   قاعدة البيانات) بتتحمّل بعد أول رسم، وبس لما تكون محتاجها، عشان الصفحة
+   تفتح بسرعة على النت الضعيف.
+
+   المطور بيرفع تطبيقه (بيانات + أيقونة + APK) والطلب بيتخزن في Firestore في
+   مجموعة devApps بحالة pending. التطبيق مايظهرش في المتجر غير لما صاحب
+   المتجر يوافق من لوحة التحكم (js/dev-admin.js).
    ========================================================================== */
 (function () {
   'use strict';
 
+  var SDK = 'https://www.gstatic.com/firebasejs/12.6.0/';
   var MAX_BYTES = 15 * 1024 * 1024;      /* أقصى حجم APK */
   var CHUNK = 480000;                     /* بايت في كل جزء (بيتحول base64 ~640 ألف حرف) */
-  var ICON_MAX = 110000;                  /* أقصى حجم للأيقونة بعد الضغط (حرف base64) */
+  var ICON_MAX = 110000;                  /* أقصى حجم للأيقونة بعد الضغط */
 
-  var U = null, DB = null, CATS = ['تطبيقات', 'ألعاب', 'أدوات', 'شروحات', 'مدفوعة'];
-  var iconData = '', apkFile = null, busy = false, unsub = null;
+  var U = null, DB = null, CATS = ['تطبيقات', 'ألعاب', 'أدوات', 'شروحات'];
+  var iconData = '', apkFile = null, busy = false;
+  var SDK_ON = false, SDK_P = null, AUTH_ON = false, FS_ON = false;
 
   function $(i) { return document.getElementById(i); }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -26,24 +31,60 @@
   function fsize(b) {
     if (!b) return '';
     var mb = b / 1048576;
-    if (mb >= 1) return (Math.round(mb * 10) / 10) + ' ميجابايت';
-    return Math.max(1, Math.round(b / 1024)) + ' كيلوبايت';
+    return mb >= 1 ? (Math.round(mb * 10) / 10) + ' ميجابايت' : Math.max(1, Math.round(b / 1024)) + ' كيلوبايت';
   }
   function when(ms) {
     try { return new Date(ms).toLocaleString('ar-EG', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); }
     catch (e) { return ''; }
   }
-  function ready() { return window.firebase && firebase.auth && firebase.apps && firebase.apps.length; }
-  function db() { if (!DB) DB = firebase.firestore(); return DB; }
-  /* قاعدة البيانات بتتحمّل بعد تسجيل الدخول بلحظة — بنستنى بدل ما نرمي خطأ */
-  function whenDb(cb, tries) {
-    tries = tries || 0;
-    if (window.firebase && firebase.firestore) { try { cb(db()); } catch (e) { say('fmsg', 'تعذّر تجهيز قاعدة البيانات: ' + (e.message || e), 'err'); } return; }
-    if (tries > 60) { say('fmsg', 'قاعدة البيانات مش متاحة دلوقتي، حدّث الصفحة وجرّب تاني.', 'err'); return; }
-    setTimeout(function () { whenDb(cb, tries + 1); }, 250);
-  }
 
-  /* ---------- الأيقونة: ضغطها قبل الرفع ---------- */
+  /* ---------- تحميل المكتبات عند الحاجة ---------- */
+  function loadScript(src) {
+    return new Promise(function (res, rej) {
+      var s = document.createElement('script');
+      s.src = src; s.async = true;
+      s.onload = function () { res(true); };
+      s.onerror = function () { rej(new Error('تعذّر تحميل ' + src)); };
+      document.head.appendChild(s);
+    });
+  }
+  function waitAppCheck(ms) {
+    return new Promise(function (res) {
+      var t0 = Date.now(), iv = setInterval(function () {
+        if (window.MS_APPCHECK_ON || window.MS_APPCHECK_ERR || Date.now() - t0 > ms) { clearInterval(iv); res(true); }
+      }, 120);
+    });
+  }
+  function whenIdle(fn) {
+    if (window.requestIdleCallback) requestIdleCallback(fn, { timeout: 1200 });
+    else setTimeout(fn, 200);
+  }
+  function bootSdk() {
+    if (SDK_P) return SDK_P;
+    SDK_P = loadScript('firebase-config.js?v=20261207b')
+      .then(function () { return loadScript(SDK + 'firebase-app-compat.js'); })
+      .then(function () {
+        if (!window.firebase || !firebase.apps || !firebase.apps.length) {
+          if (!window.MS_FIREBASE_CONFIG || !window.MS_FIREBASE_CONFIG.apiKey) throw new Error('no-config');
+          firebase.initializeApp(window.MS_FIREBASE_CONFIG);
+        }
+        SDK_ON = true;
+        return loadScript('appcheck.js?v=1');   /* بيفعّل التحقق (App Check) لوحده */
+      })
+      .then(function () { return waitAppCheck(4000); })
+      .then(function () { return loadScript(SDK + 'firebase-auth-compat.js'); })
+      .then(function () { AUTH_ON = true; return true; });
+    return SDK_P;
+  }
+  function bootFs() {
+    if (FS_ON) return Promise.resolve(true);
+    return bootSdk().then(function () { return waitAppCheck(4000); })
+      .then(function () { return loadScript(SDK + 'firebase-firestore-compat.js'); })
+      .then(function () { FS_ON = true; DB = null; return true; });
+  }
+  function db() { if (!DB) DB = firebase.firestore(); return DB; }
+
+  /* ---------- الصورة: ضغطها قبل الرفع ---------- */
   function compressImage(file) {
     return new Promise(function (res, rej) {
       var fr = new FileReader();
@@ -80,56 +121,73 @@
     });
   }
 
-  /* ---------- عرض الحالة ---------- */
+  /* ---------- الحالة ---------- */
   function paintUser() {
-    var em = $('uem'), ph = $('uph');
+    var box = $('avBox'), nm = $('uname'), em = $('uem');
     if (U) {
-      em.textContent = (U.displayName ? U.displayName + ' · ' : '') + U.email;
-      if (U.photoURL) ph.src = U.photoURL;
+      nm.textContent = U.displayName || 'مطور';
+      em.textContent = U.email || '';
+      if (U.photoURL && box) box.innerHTML = '<img src="' + esc(U.photoURL) + '" alt="">';
     }
     $('gate').classList.toggle('hide', !!U);
     $('app').classList.toggle('hide', !U);
   }
 
-  function statusChip(st) {
-    if (st === 'approved') return '<span class="chip a">منشور في المتجر</span>';
-    if (st === 'rejected') return '<span class="chip r">مرفوض</span>';
-    return '<span class="chip p">قيد المراجعة</span>';
+  function statusOf(st) {
+    if (st === 'approved') return { c: 'a', t: 'منشور في المتجر' };
+    if (st === 'rejected') return { c: 'r', t: 'مرفوض' };
+    return { c: 'p', t: 'قيد المراجعة' };
   }
-
   function appLink(id) { return 'https://dshdljfs-prog.github.io/-/#app=' + encodeURIComponent(id); }
+
+  function emptyBox(icon, title, sub) {
+    return '<div class="empty"><div class="ei">' + icon + '</div><b>' + esc(title) + '</b><small>' + esc(sub) + '</small></div>';
+  }
 
   function renderMine(list) {
     var box = $('mine');
-    if (!list.length) { box.innerHTML = '<div class="empty">لسه مرفعتش تطبيق. ابدأ من الفورم فوق.</div>'; return; }
+    if (!list.length) {
+      box.innerHTML = emptyBox(
+        '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+        'لسه مرفعتش تطبيق', 'ابدأ من الفورم، وطلبك هيظهر هنا بحالته');
+      return;
+    }
     box.innerHTML = list.map(function (a) {
-      var meta = (a.cat || '') + (a.ver ? ' · إصدار ' + a.ver : '') + (a.apkSize ? ' · ' + fsize(a.apkSize) : '') + (a.ts ? ' · ' + when(a.ts) : '');
+      var st = statusOf(a.status);
+      var meta = '<span class="chip">' + esc(a.cat || '—') + '</span>' +
+        (a.ver ? '<span class="chip">إصدار ' + esc(a.ver) + '</span>' : '') +
+        (a.apkSize ? '<span class="chip">' + esc(fsize(a.apkSize)) + '</span>' : '') +
+        (a.ts ? '<span class="chip">' + esc(when(a.ts)) + '</span>' : '');
       var extra = '';
       if (a.status === 'approved' && a.appId) {
-        extra = '<a class="btn ol sm" style="text-decoration:none;display:inline-block" href="' + appLink(a.appId) + '" target="_blank" rel="noopener">شوفه في المتجر</a>';
+        extra = '<div class="arow"><a class="mini" href="' + appLink(a.appId) + '" target="_blank" rel="noopener">شوفه في المتجر</a></div>';
       } else if (a.status === 'rejected') {
-        extra = '<div class="note" style="color:#fecaca">سبب الرفض: ' + esc(a.note || 'مفيش سبب مكتوب') + '</div>';
-        extra += '<button class="btn ol sm" data-del="' + esc(a.id) + '">امسح الطلب</button>';
+        extra = '<div class="reason">سبب الرفض: ' + esc(a.note || 'مفيش سبب مكتوب') + '</div>' +
+          '<div class="arow"><button class="mini plain" data-del="' + esc(a.id) + '">امسح الطلب</button></div>';
       } else {
-        extra = '<button class="btn ol sm" data-del="' + esc(a.id) + '">إلغاء الطلب</button>';
+        extra = '<div class="arow"><button class="mini plain" data-del="' + esc(a.id) + '">إلغاء الطلب</button></div>';
       }
       return '<div class="app">' +
-        (a.icon ? '<img src="' + esc(a.icon) + '" alt="">' : '<img alt="" src="data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\'/%3E">') +
-        '<div class="t"><b>' + esc(a.name) + '</b><small>' + esc(meta) + '</small>' + statusChip(a.status) + extra + '</div></div>';
+        (a.icon ? '<img class="ai" src="' + esc(a.icon) + '" alt="" loading="lazy">'
+          : '<span class="ai"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M8 12h8M12 8v8"/></svg></span>') +
+        '<div class="ab"><b>' + esc(a.name) + '</b><div class="meta">' + meta + '</div>' +
+        '<span class="st ' + st.c + '">' + st.t + '</span>' + extra + '</div></div>';
     }).join('');
   }
 
   function loadMine() {
     if (!U) return;
-    whenDb(function (d) {
-    d.collection('devApps').where('devUid', '==', U.uid).get().then(function (qs) {
+    var box = $('mine');
+    if (box && !box.querySelector('.app')) box.innerHTML = '<div class="skel"></div><div class="skel"></div>';
+    bootFs().then(function () {
+      return db().collection('devApps').where('devUid', '==', U.uid).get();
+    }).then(function (qs) {
       var out = [];
       qs.forEach(function (d) { var v = d.data() || {}; v.id = d.id; out.push(v); });
       out.sort(function (x, y) { return (y.ts || 0) - (x.ts || 0); });
       renderMine(out);
     }, function (e) {
-      $('mine').innerHTML = '<div class="empty">تعذّر تحميل تطبيقاتك (' + esc(e && (e.code || e.message) || '') + ')</div>';
-    });
+      if (box) box.innerHTML = emptyBox('!', 'تعذّر تحميل تطبيقاتك', (e && (e.code || e.message)) || 'جرّب تحديث الصفحة');
     });
   }
 
@@ -166,6 +224,12 @@
     return '';
   }
 
+  function setBusy(on) {
+    busy = on;
+    var b = $('send');
+    if (b) { b.disabled = on; b.classList.toggle('busy', on); }
+  }
+
   function send() {
     if (busy || !U) return;
     var name = ($('f_name').value || '').trim().replace(/\s+/g, ' ');
@@ -177,29 +241,28 @@
     var bad = validate(name, cat, desc, apkFile, link);
     if (bad) { say('fmsg', bad, 'err'); return; }
 
-    busy = true;
-    $('send').disabled = true;
+    setBusy(true);
     $('bar').classList.add('on');
     $('barI').style.width = '2%';
     say('fmsg', 'جاري تجهيز الطلب…', 'info');
 
-    var ref = db().collection('devApps').doc();
-    var id = ref.id;
-    var total = apkFile ? Math.ceil(apkFile.size / CHUNK) : 0;
+    var ref, id, total = apkFile ? Math.ceil(apkFile.size / CHUNK) : 0;
 
-    var doc = {
-      name: name, cat: cat, ver: ver, desc: desc,
-      icon: iconData || '',
-      shots: [],
-      yt: yt,
-      apkUrl: link, apkName: apkFile ? apkFile.name.slice(0, 120) : '', apkSize: apkFile ? apkFile.size : 0,
-      apkChunks: total,
-      devUid: U.uid, devEmail: U.email || '', devName: U.displayName || '',
-      status: 'pending', note: '', appId: '',
-      ts: Date.now(), decidedAt: 0
-    };
-
-    ref.set(doc).then(function () {
+    bootFs().then(function () {
+      ref = db().collection('devApps').doc();
+      id = ref.id;
+      return ref.set({
+        name: name, cat: cat, ver: ver, desc: desc,
+        icon: iconData || '',
+        shots: [],
+        yt: yt,
+        apkUrl: link, apkName: apkFile ? apkFile.name.slice(0, 120) : '', apkSize: apkFile ? apkFile.size : 0,
+        apkChunks: total,
+        devUid: U.uid, devEmail: U.email || '', devName: U.displayName || '',
+        status: 'pending', note: '', appId: '',
+        ts: Date.now(), decidedAt: 0
+      });
+    }).then(function () {
       if (!total) return null;
       var i = 0;
       function next() {
@@ -210,8 +273,7 @@
           return ref.collection('chunks').doc(String(idx)).set({ i: idx, b64: b64 });
         }).then(function () {
           i++;
-          var p = Math.round((i / total) * 96) + 2;
-          $('barI').style.width = p + '%';
+          $('barI').style.width = (Math.round((i / total) * 96) + 2) + '%';
           say('fmsg', 'جاري رفع الملف… ' + Math.round((i / total) * 100) + '%', 'info');
           return next();
         });
@@ -222,10 +284,10 @@
       say('fmsg', 'تم إرسال التطبيق للمراجعة. هيظهر في المتجر بعد موافقة الإدارة.', 'ok');
       resetForm();
       loadMine();
-      busy = false; $('send').disabled = false;
+      setBusy(false);
       setTimeout(function () { $('bar').classList.remove('on'); $('barI').style.width = '0'; }, 2500);
     }, function (e) {
-      busy = false; $('send').disabled = false;
+      setBusy(false);
       $('bar').classList.remove('on');
       var code = (e && (e.code || e.message)) || '';
       say('fmsg', /permission|insufficient/i.test(code)
@@ -235,56 +297,86 @@
   }
 
   function resetForm() {
-    ['f_name', 'f_ver', 'f_desc', 'f_yt', 'f_link'].forEach(function (i) { $(i).value = ''; });
+    ['f_name', 'f_ver', 'f_desc', 'f_yt', 'f_link'].forEach(function (i) { if ($(i)) $(i).value = ''; });
     iconData = ''; apkFile = null;
-    $('ipv').src = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'/%3E";
-    $('ipvTxt').innerHTML = '<b>اختار صورة</b> من جهازك';
-    $('apkTxt').innerHTML = '<b>اختار ملف APK</b> من جهازك (لحد 15 ميجا)';
+    var d1 = $('iconDrop'), d2 = $('apkDrop');
+    if (d1) { d1.classList.remove('on'); $('iconPrev').innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1.6"/><path d="M21 15l-5-5L5 21"/></svg>'; }
+    if (d2) d2.classList.remove('on');
+    $('iconName').textContent = 'اختار صورة من جهازك';
+    $('iconHint').textContent = 'PNG أو JPG · مربعة أفضل';
+    $('apkName').textContent = 'اختار ملف APK من جهازك';
+    $('apkHint').textContent = 'هيترفع على المتجر بعد الموافقة';
+    var c = $('descCnt'); if (c) c.textContent = '0 / 4000';
   }
 
   function fillCats() {
     var s = $('f_cat');
-    s.innerHTML = CATS.map(function (c) { return '<option value="' + esc(c) + '">' + esc(c) + '</option>'; }).join('');
+    if (s) s.innerHTML = CATS.map(function (c) { return '<option value="' + esc(c) + '">' + esc(c) + '</option>'; }).join('');
   }
 
-  function loadCats() {
-    fetch('data.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
-      var c = d && d.cfg && d.cfg.cats;
-      if (c && c.length) { CATS = c.filter(function (x) { return x !== 'مدفوعة'; }); }
-      fillCats();
-    }).catch(function () { fillCats(); });
-  }
+  /* تصنيفات المتجر ثابتة — بنستغنى عن تحميل data.json (78 كيلو) عشان السرعة */
+  function loadCats() { fillCats(); }
 
   /* ---------- ربط العناصر ---------- */
   function wire() {
     $('signin').addEventListener('click', function () {
-      if (window.MSAuth && MSAuth.signIn) MSAuth.signIn();
-      else say('gateMsg', 'تسجيل الدخول مش متاح دلوقتي، جرّب تحديث الصفحة.', 'err');
+      var b = this;
+      b.disabled = true;
+      say('gateMsg', 'جاري تجهيز تسجيل الدخول…', 'info');
+      bootSdk().then(function () {
+        say('gateMsg', '', '');
+        var provider = new firebase.auth.GoogleAuthProvider();
+        provider.setCustomParameters({ prompt: 'select_account' });
+        try { firebase.auth().languageCode = 'ar'; } catch (e) {}
+        return firebase.auth().signInWithPopup(provider).then(function () { b.disabled = false; }, function (err) {
+          b.disabled = false;
+          var code = (err && err.code) || '';
+          if (/popup-closed|cancelled-popup/.test(code)) return;
+          say('gateMsg', 'تعذّر تسجيل الدخول: ' + (code ? code.replace('auth/', '') : 'جرّب تاني'), 'err');
+        });
+      }).catch(function () {
+        b.disabled = false;
+        say('gateMsg', 'تعذّر تحميل تسجيل الدخول، اتأكد من النت وجرّب تاني.', 'err');
+      });
     });
+
     $('signout').addEventListener('click', function () {
-      if (window.MSAuth && MSAuth.signOut) { MSAuth.signOut(); return; }
+      if (!AUTH_ON) { location.reload(); return; }
       firebase.auth().signOut().then(function () { location.reload(); });
     });
+
     $('f_icon').addEventListener('change', function (e) {
       var f = e.target.files && e.target.files[0];
       if (!f) return;
       if (!/^image\//.test(f.type)) { say('fmsg', 'اختار صورة.', 'err'); return; }
       compressImage(f).then(function (d) {
         iconData = d;
-        $('ipv').src = d;
-        $('ipvTxt').innerHTML = '<b>' + esc(f.name.slice(0, 40)) + '</b><br>' + fsize(d.length * 0.75);
+        $('iconDrop').classList.add('on');
+        $('iconPrev').innerHTML = '<img src="' + d + '" alt="">';
+        $('iconName').textContent = f.name.slice(0, 40);
+        $('iconHint').textContent = fsize(d.length * 0.75) + ' · اتضغطت جاهزة للرفع';
       }, function () { say('fmsg', 'مش قادر أقرأ الصورة، جرّب صورة تانية.', 'err'); });
     });
+
     $('f_apk').addEventListener('change', function (e) {
       var f = e.target.files && e.target.files[0];
       if (!f) return;
       if (!/\.apk$/i.test(f.name)) { say('fmsg', 'الملف لازم يكون APK.', 'err'); apkFile = null; return; }
-      if (f.size > MAX_BYTES) { say('fmsg', 'الملف أكبر من 15 ميجا.', 'err'); apkFile = null; $('apkTxt').innerHTML = '<b>اختار ملف APK</b>'; return; }
+      if (f.size > MAX_BYTES) { say('fmsg', 'الملف أكبر من 15 ميجا.', 'err'); apkFile = null; return; }
       apkFile = f;
-      $('apkTxt').innerHTML = '<b>' + esc(f.name.slice(0, 40)) + '</b><br>' + fsize(f.size);
+      $('apkDrop').classList.add('on');
+      $('apkName').textContent = f.name.slice(0, 40);
+      $('apkHint').textContent = fsize(f.size) + ' · جاهز للرفع';
       say('fmsg', '', '');
     });
+
+    var d = $('f_desc');
+    if (d) d.addEventListener('input', function () {
+      var c = $('descCnt'); if (c) c.textContent = d.value.length + ' / 4000';
+    });
+
     $('send').addEventListener('click', send);
+
     $('mine').addEventListener('click', function (e) {
       var b = e.target.closest('[data-del]');
       if (b) delApp(b.getAttribute('data-del'));
@@ -293,26 +385,22 @@
 
   /* ---------- بدء ---------- */
   function boot() {
-    if (!window.MS_FIREBASE_CONFIG || !window.MS_FIREBASE_CONFIG.apiKey) {
-      say('gateMsg', 'تسجيل الدخول مش متظبط على الصفحة دي.', 'err');
-      return;
-    }
-    var t0 = Date.now(), iv = setInterval(function () {
-      if (ready()) {
-        clearInterval(iv);
-        loadCats();
-        wire();
-        unsub = firebase.auth().onAuthStateChanged(function (u) {
+    loadCats();
+    wire();
+    paintUser();
+    /* المكتبات بتتحمّل بعد أول رسم، عشان الصفحة تبان فورًا */
+    whenIdle(function () {
+      bootSdk().then(function () {
+        firebase.auth().onAuthStateChanged(function (u) {
           U = u || null;
           paintUser();
-          if (U) { loadMine(); $('gateMsg').textContent = ''; }
+          if (U) { say('gateMsg', '', ''); loadMine(); }
         });
         firebase.auth().getRedirectResult().catch(function () {});
-      } else if (Date.now() - t0 > 20000) {
-        clearInterval(iv);
-        say('gateMsg', 'تعذّر تحميل تسجيل الدخول. حدّث الصفحة وجرّب تاني.', 'err');
-      }
-    }, 250);
+      }).catch(function () {
+        say('gateMsg', 'مش قادر أحمّل تسجيل الدخول — اتأكد من النت وحدّث الصفحة.', 'err');
+      });
+    });
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);

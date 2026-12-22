@@ -8,7 +8,7 @@
 (function () {
   'use strict';
 
-  var DB = null, PEND = [], DONE = [], LOADED = false, BUSY = false;
+  var DB = null, PEND = [], DONE = [], LOADED = false, BUSY = false, SEEN = {};
 
   function api() { return window.MSAdmApi || null; }
   function db() { if (!DB) DB = firebase.firestore(); return DB; }
@@ -23,6 +23,45 @@
   function when(ms) {
     try { return new Date(ms).toLocaleString('ar-EG', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); }
     catch (e) { return ''; }
+  }
+  function initial(s) { return String(s || '؟').trim().charAt(0).toUpperCase() || '؟'; }
+
+  /* ---------- ستايل التبويب (بيتحقن مرة واحدة) ---------- */
+  function css() {
+    if (document.getElementById('dvCss')) return;
+    var st = document.createElement('style');
+    st.id = 'dvCss';
+    st.textContent = [
+      '#admin .dv-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}',
+      '#admin .dv-cnt{display:inline-flex;align-items:center;gap:7px;border-radius:99px;padding:5px 13px;font-size:.8rem;font-weight:700;background:rgba(245,179,1,.12);border:1px solid rgba(245,179,1,.4);color:#b45309}',
+      '@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) #admin .dv-cnt{color:#fbbf24}}',
+      '#admin .dv-card{border:1px solid var(--bd);border-radius:16px;padding:14px;margin-top:12px;background:var(--card);box-shadow:0 10px 30px -22px rgba(0,0,0,.5)}',
+      '#admin .dv-head{display:flex;gap:12px;align-items:flex-start}',
+      '#admin .dv-ic{width:56px;height:56px;border-radius:15px;object-fit:cover;flex:none;background:var(--soft);display:grid;place-items:center;color:var(--mut);border:1px solid var(--bd)}',
+      '#admin .dv-tt{min-width:0;flex:1}',
+      '#admin .dv-nm{font-weight:800;font-size:.98rem;display:block;line-height:1.5;word-break:break-word}',
+      '#admin .dv-chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px}',
+      '#admin .dv-chip{font-size:.72rem;color:var(--mut);border:1px solid var(--bd);border-radius:99px;padding:1px 9px;background:var(--soft);white-space:nowrap}',
+      '#admin .dv-pill{font-size:.72rem;font-weight:800;border-radius:99px;padding:3px 10px;border:1px solid rgba(245,179,1,.45);background:rgba(245,179,1,.12);color:#b45309;white-space:nowrap;flex:none}',
+      '@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) #admin .dv-pill{color:#fbbf24}}',
+      '#admin .dv-dev{display:flex;align-items:center;gap:8px;margin-top:10px;padding-top:10px;border-top:1px dashed var(--bd);font-size:.78rem;color:var(--mut)}',
+      '#admin .dv-av{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:.72rem;background:linear-gradient(140deg,#f5b301,#d97706);color:#1a1205;flex:none}',
+      '#admin .dv-dev b{color:var(--tx);font-weight:600}',
+      '#admin .dv-desc{margin-top:10px;font-size:.85rem;line-height:1.85;white-space:pre-wrap;color:var(--tx);max-height:96px;overflow:hidden;position:relative}',
+      '#admin .dv-desc.open{max-height:none}',
+      '#admin .dv-more{margin-top:6px;background:none;border:0;color:var(--a,#9b3fc4);font:inherit;font-size:.78rem;cursor:pointer;padding:0}',
+      '#admin .dv-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}',
+      '#admin .dv-ok,#admin .dv-no{flex:1 1 160px;border:0;border-radius:12px;padding:11px 14px;font:inherit;font-size:.9rem;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:7px}',
+      '#admin .dv-ok{background:linear-gradient(135deg,#16a34a,#15803d);color:#fff}',
+      '#admin .dv-no{background:transparent;border:1px solid rgba(220,38,38,.5);color:#dc2626}',
+      '#admin .dv-ok:disabled,#admin .dv-no:disabled{opacity:.6;cursor:default}',
+      '#admin .dv-row{display:flex;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--bd);font-size:.84rem}',
+      '#admin .dv-row:first-child{border-top:0}',
+      '#admin .dv-row .dv-dot{width:8px;height:8px;border-radius:50%;flex:none}',
+      '#admin .dv-empty{text-align:center;padding:22px 10px;color:var(--mut);font-size:.88rem}',
+      '#admin .dv-empty b{display:block;color:var(--tx);font-size:.92rem;margin-bottom:3px}'
+    ].join('');
+    document.head.appendChild(st);
   }
 
   /* ---------- قراءة الطلبات ---------- */
@@ -42,7 +81,7 @@
       paint();
     }, function (e) {
       var box = document.getElementById('dv_list');
-      if (box) box.innerHTML = '<div class="msg">تعذّر تحميل الطلبات: ' + esc((e && (e.code || e.message)) || '') + '</div>';
+      if (box) box.innerHTML = '<div class="dv-empty">تعذّر تحميل الطلبات: ' + esc((e && (e.code || e.message)) || '') + '</div>';
     });
     db().collection('devApps').where('status', 'in', ['approved', 'rejected']).limit(15).get().then(function (qs) {
       DONE = [];
@@ -52,53 +91,58 @@
     }, function () {});
   }
 
-  function card(a, live) {
-    var meta = [
-      a.cat || '—',
+  function card(a) {
+    var chips = [
+      a.cat || '',
       a.ver ? 'إصدار ' + a.ver : '',
-      a.apkSize ? fsize(a.apkSize) : '',
+      a.apkSize ? fsize(a.apkSize) : (a.apkUrl ? 'رابط تحميل' : ''),
       a.ts ? when(a.ts) : ''
-    ].filter(Boolean).join(' · ');
-    var who = (a.devName ? a.devName + ' · ' : '') + (a.devEmail || 'مطور');
+    ].filter(Boolean).map(function (c) { return '<span class="dv-chip">' + esc(c) + '</span>'; }).join('');
+
     var desc = String(a.desc || '');
-    var head = '<div style="display:flex;gap:12px;align-items:flex-start">' +
-      (a.icon ? '<img src="' + esc(a.icon) + '" alt="" style="width:56px;height:56px;border-radius:14px;object-fit:cover;flex:none">' : '') +
-      '<div style="min-width:0;flex:1"><b style="display:block">' + esc(a.name) + '</b>' +
-      '<small style="color:var(--mut);display:block;font-size:.78rem">' + esc(meta) + '</small>' +
-      '<small dir="ltr" style="color:var(--mut);display:block;font-size:.76rem;word-break:break-all">' + esc(who) + '</small></div></div>';
-    var body = '<details style="margin-top:8px"><summary style="cursor:pointer;font-size:.84rem;color:var(--mut)">الوصف (' + desc.length + ' حرف)</summary>' +
-      '<div style="white-space:pre-wrap;font-size:.86rem;margin-top:6px;max-height:220px;overflow:auto">' + esc(desc) + '</div></details>';
-    var acts = '';
-    if (live) {
-      acts = '<div class="act" style="margin-top:10px;flex-wrap:wrap">' +
-        '<button class="btn" style="padding:7px 14px" data-dv-ok="' + esc(a.id) + '">' + ico('check') + ' موافق وانشر في المتجر</button>' +
-        '<button class="btn dg" style="padding:7px 14px" data-dv-no="' + esc(a.id) + '">' + ico('x') + ' رفض</button>' +
-        '</div>';
-    } else {
-      acts = '<small style="color:var(--mut);display:block;margin-top:6px">' +
-        (a.status === 'approved' ? 'اتنشر · ' : 'مرفوض · ') + esc(when(a.decidedAt || 0)) +
-        (a.note ? ' · ' + esc(a.note) : '') + '</small>';
-    }
-    return '<div style="border-top:1px solid var(--bd);padding-top:12px;margin-top:12px">' + head + body + acts + '</div>';
+    var longDesc = desc.length > 220;
+
+    return '<div class="dv-card">' +
+      '<div class="dv-head">' +
+        (a.icon ? '<img class="dv-ic" src="' + esc(a.icon) + '" alt="">'
+          : '<span class="dv-ic">' + ico('apps') + '</span>') +
+        '<div class="dv-tt"><span class="dv-nm">' + esc(a.name) + '</span>' +
+          '<div class="dv-chips">' + chips + '</div></div>' +
+        '<span class="dv-pill">مستني موافقتك</span>' +
+      '</div>' +
+      '<div class="dv-dev"><span class="dv-av">' + esc(initial(a.devName || a.devEmail)) + '</span>' +
+        '<span>المطور: <b>' + esc(a.devName || 'بدون اسم') + '</b> · <span dir="ltr">' + esc(a.devEmail || '—') + '</span></span></div>' +
+      (desc ? '<div class="dv-desc" data-desc="' + esc(a.id) + '">' + esc(desc) + '</div>' +
+        (longDesc ? '<button class="dv-more" data-dv-more="' + esc(a.id) + '">عرض الوصف كامل</button>' : '') : '') +
+      '<div class="dv-acts">' +
+        '<button class="dv-ok" data-dv-ok="' + esc(a.id) + '">' + ico('check') + ' موافق وانشر في المتجر</button>' +
+        '<button class="dv-no" data-dv-no="' + esc(a.id) + '">' + ico('x') + ' رفض</button>' +
+      '</div></div>';
+  }
+
+  function row(a) {
+    var ok = a.status === 'approved';
+    var meta = [a.cat || '', a.apkSize ? fsize(a.apkSize) : '', a.decidedAt ? when(a.decidedAt) : ''].filter(Boolean).join(' · ');
+    return '<div class="dv-row"><span class="dv-dot" style="background:' + (ok ? '#16a34a' : '#dc2626') + '"></span>' +
+      '<span style="flex:1;min-width:0"><b>' + esc(a.name) + '</b><br>' +
+      '<small style="color:var(--mut)">' + (ok ? 'اتنشر' : 'اترفض') + (meta ? ' · ' + esc(meta) : '') +
+      (a.note ? ' · ' + esc(a.note) : '') + '</small></span></div>';
   }
 
   function paint() {
     var box = document.getElementById('dv_list');
-    if (!box) return;
-    var h = '';
-    if (!LOADED) h = '<div class="empty">جاري التحميل…</div>';
-    else if (!PEND.length) h = '<div class="empty">مفيش طلبات مستنية موافقة دلوقتي.</div>';
-    else h = PEND.map(function (a) { return card(a, true); }).join('');
+    if (box) {
+      if (!LOADED) box.innerHTML = '<div class="dv-empty">جاري التحميل…</div>';
+      else if (!PEND.length) box.innerHTML = '<div class="dv-empty"><b>مفيش طلبات مستنية موافقة دلوقتي</b>كل طلب جديد من المطورين هيظهر هنا على طول</div>';
+      else box.innerHTML = PEND.map(card).join('');
+    }
     var d = document.getElementById('dv_done');
-    if (d) d.innerHTML = DONE.length ? DONE.map(function (a) { return card(a, false); }).join('') : '<div class="empty">لسه مفيش طلبات اتحسمت.</div>';
-    box.innerHTML = h;
+    if (d) d.innerHTML = DONE.length ? DONE.map(row).join('') : '<div class="dv-empty">لسه مفيش طلبات اتحسمت</div>';
     var c = document.getElementById('dv_n');
     if (c) c.textContent = PEND.length;
   }
 
   /* ---------- الموافقة والنشر ---------- */
-  function b64ToSize(s) { return Math.floor(s.length * 3 / 4); }
-
   function chunksB64(id, n) {
     return db().collection('devApps').doc(id).collection('chunks').get().then(function (qs) {
       var arr = [];
@@ -117,6 +161,10 @@
     return String(s || 'app').replace(/[^\w.\-]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 40) || 'app';
   }
 
+  function setBtns(off) {
+    [].forEach.call(document.querySelectorAll('#dv_list .dv-ok, #dv_list .dv-no'), function (b) { b.disabled = !!off; });
+  }
+
   function approve(id) {
     if (BUSY) return;
     var A = api(); if (!A || !A.need('pub')) return;
@@ -124,6 +172,7 @@
     if (!a) return;
     if (!confirm('هنشر «' + a.name + '» في المتجر ويظهر للناس. متأكد؟')) return;
     BUSY = true;
+    setBtns(true);
     msg('جاري نشر التطبيق… استنى شوية', 1);
 
     var url = a.apkUrl || '', iconPath = '', appId = '';
@@ -171,13 +220,12 @@
       });
     });
 
-    /* 4) تحديث حالة الطلب */
+    /* 4) تحديث حالة الطلب + تنظيف أجزاء الملف */
     step = step.then(function () {
       return db().collection('devApps').doc(id).update({
         status: 'approved', appId: appId, decidedAt: Date.now(), note: ''
       });
     }).then(function () {
-      /* تنظيف أجزاء الملف بعد النشر */
       return db().collection('devApps').doc(id).collection('chunks').get().then(function (qs) {
         var jobs = []; qs.forEach(function (d) { jobs.push(d.ref.delete()); });
         return Promise.all(jobs);
@@ -188,6 +236,7 @@
       load();
     }, function (e) {
       BUSY = false;
+      setBtns(false);
       msg('تعذّر النشر: ' + ((e && (e.message || e.code)) || 'خطأ غير معروف'));
       load();
     });
@@ -203,35 +252,49 @@
     var why = prompt('سبب الرفض (المطور هيشوفه):', '');
     if (why === null) return;
     BUSY = true;
+    setBtns(true);
     db().collection('devApps').doc(id).update({
       status: 'rejected', note: String(why || 'مطابقش شروط المتجر').slice(0, 300), decidedAt: Date.now()
     }).then(function () {
       BUSY = false; msg('اترفض الطلب', 1); load();
     }, function (e) {
-      BUSY = false; msg('تعذّر الرفض: ' + ((e && (e.code || e.message)) || ''));
+      BUSY = false; setBtns(false); msg('تعذّر الرفض: ' + ((e && (e.code || e.message)) || ''));
     });
   }
 
   /* ---------- الواجهة ---------- */
   function render() {
+    css();
     setTimeout(load, 60);
-    return '<div class="pn"><h3>' + ico('users') + ' طلبات المطورين (<span id="dv_n">' + (PEND.length || 0) + '</span>)</h3>' +
-      '<small style="color:var(--mut);display:block;margin-bottom:10px">دي التطبيقات اللي المطورين رفعوها من صفحة المطورين. مفيش تطبيق بيظهر للناس غير لما تدوس «موافق وانشر».</small>' +
-      '<div class="act" style="margin-bottom:6px;flex-wrap:wrap"><button class="btn ol" style="padding:6px 12px" data-dv-reload>' + ico('refresh') + ' تحديث الطلبات</button>' +
-      '<a class="btn ol" style="padding:6px 12px;text-decoration:none" href="dev.html" target="_blank" rel="noopener">' + ico('link') + ' صفحة المطورين</a></div>' +
-      '<div id="dv_list"><div class="empty">جاري التحميل…</div></div></div>' +
-      '<div class="pn"><h3>' + ico('check') + ' طلبات اتحسمت</h3><div id="dv_done"><div class="empty">—</div></div></div>';
+    var n = PEND.length || 0;
+    return '<div class="pn"><h3>' + ico('users') + ' طلبات المطورين</h3>' +
+      '<small style="color:var(--mut);display:block;margin-bottom:12px">دي التطبيقات اللي المطورين رفعوها من <a href="dev.html" target="_blank" rel="noopener">صفحة المطورين</a>. مفيش تطبيق بيظهر للناس غير لما تدوس «موافق وانشر».</small>' +
+      '<div class="dv-top"><span class="dv-cnt">' + ico('clock') + ' مستني موافقتك: <b id="dv_n">' + n + '</b></span>' +
+        '<button class="btn ol" style="padding:6px 12px;margin:0" data-dv-reload>' + ico('refresh') + ' تحديث</button>' +
+        '<a class="btn ol" style="padding:6px 12px;margin:0;text-decoration:none" href="dev.html" target="_blank" rel="noopener">' + ico('link') + ' افتح صفحة المطورين</a></div>' +
+      '<div id="dv_list"><div class="dv-empty">جاري التحميل…</div></div></div>' +
+      '<div class="pn"><h3>' + ico('check') + ' طلبات اتحسمت</h3><div id="dv_done"><div class="dv-empty">—</div></div></div>';
   }
 
   function click(d) {
     if (d.dvOk) { approve(d.dvOk); return true; }
     if (d.dvNo) { reject(d.dvNo); return true; }
     if (d.dvReload !== undefined) { LOADED = false; paint(); load(); return true; }
+    if (d.dvMore) {
+      var box = document.querySelector('[data-desc="' + d.dvMore + '"]');
+      var btn = document.querySelector('[data-dv-more="' + d.dvMore + '"]');
+      if (box) {
+        var open = box.classList.toggle('open');
+        if (btn) btn.textContent = open ? 'اختصار الوصف' : 'عرض الوصف كامل';
+      }
+      return true;
+    }
     return false;
   }
 
   window.BodaDevAdmin = { render: render, click: click, load: load, pendCount: function () { return PEND.length; } };
-  /* تحديث عدد الطلبات أول ما اللوحة تفتح، عشان يبان على التبويب */
+
+  /* تحديث عدد الطلبات أول ما اللوحة تفتح، عشان يبان على التبويب — للأدمن بس */
   setTimeout(function () {
     try {
       if (window.MSAuth && MSAuth.isAdmin && MSAuth.isAdmin() && window.firebase && firebase.firestore) load();
