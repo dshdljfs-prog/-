@@ -1,0 +1,145 @@
+{
+ "id": "q76YKRHKkQzMu7lNzZGQ",
+ "name": "Almushaf_المصحف",
+ "url": "https://boda-devfiles.bod01276461885.workers.dev/f/a561fb9b9bc54074a34c/app-release.apk",
+ "at": 1797947810270,
+ "bytes": 8308052,
+ "sha256": "2ecb7cf3bde9686af38120d3dcfaa69debdbfdc698179bd03af3ebc31d2e5ec7",
+ "verdict": "uncertain",
+ "reasons": [
+  "دومينات مكتوبة جوه الكود: crbug.com، events.gonative.io، ktor.io، median.co، www.slf4j.org",
+  "4 مكوّن مصدَّر (exported) — أي تطبيق تاني يقدر يناديه"
+ ],
+ "details": [
+  "دومينات مكتوبة جوه الكود: crbug.com، events.gonative.io، ktor.io، median.co، www.slf4j.org",
+  "4 مكوّن مصدَّر (exported) — أي تطبيق تاني يقدر يناديه"
+ ],
+ "facts": {
+  "permissions": [
+   "android.permission.INTERNET",
+   "android.permission.ACCESS_NETWORK_STATE",
+   "android.permission.READ_PHONE_STATE",
+   "android.permission.VIBRATE",
+   "com.google.android.c2dm.permission.RECEIVE",
+   "co.median.android.dyxmwmj.permission.C2D_MESSAGE",
+   "co.median.android.dyxmwmj.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+  ],
+  "dangerousPermissions": [
+   {
+    "name": "android.permission.INTERNET",
+    "why": "الإنترنت"
+   },
+   {
+    "name": "android.permission.ACCESS_NETWORK_STATE",
+    "why": "حالة الشبكة"
+   },
+   {
+    "name": "android.permission.READ_PHONE_STATE",
+    "why": "بيانات الجهاز والخط"
+   },
+   {
+    "name": "android.permission.VIBRATE",
+    "why": "الاهتزاز"
+   }
+  ],
+  "components": [
+   {
+    "type": "activity",
+    "name": "co.median.android.LaunchActivity",
+    "exported": "true"
+   },
+   {
+    "type": "activity",
+    "name": "co.median.android.MainActivity",
+    "exported": "true"
+   },
+   {
+    "type": "activity",
+    "name": "co.median.android.AppLinksActivity",
+    "exported": "true"
+   },
+   {
+    "type": "provider",
+    "name": "androidx.core.content.FileProvider",
+    "exported": "false"
+   },
+   {
+    "type": "service",
+    "name": "co.median.android.DownloadService",
+    "exported": null
+   },
+   {
+    "type": "receiver",
+    "name": "co.median.android.AppUpgradeReceiver",
+    "exported": "false"
+   },
+   {
+    "type": "activity",
+    "name": "com.google.android.gms.common.api.GoogleApiActivity",
+    "exported": "false"
+   },
+   {
+    "type": "provider",
+    "name": "androidx.startup.InitializationProvider",
+    "exported": "false"
+   },
+   {
+    "type": "provider",
+    "name": "co.median.core.platform.MedianCoreInitProvider",
+    "exported": "false"
+   },
+   {
+    "type": "receiver",
+    "name": "androidx.profileinstaller.ProfileInstallReceiver",
+    "exported": "true"
+   }
+  ],
+  "exported": [
+   {
+    "type": "activity",
+    "name": "co.median.android.LaunchActivity",
+    "exported": "true"
+   },
+   {
+    "type": "activity",
+    "name": "co.median.android.MainActivity",
+    "exported": "true"
+   },
+   {
+    "type": "activity",
+    "name": "co.median.android.AppLinksActivity",
+    "exported": "true"
+   },
+   {
+    "type": "receiver",
+    "name": "androidx.profileinstaller.ProfileInstallReceiver",
+    "exported": "true"
+   }
+  ],
+  "urls": [
+   "crbug.com",
+   "events.gonative.io",
+   "ktor.io",
+   "median.co",
+   "www.slf4j.org"
+  ],
+  "ips": [],
+  "keys": [],
+  "dynamic": false,
+  "isApk": true,
+  "hasDex": true,
+  "cert": {
+   "sha256": "1cf7da875ca2c9dd18be4885c19a97008b585fcec55b19c43ef4acb17a03b957",
+   "subject": "GoNative.io1 | GoNative.io0  | 261222134154Z | 21090210134154Z0`1 | GoNative.io1",
+   "scheme": "v2/v3",
+   "debug": false
+  },
+  "entries": 1202,
+  "package": "co.median.android.dyxmwmj",
+  "versionName": "1.0.0",
+  "versionCode": "3",
+  "bundledDex": [],
+  "highRisk": []
+ },
+ "vt": null
+}
