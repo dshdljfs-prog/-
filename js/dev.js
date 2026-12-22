@@ -67,6 +67,7 @@
 
   var U = null, DB = null, CATS = ['تطبيقات', 'ألعاب', 'أدوات', 'شروحات'];
   var iconData = '', apkFile = null, busy = false;
+  var uApk = null, MINE = [], LIVE = null;   /* نشر تحديث: ملف الإصدار الجديد + تطبيقات المطور المنشورة + نسخة المتجر الحيّة */
   var SDK_ON = false, SDK_P = null, AUTH_ON = false, FS_ON = false;
 
   function $(i) { return document.getElementById(i); }
@@ -281,6 +282,7 @@
 
   function renderMine(list) {
     var box = $('mine');
+    fillUpdate(list);
     /* اسم المطور: آخر اسم محفوظ في طلباته، وإلا اسم حساب جوجل */
     var saved = '';
     for (var k = 0; k < list.length; k++) { if (list[k] && String(list[k].devName || '').trim()) { saved = String(list[k].devName).trim(); break; } }
@@ -302,6 +304,7 @@
         (a.apkSize ? '<span class="chip">' + esc(fsize(a.apkSize)) + '</span>' : '') +
         (a.ts ? '<span class="chip">' + esc(when(a.ts)) + '</span>' : '') +
         (SCAN[a.id] ? '<span class="chip">' + esc(VERDICT_TXT[SCAN[a.id].verdict] || '') + '</span>' : '');
+      if (a.kind === 'update') meta += '<span class="chip">تحديث' + (a.fromVer ? ' من v' + esc(a.fromVer) : '') + (a.ver ? ' لـ v' + esc(a.ver) : '') + '</span>';
       var extra = '';
       if (a.status === 'approved' && a.appId) {
         extra = '<div class="arow"><a class="mini" href="' + appLink(a.appId) + '" target="_blank" rel="noopener">شوفه في المتجر</a></div>';
@@ -331,9 +334,121 @@
       out.sort(function (x, y) { return (y.ts || 0) - (x.ts || 0); });
       renderMine(out);
       loadScans(out);
+      loadLive(function () { fillUpdate(out); });
     }, function (e) {
       if (box) box.innerHTML = emptyBox('!', 'تعذّر تحميل تطبيقاتك', (e && (e.code || e.message)) || 'جرّب تحديث الصفحة');
     });
+  }
+
+  /* ---------- نشر تحديث لتطبيق منشور ---------- */
+  /* نسخة المتجر الحيّة (data.json) — عشان نعرف الإصدار الحالي لكل تطبيق */
+  function loadLive(cb) {
+    if (LIVE) { if (cb) cb(); return; }
+    fetch('data.json?t=' + Date.now(), { cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) {
+        LIVE = {};
+        ((d && d.apps) || []).forEach(function (a) { if (a && a.id) LIVE[a.id] = a; });
+        if (cb) cb();
+      }).catch(function () { LIVE = {}; if (cb) cb(); });
+  }
+  function pubOf(appId) {
+    return MINE.filter(function (a) { return a.status === 'approved' && a.appId === appId; })[0] || null;
+  }
+  function fillUpdate(list) {
+    MINE = list || [];
+    var sel = $('u_app'); if (!sel) return;
+    var mine = MINE.filter(function (a) { return a.status === 'approved' && a.appId; });
+    if (!mine.length) {
+      sel.innerHTML = '<option value="">مفيش تطبيق منشور ليك لسه</option>';
+      sel.disabled = true;
+      if ($('u_send')) $('u_send').disabled = true;
+      if ($('u_cnt')) $('u_cnt').textContent = 'انشر تطبيق الأول';
+      if ($('u_cur')) $('u_cur').textContent = '—';
+      return;
+    }
+    sel.disabled = false;
+    if ($('u_send')) $('u_send').disabled = false;
+    var keep = sel.value;
+    sel.innerHTML = mine.map(function (a) {
+      var lv = LIVE && LIVE[a.appId];
+      var nm = (lv && lv.name) || a.name || '';
+      var v = (lv && lv.ver) || a.ver || '';
+      return '<option value="' + esc(a.appId) + '">' + esc(nm) + (v ? ' · v' + esc(v) : '') + '</option>';
+    }).join('');
+    if (keep && mine.some(function (a) { return a.appId === keep; })) sel.value = keep;
+    updCur();
+  }
+  function updCur() {
+    var sel = $('u_app'); if (!sel || !$('u_cur')) return;
+    var id = sel.value, lv = LIVE && LIVE[id], src = pubOf(id);
+    var v = (lv && lv.ver) || (src && src.ver) || '';
+    $('u_cur').textContent = v ? 'الحالي: v' + v : '—';
+    if ($('u_cnt')) $('u_cnt').textContent = (lv && lv.name) || (src && src.name) || '—';
+  }
+  function sendUpdate() {
+    if (busy || !U) return;
+    var sel = $('u_app'), appId = sel ? sel.value : '';
+    var ver = (($('u_ver') && $('u_ver').value) || '').trim().slice(0, 20);
+    var whatsNew = (($('u_new') && $('u_new').value) || '').trim().slice(0, 600);
+    var src = pubOf(appId);
+    if (!appId || !src) { say('u_msg', 'اختار التطبيق اللي عايز تنشر له تحديث', 'err'); return; }
+    if (!ver) { say('u_msg', 'اكتب رقم الإصدار الجديد', 'err'); return; }
+    if (!uApk) { say('u_msg', 'اختار ملف APK الجديد', 'err'); return; }
+    var lv = (LIVE && LIVE[appId]) || {};
+    var cur = String(lv.ver || src.ver || '');
+    if (cur && ver === cur) { say('u_msg', 'الإصدار الجديد لازم يبقى مختلف عن الحالي (v' + cur + ')', 'err'); return; }
+    var nm = lv.name || src.name || '';
+
+    busy = true;
+    var b = $('u_send'); if (b) { b.disabled = true; b.classList.add('busy'); }
+    var bar = $('u_bar'), barI = $('u_barI');
+    if (bar) bar.classList.add('on');
+    if (barI) barI.style.width = '2%';
+    say('u_msg', 'جاري رفع الملف…', 'info');
+
+    var apkUrl = '';
+    U.getIdToken().then(function (tk) {
+      return uploadApk(uApk, tk, function (p) {
+        if (barI) barI.style.width = (Math.round(p * 96) + 2) + '%';
+        say('u_msg', 'جاري رفع الملف… ' + Math.round(p * 100) + '%', 'info');
+      });
+    }).then(function (r) {
+      apkUrl = r.url;
+      var ref = db().collection('devApps').doc(), id = ref.id;
+      return ref.set({
+        kind: 'update', targetAppId: appId, fromVer: cur,
+        name: nm, cat: lv.cat || src.cat || 'تطبيقات', ver: ver,
+        desc: src.desc || '', icon: lv.icon || '', shots: lv.shots || [], yt: lv.yt || '',
+        apkUrl: apkUrl, apkName: (uApk.name || '').slice(0, 120), apkSize: uApk.size, apkChunks: 0,
+        devUid: U.uid, devEmail: U.email || '', devName: src.devName || U.displayName || '',
+        whatsNew: whatsNew, status: 'pending', note: '', appId: '', ts: Date.now(), decidedAt: 0
+      }).then(function () { return id; });
+    }).then(function (id) {
+      if (barI) barI.style.width = '100%';
+      say('u_msg', 'تم إرسال التحديث للمراجعة. هيظهر في المتجر بعد موافقة الإدارة.', 'ok');
+      try { startScan(id, apkUrl, nm); } catch (e) {}
+      resetUpdate();
+      loadMine();
+      busy = false;
+      if (b) { b.disabled = false; b.classList.remove('busy'); }
+      setTimeout(function () { if (bar) bar.classList.remove('on'); if (barI) barI.style.width = '0'; }, 2500);
+    }, function (e) {
+      busy = false;
+      if (b) { b.disabled = false; b.classList.remove('busy'); }
+      if (bar) bar.classList.remove('on');
+      var code = (e && (e.code || e.message)) || '';
+      say('u_msg', /permission|insufficient/i.test(code)
+        ? 'الرفع اترفض من السيرفر. اتأكد إنك مسجل دخول وحاول تاني.'
+        : 'تعذّر إرسال التحديث: ' + code, 'err');
+    });
+  }
+  function resetUpdate() {
+    ['u_ver', 'u_new'].forEach(function (i) { if ($(i)) $(i).value = ''; });
+    uApk = null;
+    var d = $('uDrop'); if (d) d.classList.remove('on');
+    if ($('uName')) $('uName').textContent = 'اختار ملف APK جديد';
+    if ($('uHint')) $('uHint').textContent = 'هيترفع على المتجر بعد الموافقة';
   }
 
   /* ---------- حفظ اسم المطور على كل تطبيقاته ---------- */
@@ -544,6 +659,19 @@
     });
 
     $('send').addEventListener('click', send);
+    if ($('u_apk')) $('u_apk').addEventListener('change', function (e) {
+      var f = e.target.files && e.target.files[0];
+      if (!f) return;
+      if (!/\.apk$/i.test(f.name)) { say('u_msg', 'الملف لازم يكون APK.', 'err'); uApk = null; return; }
+      if (f.size > MAX_BYTES) { say('u_msg', 'الملف أكبر من 1 جيجا.', 'err'); uApk = null; return; }
+      uApk = f;
+      if ($('uDrop')) $('uDrop').classList.add('on');
+      if ($('uName')) $('uName').textContent = f.name.slice(0, 40);
+      if ($('uHint')) $('uHint').textContent = fsize(f.size) + ' · جاهز للرفع';
+      say('u_msg', '', '');
+    });
+    if ($('u_send')) $('u_send').addEventListener('click', sendUpdate);
+    if ($('u_app')) $('u_app').addEventListener('change', updCur);
     if ($('d_save')) $('d_save').addEventListener('click', saveName);
     if ($('d_name')) $('d_name').addEventListener('input', function () { var c = $('d_cnt'); if (c) c.textContent = this.value.length + ' / 40'; });
 
