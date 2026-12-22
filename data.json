@@ -36,23 +36,6 @@
  },
  "apps": [
   {
-   "id": "mxypbh3j9jx",
-   "name": "اختبار التبويب",
-   "cat": "تطبيقات",
-   "ver": "1.0",
-   "size": "2 ميجابايت",
-   "desc": "طلب تجريبي صغير للتأكد إن الطلبات بتوصل لتبويب المطورين في لوحة التحكم وبتنشر صح.",
-   "url": "https://github.com/dshdljfs-prog/-/releases/download/app-mxypbh3j9jx/mxypbh3j9jx-tab-test.apk",
-   "icon": "",
-   "shots": [],
-   "yt": "",
-   "date": 1797943802959,
-   "feat": false,
-   "rel": 0,
-   "dev": "dshdljfs@gmail.com",
-   "asset": "mxypbh3j9jx-tab-test.apk"
-  },
-  {
    "shots": [],
    "name": "Budah Chat",
    "cat": "تطبيقات",
@@ -243,7 +226,7 @@
    "color": "#ff0000"
   }
  ],
- "ver": 1797943803188,
+ "ver": 1797943841748,
  "sections": [],
  "bans": [],
  "admins": [
