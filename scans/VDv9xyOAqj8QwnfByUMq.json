@@ -1,0 +1,66 @@
+{
+ "id": "VDv9xyOAqj8QwnfByUMq",
+ "name": "اختبار السحب 2",
+ "url": "https://boda-devfiles.bod01276461885.workers.dev/f/b39151a954b246f18d6b/withdraw-test2.apk",
+ "at": 1797974038130,
+ "bytes": 700,
+ "sha256": "c0fd376f8c1dd5852e373f7098aff493fd875df802a1ce81e5d6e8c468a37322",
+ "verdict": "uncertain",
+ "reasons": [
+  "البصمة مش موجودة على VirusTotal — أول مرة يتشاف"
+ ],
+ "details": [
+  "مفيش شهادة توقيع — ملف مش موقّع",
+  "1 مكوّن مصدَّر (exported) — أي تطبيق تاني يقدر يناديه"
+ ],
+ "facts": {
+  "permissions": [
+   "android.permission.INTERNET",
+   "android.permission.VIBRATE"
+  ],
+  "dangerousPermissions": [
+   {
+    "name": "android.permission.INTERNET",
+    "why": "الإنترنت"
+   },
+   {
+    "name": "android.permission.VIBRATE",
+    "why": "الاهتزاز"
+   }
+  ],
+  "components": [
+   {
+    "type": "activity",
+    "name": "com.boda.testclean.Main",
+    "exported": "true"
+   }
+  ],
+  "exported": [
+   {
+    "type": "activity",
+    "name": "com.boda.testclean.Main",
+    "exported": "true"
+   }
+  ],
+  "urls": [],
+  "ips": [],
+  "keys": [],
+  "dynamic": false,
+  "isApk": true,
+  "hasDex": true,
+  "cert": {
+   "missing": true
+  },
+  "entries": 3,
+  "package": "com.boda.testclean",
+  "versionName": "1.0",
+  "versionCode": "1",
+  "bundledDex": [],
+  "highRisk": []
+ },
+ "vt": {
+  "unknown": true,
+  "malicious": 0,
+  "total": 0
+ }
+}
