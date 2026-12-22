@@ -13,6 +13,7 @@
   'use strict';
 
   var SDK = 'https://www.gstatic.com/firebasejs/12.6.0/';
+  var FILES_API = 'https://boda-devfiles.bod01276461885.workers.dev';
   var MAX_BYTES = 15 * 1024 * 1024;      /* أقصى حجم APK */
   var CHUNK = 480000;                     /* بايت في كل جزء (بيتحول base64 ~640 ألف حرف) */
   var ICON_MAX = 110000;                  /* أقصى حجم للأيقونة بعد الضغط */
@@ -112,12 +113,23 @@
     });
   }
 
-  function sliceB64(file, start, end) {
+  /* ---------- رفع الملف على مستودع الملفات (سيرفر) ---------- */
+  function uploadApk(file, token, onProgress) {
     return new Promise(function (res, rej) {
-      var fr = new FileReader();
-      fr.onload = function () { res(String(fr.result).split(',')[1] || ''); };
-      fr.onerror = function () { rej(new Error('مش قادر أقرأ الملف')); };
-      fr.readAsDataURL(file.slice(start, end));
+      var x = new XMLHttpRequest();
+      x.open('POST', FILES_API + '/up?name=' + encodeURIComponent(file.name), true);
+      x.setRequestHeader('Authorization', 'Bearer ' + token);
+      x.setRequestHeader('Content-Type', 'application/octet-stream');
+      x.upload.onprogress = function (e) { if (e.lengthComputable && onProgress) onProgress(e.loaded / e.total); };
+      x.onload = function () {
+        var j = null;
+        try { j = JSON.parse(x.responseText); } catch (e) {}
+        if (x.status === 200 && j && j.url) { res(j); return; }
+        var m = (j && j.e) || ('http' + x.status);
+        rej(new Error(m === 'big' ? 'الملف أكبر من المسموح على السيرفر' : m === 'auth' ? 'الرفع اترفض — سجّل دخول تاني' : 'تعذّر رفع الملف (' + m + ')'));
+      };
+      x.onerror = function () { rej(new Error('تعذّر الاتصال بسيرفر الملفات')); };
+      x.send(file);
     });
   }
 
@@ -246,9 +258,17 @@
     $('barI').style.width = '2%';
     say('fmsg', 'جاري تجهيز الطلب…', 'info');
 
-    var ref, id, total = apkFile ? Math.ceil(apkFile.size / CHUNK) : 0;
+    var ref, id, apkUrl = link, apkSize = apkFile ? apkFile.size : 0;
 
     bootFs().then(function () {
+      if (!apkFile) return null;
+      return U.getIdToken().then(function (tk) {
+        return uploadApk(apkFile, tk, function (p) {
+          $('barI').style.width = (Math.round(p * 96) + 2) + '%';
+          say('fmsg', 'جاري رفع الملف… ' + Math.round(p * 100) + '%', 'info');
+        });
+      }).then(function (r) { apkUrl = r.url; });
+    }).then(function () {
       ref = db().collection('devApps').doc();
       id = ref.id;
       return ref.set({
@@ -256,29 +276,12 @@
         icon: iconData || '',
         shots: [],
         yt: yt,
-        apkUrl: link, apkName: apkFile ? apkFile.name.slice(0, 120) : '', apkSize: apkFile ? apkFile.size : 0,
-        apkChunks: total,
+        apkUrl: apkUrl, apkName: apkFile ? apkFile.name.slice(0, 120) : '', apkSize: apkSize,
+        apkChunks: 0,
         devUid: U.uid, devEmail: U.email || '', devName: U.displayName || '',
         status: 'pending', note: '', appId: '',
         ts: Date.now(), decidedAt: 0
       });
-    }).then(function () {
-      if (!total) return null;
-      var i = 0;
-      function next() {
-        if (i >= total) return null;
-        var start = i * CHUNK, end = Math.min(apkFile.size, start + CHUNK);
-        var idx = i;
-        return sliceB64(apkFile, start, end).then(function (b64) {
-          return ref.collection('chunks').doc(String(idx)).set({ i: idx, b64: b64 });
-        }).then(function () {
-          i++;
-          $('barI').style.width = (Math.round((i / total) * 96) + 2) + '%';
-          say('fmsg', 'جاري رفع الملف… ' + Math.round((i / total) * 100) + '%', 'info');
-          return next();
-        });
-      }
-      return next();
     }).then(function () {
       $('barI').style.width = '100%';
       say('fmsg', 'تم إرسال التطبيق للمراجعة. هيظهر في المتجر بعد موافقة الإدارة.', 'ok');

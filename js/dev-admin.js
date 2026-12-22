@@ -178,19 +178,15 @@
     var url = a.apkUrl || '', iconPath = '', appId = '';
     var step = Promise.resolve();
 
-    /* 1) ملف التطبيق */
-    if (a.apkChunks > 0) {
-      step = step.then(function () {
-        msg('بنزّل ملف التطبيق من الطلب…', 1);
-        return chunksB64(id, a.apkChunks);
-      }).then(function (b64) {
-        var path = 'uploads/dev-' + id + '-' + safeName(a.name) + '.apk';
-        msg('بنرفع ملف التطبيق على المتجر…', 1);
-        return A.pubFile(path, b64, 'app from developer: ' + a.name).then(function () { url = path; });
-      });
+    /* 1) ملف التطبيق: مرفوع بالفعل على سيرفر الملفات وقت الإرسال — مفيش أي تنزيل هنا */
+    if (!a.apkUrl) {
+      BUSY = false; setBtns(false);
+      msg('الطلب ده مفيهوش ملف — اطلب من المطور يرفعه تاني');
+      return;
     }
+    url = a.apkUrl;
 
-    /* 2) الأيقونة */
+    /* 2) الأيقونة: لو مخزنة كنص جوه الطلب، بنحوّلها لملف صغير على المتجر (أقل من 100 كيلو) */
     step = step.then(function () {
       if (!a.icon || a.icon.indexOf('data:') !== 0) return;
       var ext = /^data:image\/(\w+)/.exec(a.icon);
