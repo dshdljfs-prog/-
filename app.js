@@ -410,12 +410,24 @@ function b64(t){return btoa(Array.from(new TextEncoder().encode(t),function(b){r
 function errAr(s){return {401:'الرمز (Token) غير صحيح أو منتهي، أنشئ رمزًا جديدًا',403:'الرمز ليس له صلاحية الكتابة، فعّل Contents: قراءة وكتابة',404:'المستودع غير موجود، راجع اسم المستخدم/المستودع',413:'الملف كبير جدًا',422:'تعذّر حفظ الملف، أعد المحاولة'}[s]||('تعذّر الاتصال بـ GitHub (رمز '+s+')')}
 function ae(e){var m=e&&e.message;return(m&&/[\u0600-\u06FF]/.test(m))?m:'حدث خطأ غير متوقع، صوّر الرسالة وابعتها للمطوّر — تفاصيل: '+((e&&(e.name+': '+e.message))||e)}
 function pubErr(s){return {400:'السيرفر رفض المسار أو البيانات (استخدم حروف إنجليزي وأرقام في اسم الملف)',401:'انتهت جلسة المدير — سجّل دخول تاني',403:'الجلسة دي مش مصرح لها بالنشر',413:'الملف كبير جدًا',429:'محاولات كتير، استنى دقيقة وجرب',503:'مفتاح النشر مش متظبط على السيرفر'}[s]||('تعذّر النشر (رمز '+s+')')}
+/* بيعمل توكن نشر من جلسة جوجل الحالية — عشان الموافقة تشتغل من غير أي خطوة زيادة */
+async function admToken(force){
+ if(ADM_TOK&&!force)return ADM_TOK;
+ try{ if(window.MSAuth&&MSAuth.refreshAdmin) await MSAuth.refreshAdmin(); }catch(e){}
+ return ADM_TOK;
+}
 async function srvPost(route,payload){
  var base=apiBase();if(!base)throw {message:'النشر محتاج بوابة السيرفر (cfg.apiBase)'};
- if(!ADM_TOK)throw {message:'سجّل دخول المدير الأول عشان تنشر'};
- var r;try{r=await fetch(base.replace(/\/$/,'')+'/'+route,{method:'POST',cache:'no-store',headers:{'content-type':'application/json','Authorization':'Bearer '+ADM_TOK},body:JSON.stringify(payload)})}
+ await admToken(false);
+ if(!ADM_TOK)throw {message:'سجّل دخول المدير الأول عشان تنشر',needAuth:true};
+ var call=function(){return fetch(base.replace(/\/$/,'')+'/'+route,{method:'POST',cache:'no-store',headers:{'content-type':'application/json','Authorization':'Bearer '+ADM_TOK},body:JSON.stringify(payload)})};
+ var r;try{r=await call()}
  catch(e){throw {message:'تعذّر الوصول للسيرفر: تأكد من الإنترنت'}}
- if(!r.ok)throw {message:pubErr(r.status)};
+ if(r.status===401){                                  /* التوكن انتهى: بنجدّده ونحاول تاني مرة واحدة */
+  await admToken(true);
+  if(ADM_TOK){ try{ r=await call() }catch(e){ throw {message:'تعذّر الوصول للسيرفر: تأكد من الإنترنت'} } }
+ }
+ if(!r.ok)throw {message:pubErr(r.status),needAuth:r.status===401};
  return true;
 }
 async function pubData(txt,message){return srvPost('publish',{path:'data.json',content:txt,message:message||'update data'})}
