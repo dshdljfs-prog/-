@@ -42,14 +42,15 @@
    "ver": "1.0",
    "size": "250 ميجابايت",
    "desc": "اختبار رفع ملف 250 ميجا للتأكد إن المتجر بيستقبل التطبيقات الكبيرة من غير حد أقصى صغير.",
-   "url": "https://boda-devfiles.bod01276461885.workers.dev/f/fa5ae12a02164f74a5aa/big-test-250.apk",
+   "url": "https://github.com/dshdljfs-prog/-/releases/download/app-mxynupjzzmy/mxynupjzzmy-big-test-250.apk",
    "icon": "",
    "shots": [],
    "yt": "",
    "date": 1797941341151,
    "feat": false,
    "rel": 0,
-   "dev": "dshdljfs@gmail.com"
+   "dev": "dshdljfs@gmail.com",
+   "asset": "mxynupjzzmy-big-test-250.apk"
   },
   {
    "shots": [],
