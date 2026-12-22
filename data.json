@@ -36,6 +36,22 @@
  },
  "apps": [
   {
+   "id": "mxz7cbmvyjr",
+   "name": "اختبار السحب 2",
+   "cat": "تطبيقات",
+   "ver": "1.0",
+   "size": "1 كيلوبايت",
+   "desc": "طلب تجريبي تاني للتأكد من مسح الإصدار والتاج بعد السحب.",
+   "url": "https://boda-devfiles.bod01276461885.workers.dev/f/b39151a954b246f18d6b/withdraw-test2.apk",
+   "icon": "",
+   "shots": [],
+   "yt": "",
+   "date": 1797974075623,
+   "feat": false,
+   "rel": 0,
+   "dev": "dshdljfs@gmail.com"
+  },
+  {
    "id": "mxypjfh8923",
    "name": "Code Plus",
    "cat": "تطبيقات",
@@ -243,7 +259,7 @@
    "color": "#ff0000"
   }
  ],
- "ver": 1797973575836,
+ "ver": 1797974075735,
  "sections": [],
  "bans": [],
  "admins": [
