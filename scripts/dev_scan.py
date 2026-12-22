@@ -540,6 +540,7 @@ def publish(app, local, aid):
         "desc": app.get("desc") or "", "url": url, "src": app.get("src") or "", "icon": app.get("icon") or "",
         "shots": [], "yt": app.get("yt") or "", "date": int(time.time() * 1000),
         "feat": False, "rel": 0, "dev": app.get("devEmail") or "",
+        "devName": app.get("devName") or "",
         "asset": asset_name,
     }
     for attempt in range(5):

@@ -197,12 +197,12 @@ def wrap(draw, text, font, max_w, max_lines=2):
 
 
 def dev_label(app):
-    """اسم المطور زي ما هو متسجل في الطلب — من غير تخمين ولا تسمية من عندنا."""
-    for k in ("devName", "developer", "dev"):
-        v = str(app.get(k) or "").strip()
-        if v:
-            return clean(v, 46)
-    return ""
+    """اسم المطور: الاسم المتسجل، وإلا الجزء اللي قبل @ — الإيميل الكامل مبيظهرش."""
+    name = str(app.get("devName") or "").strip()
+    if not name:
+        raw = str(app.get("dev") or "").strip()
+        name = raw.split("@", 1)[0] if raw else ""
+    return clean(name, 46)
 
 
 def card(app, fonts):

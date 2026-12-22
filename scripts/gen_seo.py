@@ -162,12 +162,19 @@ footer a{color:var(--mut)}
 
 
 def dev_of(app):
-    """اسم المطور اللي الطلب فيه بالفعل — مفيش تخمين ولا تسمية بديلة."""
-    for k in ("devName", "developer", "dev"):
-        v = str(app.get(k) or "").strip()
-        if v:
-            return v
-    return ""
+    """اسم المطور اللي يظهر: الاسم المتسجل، وإلا الجزء اللي قبل @ من الإيميل.
+
+    الإيميل الكامل مبيظهرش أبدًا — ده اسم مطور بيتعرض للناس، مش بيانات حساب.
+    """
+    name = str(app.get("devName") or "").strip()
+    if name:
+        return name
+    raw = str(app.get("dev") or "").strip()
+    if not raw:
+        return ""
+    if "@" in raw:
+        raw = raw.split("@", 1)[0]
+    return raw
 
 
 def og_image(aid, icon):
