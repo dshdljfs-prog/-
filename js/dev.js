@@ -298,7 +298,9 @@
       return;
     }
     box.innerHTML = list.map(function (a) {
-      var st = statusOf(a.status);
+      /* طلب «منشور» وتطبيقه مش في الكتالوج = اتشال من المتجر، مش منشور */
+      var gone = a.status === 'approved' && a.appId && LIVE_OK && !LIVE[a.appId];
+      var st = gone ? { c: 'r', t: 'اتشال من المتجر' } : statusOf(a.status);
       var meta = '<span class="chip">' + esc(a.cat || '—') + '</span>' +
         (a.ver ? '<span class="chip">إصدار ' + esc(a.ver) + '</span>' : '') +
         (a.apkSize ? '<span class="chip">' + esc(fsize(a.apkSize)) + '</span>' : '') +
@@ -306,7 +308,9 @@
         (SCAN[a.id] ? '<span class="chip">' + esc(VERDICT_TXT[SCAN[a.id].verdict] || '') + '</span>' : '');
       if (a.kind === 'update') meta += '<span class="chip">تحديث' + (a.fromVer ? ' من v' + esc(a.fromVer) : '') + (a.ver ? ' لـ v' + esc(a.ver) : '') + '</span>';
       var extra = '';
-      if (a.status === 'approved' && a.appId) {
+      if (gone) {
+        extra = '<div class="reason">التطبيق ده مش في المتجر دلوقتي — لو عايزه يرجع، كلّم الإدارة.</div>';
+      } else if (a.status === 'approved' && a.appId) {
         extra = '<div class="arow"><a class="mini" href="' + appLink(a.appId) + '" target="_blank" rel="noopener">شوفه في المتجر</a></div>';
       } else if (a.status === 'rejected') {
         extra = '<div class="reason">سبب الرفض: ' + esc(a.note || 'مفيش سبب مكتوب') + '</div>' +
@@ -334,7 +338,7 @@
       out.sort(function (x, y) { return (y.ts || 0) - (x.ts || 0); });
       renderMine(out);
       loadScans(out);
-      loadLive(function () { fillUpdate(out); });
+      loadLive(function () { renderMine(out); });
     }, function (e) {
       if (box) box.innerHTML = emptyBox('!', 'تعذّر تحميل تطبيقاتك', (e && (e.code || e.message)) || 'جرّب تحديث الصفحة');
     });
