@@ -67,7 +67,7 @@
 
   var U = null, DB = null, CATS = ['تطبيقات', 'ألعاب', 'أدوات', 'شروحات'];
   var iconData = '', apkFile = null, busy = false;
-  var uApk = null, MINE = [], LIVE = null;   /* نشر تحديث: ملف الإصدار الجديد + تطبيقات المطور المنشورة + نسخة المتجر الحيّة */
+  var uApk = null, MINE = [], LIVE = null, LIVE_OK = false;   /* نشر تحديث: ملف الإصدار الجديد + تطبيقات المطور المنشورة + نسخة المتجر الحيّة */
   var SDK_ON = false, SDK_P = null, AUTH_ON = false, FS_ON = false;
 
   function $(i) { return document.getElementById(i); }
@@ -348,9 +348,10 @@
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (d) {
         LIVE = {};
+        LIVE_OK = !!(d && Array.isArray(d.apps));
         ((d && d.apps) || []).forEach(function (a) { if (a && a.id) LIVE[a.id] = a; });
         if (cb) cb();
-      }).catch(function () { LIVE = {}; if (cb) cb(); });
+      }).catch(function () { LIVE = {}; LIVE_OK = false; if (cb) cb(); });
   }
   function pubOf(appId) {
     return MINE.filter(function (a) { return a.status === 'approved' && a.appId === appId; })[0] || null;
@@ -358,9 +359,11 @@
   function fillUpdate(list) {
     MINE = list || [];
     var sel = $('u_app'); if (!sel) return;
-    var mine = MINE.filter(function (a) { return a.status === 'approved' && a.appId; });
+    var approved = MINE.filter(function (a) { return a.status === 'approved' && a.appId; });
+    /* بس التطبيقات اللي لسه موجودة في المتجر — لو اتشال من الكتالوج التحديث عليه هيضيع */
+    var mine = LIVE_OK ? approved.filter(function (a) { return !!LIVE[a.appId]; }) : approved;
     if (!mine.length) {
-      sel.innerHTML = '<option value="">مفيش تطبيق منشور ليك لسه</option>';
+      sel.innerHTML = '<option value="">' + (approved.length ? 'تطبيقاتك مش في المتجر دلوقتي' : 'مفيش تطبيق منشور ليك لسه') + '</option>';
       sel.disabled = true;
       if ($('u_send')) $('u_send').disabled = true;
       if ($('u_cnt')) $('u_cnt').textContent = 'انشر تطبيق الأول';
