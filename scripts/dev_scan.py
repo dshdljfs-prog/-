@@ -489,8 +489,22 @@ def put_file(path, text, message):
     return False
 
 
+def read_data():
+    st, cur = gh("GET", "%s/repos/%s/contents/data.json?ref=main" % (API, REPO))
+    d = json.loads(base64.b64decode(cur.get("content") or "").decode())
+    return d, cur.get("sha")
+
+
+def write_data(d, sha, msg):
+    body = {"message": msg,
+            "content": base64.b64encode(json.dumps(d, ensure_ascii=False, indent=1).encode()).decode(),
+            "sha": sha, "branch": "main"}
+    gh("PUT", "%s/repos/%s/contents/data.json" % (API, REPO),
+       json.dumps(body).encode(), {"Content-Type": "application/json"})
+
+
 def publish(app, local, aid):
-    """بينشر التطبيق: إصدار على GitHub + إضافة في data.json."""
+    """بينشر التطبيق: إصدار على GitHub + إضافة في data.json، وبيتأكد إن الإضافة ثبتت."""
     tag = "app-" + safe(aid, 40)
     try:
         st, rel = gh("POST", "%s/repos/%s/releases" % (API, REPO), json.dumps({
@@ -518,35 +532,41 @@ def publish(app, local, aid):
             raise
     url = asset.get("browser_download_url")
 
-    # data.json
-    for _ in range(6):
-        st, cur = gh("GET", "%s/repos/%s/contents/data.json?ref=main" % (API, REPO))
-        d = json.loads(base64.b64decode(cur.get("content") or "").decode())
-        apps = d.setdefault("apps", [])
-        if any(a.get("id") == aid for a in apps):
-            return url, True
-        size_mb = os.path.getsize(local) / 1048576.0
-        apps.insert(0, {
-            "id": aid, "name": app.get("name") or aid, "cat": app.get("cat") or "تطبيقات",
-            "ver": app.get("ver") or "1.0",
-            "size": ("%.1f" % size_mb).rstrip("0").rstrip(".") + " ميجابايت",
-            "desc": app.get("desc") or "", "url": url, "icon": app.get("icon") or "",
-            "shots": [], "yt": app.get("yt") or "", "date": int(time.time() * 1000),
-            "feat": False, "rel": 0, "dev": app.get("devEmail") or "",
-            "asset": asset_name,
-        })
-        body = {"message": "Dev scan: نشر تطبيق اجتاز الفحص (%s)" % aid,
-                "content": base64.b64encode(json.dumps(d, ensure_ascii=False, indent=1).encode()).decode(),
-                "sha": cur.get("sha"), "branch": "main"}
+    size_mb = os.path.getsize(local) / 1048576.0
+    entry = {
+        "id": aid, "name": app.get("name") or aid, "cat": app.get("cat") or "تطبيقات",
+        "ver": app.get("ver") or "1.0",
+        "size": ("%.1f" % size_mb).rstrip("0").rstrip(".") + " ميجابايت",
+        "desc": app.get("desc") or "", "url": url, "icon": app.get("icon") or "",
+        "shots": [], "yt": app.get("yt") or "", "date": int(time.time() * 1000),
+        "feat": False, "rel": 0, "dev": app.get("devEmail") or "",
+        "asset": asset_name,
+    }
+    for attempt in range(5):
         try:
-            gh("PUT", "%s/repos/%s/contents/data.json" % (API, REPO),
-               json.dumps(body).encode(), {"Content-Type": "application/json"})
-            return url, True
-        except urllib.error.HTTPError as e:
-            if e.code in (409, 422):
-                time.sleep(3)
+            d, sha = read_data()
+        except Exception as e:
+            print("تعذّر قراءة data.json: %s" % e, file=sys.stderr)
+            time.sleep(3)
+            continue
+        apps = d.setdefault("apps", [])
+        if not any(a.get("id") == aid for a in apps):
+            apps.insert(0, entry)
+            try:
+                write_data(d, sha, "Dev scan: نشر تطبيق اجتاز الفحص (%s)" % aid)
+            except Exception as e:
+                print("محاولة كتابة %d فشلت: %s" % (attempt + 1, e), file=sys.stderr)
+                time.sleep(4)
                 continue
-            raise
+        time.sleep(4)
+        try:
+            d2, _ = read_data()
+        except Exception:
+            continue
+        if any(a.get("id") == aid for a in (d2.get("apps") or [])):
+            return url, True
+        print("التطبيق مش في data.json بعد الكتابة — بنعيد (محاولة %d)" % (attempt + 1), file=sys.stderr)
+        time.sleep(3)
     return url, False
 
 
