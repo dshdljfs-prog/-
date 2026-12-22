@@ -156,6 +156,8 @@ section.block h2{font-size:1.15rem;margin:0 0 10px}
 .rel a{display:flex;align-items:center;gap:8px;border:1px solid var(--bd);border-radius:12px;padding:8px 12px;text-decoration:none;color:var(--tx);background:var(--soft);font-size:.95rem}
 .rel a img{width:32px;height:32px;border-radius:8px;object-fit:contain;background:#fff}
 .dlbox{position:relative;overflow:hidden;border:1px solid rgba(226,178,64,.4);border-radius:18px;padding:16px;margin:14px 0 8px;background:linear-gradient(180deg,#171512,#0c0b0a 70%);box-shadow:0 12px 30px rgba(0,0,0,.28)}.dlbox:before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(130% 90% at 50% -10%,rgba(245,196,81,.16),transparent 62%)}.dlbox .dlh{display:flex;align-items:center;gap:10px;margin-bottom:12px;position:relative}.dlbox .dli{width:42px;height:42px;flex:0 0 42px;border-radius:13px;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,rgba(245,196,81,.2),rgba(245,196,81,.06));border:1px solid rgba(245,196,81,.35);color:#f5c451;font-size:1.1rem}.dlbox .dlh b{display:block;color:#f8f4ea;font-size:1.05rem}.dlbox .dlh small{display:block;color:#b8ae9c;font-size:.8rem;margin-top:2px}a.dlbtn{position:relative;display:flex;align-items:center;justify-content:center;gap:8px;width:100%;text-decoration:none;border-radius:14px;padding:15px 18px;font-weight:800;font-size:1.04rem;color:#1b1407;background:linear-gradient(135deg,#ffe08a,#eab52f 52%,#c9961a);box-shadow:0 10px 26px rgba(224,172,46,.3),inset 0 1px 0 rgba(255,255,255,.5)}a.dlbtn:hover{filter:brightness(1.04)}.dlbox .dlmeta{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:11px;position:relative}.dlbox .dlmeta .tag{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09);color:#d6ccb8;font-size:.75rem}.dlbox .dlnote{margin-top:10px;text-align:center;font-size:.78rem;color:#9d9484;position:relative}.dlbox .dlnote a{color:#f5c451}
+.perms{display:flex;flex-wrap:wrap;gap:8px}
+.perms .tag{max-width:100%;white-space:normal;overflow-wrap:anywhere;word-break:break-word;line-height:1.5}
 footer{border-top:1px solid var(--bd);margin-top:26px;padding:16px 0 0;color:var(--mut);font-size:.9rem}
 footer a{color:var(--mut)}
 """
@@ -327,7 +329,7 @@ def page(app, related, noindex):
     perms = app_permissions(app)
     perms_html = ""
     if perms:
-        perms_html = '<section class="block"><h2>الأذونات اللي التطبيق بيطلبها</h2><div class="tags">%s</div><p class="sub" style="color:var(--mut);font-size:.85rem;margin:8px 0 0">الأذونات دي متقروءة من ملف التطبيق نفسه (APK) وقت الفحص.</p></section>' % "".join(
+        perms_html = '<section class="block"><h2>الأذونات اللي التطبيق بيطلبها</h2><div class="perms">%s</div><p class="sub" style="color:var(--mut);font-size:.85rem;margin:8px 0 0">الأذونات دي متقروءة من ملف التطبيق نفسه (APK) وقت الفحص.</p></section>' % "".join(
             '<span class="tag">%s</span>' % esc(x) for x in perms
         )
 
