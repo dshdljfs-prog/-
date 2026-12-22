@@ -177,6 +177,72 @@ def dev_of(app):
     return raw
 
 
+def load_stats():
+    try:
+        with open(os.path.join(ROOT, "data.json"), encoding="utf-8") as f:
+            return (json.load(f) or {}).get("stats") or {}
+    except Exception:
+        return {}
+
+
+STATS = load_stats()
+SCANS = os.path.join(ROOT, "scans")
+
+
+def app_permissions(app):
+    """الأذونات اللي التطبيق بيطلبها فعلاً — من سجل فحص الـAPK نفسه.
+
+    بنطابق سجل الفحص برابط الملف (src) لأن اسم سجل الفحص هو رقم الطلب مش رقم التطبيق.
+    مفيش سجل = مفيش قسم أذونات (مبنخمنش).
+    """
+    url = (app.get("src") or app.get("url") or "").strip()
+    if not url or not os.path.isdir(SCANS):
+        return []
+    for fn in os.listdir(SCANS):
+        if not fn.endswith(".json"):
+            continue
+        try:
+            with open(os.path.join(SCANS, fn), encoding="utf-8") as f:
+                d = json.load(f) or {}
+        except Exception:
+            continue
+        if (d.get("url") or "").strip() != url:
+            continue
+        facts = d.get("facts") or {}
+        why = {}
+        for p in facts.get("dangerousPermissions") or []:
+            if p.get("name"):
+                why[p["name"]] = p.get("why") or ""
+        out = []
+        for perm in facts.get("permissions") or []:
+            nm = str(perm)
+            label = why.get(nm) or nm.replace("android.permission.", "")
+            if label and label not in out:
+                out.append(label)
+        return out[:24]
+    return []
+
+
+def stats_html(aid):
+    st = STATS.get(aid) or {}
+    bits = []
+    try:
+        dl = int(st.get("dl") or 0)
+    except Exception:
+        dl = 0
+    try:
+        n = int(st.get("n") or 0)
+        sm = float(st.get("s") or 0)
+    except Exception:
+        n, sm = 0, 0.0
+    if dl > 0:
+        bits.append('<span class="tag">%s تحميل</span>' % ("{:,}".format(dl)))
+    if n > 0 and sm > 0:
+        avg = sm / n
+        bits.append('<span class="tag">★ %.1f من 5 (%s تقييم)</span>' % (avg, "{:,}".format(n)))
+    return "".join(bits)
+
+
 def og_image(aid, icon):
     """صورة الكارت اللي مولّدها gen_og.py لو موجودة، وإلا أيقونة التطبيق."""
     if os.path.exists(os.path.join(ROOT, "og", aid + ".jpg")):
@@ -258,6 +324,20 @@ def page(app, related, noindex):
             for i, s in enumerate(shots[:12])
         )
 
+    perms = app_permissions(app)
+    perms_html = ""
+    if perms:
+        perms_html = '<section class="block"><h2>الأذونات اللي التطبيق بيطلبها</h2><div class="tags">%s</div><p class="sub" style="color:var(--mut);font-size:.85rem;margin:8px 0 0">الأذونات دي متقروءة من ملف التطبيق نفسه (APK) وقت الفحص.</p></section>' % "".join(
+            '<span class="tag">%s</span>' % esc(x) for x in perms
+        )
+
+    whats = str(app.get("whatsNew") or "").strip()
+    whats_html = ""
+    if whats:
+        whats_html = '<section class="block"><h2>ما الجديد في %s</h2><div class="desc">%s</div></section>' % (
+            esc(ver or "الإصدار الأخير"), paras(whats)
+        )
+
     meta_bits = ["القسم: %s" % cat]
     if ver:
         meta_bits.append("الإصدار: %s" % ver)
@@ -310,7 +390,7 @@ def page(app, related, noindex):
       <h1>{name}</h1>
       {dev_html}
       <p class="sub">{meta_line}</p>
-      <div class="tags"><span class="tag">{cat}</span>{ver_tag}{size_tag}<span class="tag">تحميل مباشر</span></div>
+      <div class="tags"><span class="tag">{cat}</span>{ver_tag}{size_tag}<span class="tag">تحميل مباشر</span>{stats_tags}</div>
     </div>
   </div>
   <p class="lead">تحميل {name} {ver_txt} من {site} — صفحة التطبيق الرسمية على المتجر، فيها الوصف الكامل وصور التطبيق ورابط التحميل.</p>
@@ -324,7 +404,9 @@ def page(app, related, noindex):
   <section class="block desc"><h2>وصف {name}</h2>
 {paras}
   </section>
+  {whats_html}
   {shots_html}
+  {perms_html}
   {rel_html}
   <footer>
     <p>{site} — تصميم تطبيقات ومواقع ومونتاج. صفحة {name} على <a href="{url}">{url}</a>. شوف كل التطبيقات من <a href="{base}">الصفحة الرئيسية</a> أو اقرأ <a href="{base}about.html">عن بوده المكسيكي</a>.</p>
@@ -344,6 +426,7 @@ def page(app, related, noindex):
         ver_txt_line=(" — v" + esc(ver)) if ver else "",
         apk=esc(apk), apk_ext=" APK" if apk.lower().endswith(".apk") else "", dl_attr=dl_attr,
         paras=paras(desc), shots_html=shots_html, rel_html=rel_html,
+        perms_html=perms_html, whats_html=whats_html, stats_tags=stats_html(aid),
         ld=json.dumps(ld, ensure_ascii=False), crumb=json.dumps(crumb, ensure_ascii=False),
         style=STYLE,
     )
