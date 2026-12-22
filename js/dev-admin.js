@@ -66,6 +66,7 @@
 
   /* ---------- قراءة الطلبات ---------- */
   var ERR = '';
+  var AUTH_NEED = null;   /* معرّف الطلب اللي مستني تسجيل دخول تاني */
 
   /* بنتأكد إن مكتبة قاعدة البيانات اتحمّلت — بعض الأجهزة بتقفلها من auth.js
      (علم ms_fs_off) فكان التبويب بيفضل «جاري التحميل» للأبد. بنحمّلها بنفسنا هنا. */
@@ -219,7 +220,10 @@
       if (ERR && !LOADED) box.innerHTML = errBox();
       else if (!LOADED) box.innerHTML = '<div class="dv-empty">جاري التحميل…</div>';
       else if (!PEND.length) box.innerHTML = '<div class="dv-empty"><b>مفيش طلبات مستنية موافقة دلوقتي</b>كل طلب جديد من المطورين هيظهر هنا على طول</div>';
-      else box.innerHTML = PEND.map(card).join('');
+      else {
+        var one = PEND.filter(function (x) { return x.id === AUTH_NEED; })[0];
+        box.innerHTML = (AUTH_NEED ? signInHtml(AUTH_NEED, one ? one.name : '') : '') + PEND.map(card).join('');
+      }
     }
     var d = document.getElementById('dv_done');
     if (d) d.innerHTML = DONE.length ? DONE.map(row).join('') : '<div class="dv-empty">لسه مفيش طلبات اتحسمت</div>';
@@ -313,32 +317,29 @@
       }).catch(function () {});
     }).then(function () {
       BUSY = false;
+      AUTH_NEED = null;
       msg('اتنشر «' + a.name + '» في المتجر ', 1);
       load();
     }, function (e) {
       BUSY = false;
       setBtns(false);
       var tok = (A && A.token) ? A.token() : null;
-      if (!tok) signInCard(id, a.name);        /* الجلسة محتاجة تجديد — بنعرض زرار بدل ما نقف */
+      if (!tok) signInCard(id);        /* الجلسة محتاجة تجديد — بنعرض زرار بدل ما نقف */
       msg('تعذّر النشر: ' + ((e && (e.message || e.code)) || 'خطأ غير معروف'));
       load();
     });
   }
 
-  /* كارت «سجّل دخول تاني وكمّل النشر» — بيظهر بس لما توكن النشر يكون ناقص */
-  function signInCard(id, name) {
-    var box = document.getElementById('dv_list');
-    if (!box || document.getElementById('dv_signin')) return;
-    var d = document.createElement('div');
-    d.id = 'dv_signin';
-    d.className = 'dv-card';
-    d.innerHTML = '<div class="dv-head"><span class="dv-ic">' + ico('shield') + '</span>' +
+  /* كارت «سجّل دخول تاني وكمّل النشر» — بيفضل ظاهر لحد ما الجلسة تتجدد */
+  function signInHtml(id, name) {
+    return '<div class="dv-card" id="dv_signin">' +
+      '<div class="dv-head"><span class="dv-ic">' + ico('shield') + '</span>' +
       '<div class="dv-tt"><span class="dv-nm">الجلسة محتاجة تسجيل دخول تاني</span>' +
       '<div class="dv-chips"><span class="dv-chip">' + esc(name || '') + '</span></div></div></div>' +
-      '<div class="dv-desc" style="max-height:none">النشر محتاج توكن المدير، والجلسة الحالية مش معاها توكن. دوس الزرار وهنكمّل الموافقة لوحدنا.</div>' +
-      '<div class="dv-acts"><button class="dv-ok" data-dv-signin="' + esc(id) + '">' + ico('key') + ' سجّل دخول تاني وكمّل النشر</button></div>';
-    box.insertBefore(d, box.firstChild);
+      '<div class="dv-desc" style="max-height:none">النشر محتاج توكن المدير، والجلسة الحالية مش معاها توكن. دوس الزرار وهنكمّل الموافقة لوحده.</div>' +
+      '<div class="dv-acts"><button class="dv-ok" data-dv-signin="' + esc(id) + '">' + ico('key') + ' سجّل دخول تاني وكمّل النشر</button></div></div>';
   }
+  function signInCard(id) { AUTH_NEED = id; paint(); }
 
   function reauth(id) {
     var A = api();
@@ -348,6 +349,7 @@
       var ok = !!(j && j.t) || !!(A && A.token && A.token());
       var c = document.getElementById('dv_signin');
       if (ok) {
+        AUTH_NEED = null;
         if (c && c.parentNode) c.parentNode.removeChild(c);
         approve(id, true);            /* بيكمّل الموافقة على طول من غير تأكيد تاني */
       } else {
