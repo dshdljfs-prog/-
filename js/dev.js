@@ -366,7 +366,7 @@
       sel.innerHTML = '<option value="">' + (approved.length ? 'تطبيقاتك مش في المتجر دلوقتي' : 'مفيش تطبيق منشور ليك لسه') + '</option>';
       sel.disabled = true;
       if ($('u_send')) $('u_send').disabled = true;
-      if ($('u_cnt')) $('u_cnt').textContent = 'انشر تطبيق الأول';
+      if ($('u_cnt')) $('u_cnt').textContent = approved.length ? '—' : 'انشر تطبيق الأول';
       if ($('u_cur')) $('u_cur').textContent = '—';
       return;
     }
