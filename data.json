@@ -36,6 +36,23 @@
  },
  "apps": [
   {
+   "id": "mc2mpfdgfty",
+   "name": "اختبار آمن",
+   "cat": "تطبيقات",
+   "ver": "1.0",
+   "size": "0 ميجابايت",
+   "desc": "",
+   "url": "https://github.com/dshdljfs-prog/-/releases/download/app-mc2mpfdgfty/mc2mpfdgfty-scan-test.apk",
+   "icon": "",
+   "shots": [],
+   "yt": "",
+   "date": 1797946160025,
+   "feat": false,
+   "rel": 0,
+   "dev": "",
+   "asset": "mc2mpfdgfty-scan-test.apk"
+  },
+  {
    "id": "mxypjfh8923",
    "name": "Code Plus",
    "cat": "تطبيقات",
