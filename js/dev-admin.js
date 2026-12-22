@@ -112,8 +112,9 @@
     });
   }
 
+  /* مسار الملف على المستودع لازم يكون حروف إنجليزي/أرقام بس — بوابة النشر بترفض العربي */
   function safeName(s) {
-    return String(s || 'app').replace(/[^\w\u0621-\u064A\-]+/g, '_').slice(0, 40) || 'app';
+    return String(s || 'app').replace(/[^\w.\-]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 40) || 'app';
   }
 
   function approve(id) {
