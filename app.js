@@ -165,6 +165,24 @@ async function openSeal(txt){var pr=PRIVK;if(!pr)return null;var o=JSON.parse(tx
 /* بوابة الكتابة v2: مفيش أي مفتاح في المتصفح. كل إرسال بيروح للـ Worker بنوع العملية،
    والـ Worker هو اللي يحدد اسم الموضوع وحدود الحجم والمعدل. العمليات الإدارية بتطلب
    توكن جلسة قصير (بيتصدر من /auth بعد تحقق حقيقي من كلمة السر) وبيبقى في الذاكرة بس. */
+/* ---- Turnstile: حماية نماذج الرسائل والبلاغات (توكن بيتولد لكل إرسال) ---- */
+var TS_KEY='0x4AAAAAAG8ULPQLu2Xd3W29';
+function tsToken(){
+ return new Promise(function(res){
+  var done=false,fin=function(t){if(done)return;done=true;res(t||'')};
+  try{
+   if(!window.turnstile)return fin('');
+   var d=document.createElement('div');
+   d.style.cssText='position:fixed;right:10px;bottom:10px;z-index:99999';
+   document.body.appendChild(d);
+   var id=turnstile.render(d,{sitekey:TS_KEY,appearance:'interaction-only',
+    callback:function(t){fin(t);setTimeout(function(){try{turnstile.remove(id)}catch(e){}try{d.remove()}catch(e){}},2000)},
+    'error-callback':function(){fin('')},
+    'timeout-callback':function(){fin('')}});
+   setTimeout(function(){fin('')},15000);
+  }catch(e){fin('')}
+ });
+}
 var ADM_TOK=null;
 window.__setAdmTok=function(t,p,u){ADM_TOK=t||null;if(t){setTimeout(function(){try{keyReady()}catch(e){}},0)}};
 /* واجهة صغيرة لملفات إضافية في اللوحة (زي تبويب طلبات المطورين في js/dev-admin.js) */
@@ -198,8 +216,8 @@ async function keyPull(){
 async function keyReady(){var got=await keyPull();if(got){try{await zArchSync();await pollLog();if(isAdm)renderAdmin()}catch(e){}}return got}
 function sendKind(topic){if(!topic)return'';if(topic===topicC())return'cmt';if(S.cfg&&topic===S.cfg.newsTopic)return'news';if(S.cfg&&topic===S.cfg.admTopic)return'adm';if(topic===S.logTopic)return'log';return''}
 async function workerAuth(nm,pw){var base=apiBase();ADM_TOK=null;if(!base)return null;try{var r=await fetch(base.replace(/\/$/,'')+'/auth',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({u:nm||'',p:pw})});if(!r.ok)return null;var j=await r.json();ADM_TOK=j&&j.t?j.t:null;if(ADM_TOK)setTimeout(function(){try{keyReady()}catch(e){}},0);return ADM_TOK}catch(e){return null}}
-async function ntfySend(topic,body,headers){if(!topic)return false;if(typeof body!=='string'||body.length>3000)return false;var base=apiBase();if(!base)return false;var k=sendKind(topic);if(!k)return false;var p={k:k,d:body},x={};if(headers){if(headers.Click)x.Click=headers.Click;if(headers.Tags)x.Tags=headers.Tags;if(headers.Title)x.Title=headers.Title;if(headers.Delay)x.Delay=String(headers.Delay)}if(Object.keys(x).length)p.x=x;var h={'content-type':'application/json'};if(k==='news'||k==='adm'){if(!ADM_TOK)return false;h.Authorization='Bearer '+ADM_TOK}return fetch(base.replace(/\/$/,'')+'/send',{method:'POST',body:JSON.stringify(p),headers:h}).then(function(r){return r.ok}).catch(function(){return false})}
-async function sendRep(uid,body){var base=apiBase();if(!base)return false;return fetch(base.replace(/\/$/,'')+'/send',{method:'POST',body:JSON.stringify({k:'rep',u:uid,d:body}),headers:{'content-type':'application/json'}}).then(function(r){return r.ok}).catch(function(){return false})}
+async function ntfySend(topic,body,headers){if(!topic)return false;if(typeof body!=='string'||body.length>3000)return false;var base=apiBase();if(!base)return false;var k=sendKind(topic);if(!k)return false;var p={k:k,d:body},x={};if(headers){if(headers.Click)x.Click=headers.Click;if(headers.Tags)x.Tags=headers.Tags;if(headers.Title)x.Title=headers.Title;if(headers.Delay)x.Delay=String(headers.Delay)}if(Object.keys(x).length)p.x=x;if(k!=='news'&&k!=='adm'){try{var tk=await tsToken();if(tk)p.t=tk}catch(e){}}var h={'content-type':'application/json'};if(k==='news'||k==='adm'){if(!ADM_TOK)return false;h.Authorization='Bearer '+ADM_TOK}return fetch(base.replace(/\/$/,'')+'/send',{method:'POST',body:JSON.stringify(p),headers:h}).then(function(r){return r.ok}).catch(function(){return false})}
+async function sendRep(uid,body){var base=apiBase();if(!base)return false;var rp={k:'rep',u:uid,d:body};try{var rt=await tsToken();if(rt)rp.t=rt}catch(e){}return fetch(base.replace(/\/$/,'')+'/send',{method:'POST',body:JSON.stringify(rp),headers:{'content-type':'application/json'}}).then(function(r){return r.ok}).catch(function(){return false})}
 function post(m){return ntfySend(S.logTopic,m)}
 function evt(m){post(m)}
 async function sendSealed(o){if(!S.pub||!S.logTopic)throw {message:'هذه الخدمة غير مفعّلة حاليًا'};var ok=await post(await seal(o));if(!ok)throw {message:'تعذّر الإرسال، تأكد من الإنترنت وحاول مرة أخرى'}}
