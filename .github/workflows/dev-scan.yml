@@ -1,0 +1,47 @@
+name: Dev scan
+
+# بيفحص تطبيق مطوّر قبل ما يظهر في المتجر:
+#   - تحليل ثابت (أذونات، توقيع، مكوّنات، تحميل كود، روابط/مفاتيح مكتوبة جوه الملف)
+#   - سمعة بالبصمة على VirusTotal لو مفتاح VT_KEY متظبط (مفيش رفع لأي ملف)
+#   - الحكم بيتخزن في scans/<id>.json
+#   - لو الحكم "آمن": بينشر التطبيق على طول (إصدار + data.json) من غير أي خطوة بشرية
+
+on:
+  workflow_dispatch:
+    inputs:
+      id:
+        description: "معرّف طلب المطوّر (devApps doc id)"
+        required: true
+      url:
+        description: "رابط ملف APK على سيرفر الرفع"
+        required: true
+      name:
+        description: "اسم التطبيق"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+concurrency:
+  group: dev-scan-${{ github.event.inputs.id }}
+  cancel-in-progress: false
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Scan the APK and decide
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          VT_KEY: ${{ secrets.VT_KEY }}
+          ID: ${{ github.event.inputs.id }}
+          URL: ${{ github.event.inputs.url }}
+          NAME: ${{ github.event.inputs.name }}
+        run: python3 scripts/dev_scan.py "$ID" "$URL" "$NAME"
