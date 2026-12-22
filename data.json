@@ -36,6 +36,22 @@
  },
  "apps": [
   {
+   "id": "mxypt56r7op",
+   "name": "اختبار التبويب",
+   "cat": "تطبيقات",
+   "ver": "1.0",
+   "size": "2 ميجابايت",
+   "desc": "طلب تجريبي صغير للتأكد إن الطلبات بتوصل لتبويب المطورين في لوحة التحكم وبتنشر صح.",
+   "url": "https://boda-devfiles.bod01276461885.workers.dev/f/71ada12bc3ee44879021/tab-test.apk",
+   "icon": "",
+   "shots": [],
+   "yt": "",
+   "date": 1797944627331,
+   "feat": false,
+   "rel": 0,
+   "dev": "dshdljfs@gmail.com"
+  },
+  {
    "id": "mxypjfh8923",
    "name": "Code Plus",
    "cat": "تطبيقات",
@@ -243,7 +259,7 @@
    "color": "#ff0000"
   }
  ],
- "ver": 1797944174955,
+ "ver": 1797944627519,
  "sections": [],
  "bans": [],
  "admins": [
