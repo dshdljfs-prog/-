@@ -250,12 +250,12 @@
     [].forEach.call(document.querySelectorAll('#dv_list .dv-ok, #dv_list .dv-no'), function (b) { b.disabled = !!off; });
   }
 
-  function approve(id) {
+  function approve(id, skipConfirm) {
     if (BUSY) return;
     var A = api(); if (!A || !A.need('pub')) return;
     var a = PEND.filter(function (x) { return x.id === id; })[0];
     if (!a) return;
-    if (!confirm('هنشر «' + a.name + '» في المتجر ويظهر للناس. متأكد؟')) return;
+    if (!skipConfirm && !confirm('هنشر «' + a.name + '» في المتجر ويظهر للناس. متأكد؟')) return;
     BUSY = true;
     setBtns(true);
     msg('جاري نشر التطبيق… استنى شوية', 1);
@@ -318,9 +318,42 @@
     }, function (e) {
       BUSY = false;
       setBtns(false);
+      var tok = (A && A.token) ? A.token() : null;
+      if (!tok) signInCard(id, a.name);        /* الجلسة محتاجة تجديد — بنعرض زرار بدل ما نقف */
       msg('تعذّر النشر: ' + ((e && (e.message || e.code)) || 'خطأ غير معروف'));
       load();
     });
+  }
+
+  /* كارت «سجّل دخول تاني وكمّل النشر» — بيظهر بس لما توكن النشر يكون ناقص */
+  function signInCard(id, name) {
+    var box = document.getElementById('dv_list');
+    if (!box || document.getElementById('dv_signin')) return;
+    var d = document.createElement('div');
+    d.id = 'dv_signin';
+    d.className = 'dv-card';
+    d.innerHTML = '<div class="dv-head"><span class="dv-ic">' + ico('shield') + '</span>' +
+      '<div class="dv-tt"><span class="dv-nm">الجلسة محتاجة تسجيل دخول تاني</span>' +
+      '<div class="dv-chips"><span class="dv-chip">' + esc(name || '') + '</span></div></div></div>' +
+      '<div class="dv-desc" style="max-height:none">النشر محتاج توكن المدير، والجلسة الحالية مش معاها توكن. دوس الزرار وهنكمّل الموافقة لوحدنا.</div>' +
+      '<div class="dv-acts"><button class="dv-ok" data-dv-signin="' + esc(id) + '">' + ico('key') + ' سجّل دخول تاني وكمّل النشر</button></div>';
+    box.insertBefore(d, box.firstChild);
+  }
+
+  function reauth(id) {
+    var A = api();
+    if (!window.MSAuth || !MSAuth.refreshAdmin) { msg('مش قادر أجدد الجلسة — اعمل تحديث للصفحة'); return; }
+    msg('بنجدّد جلسة المدير…', 1);
+    MSAuth.refreshAdmin().then(function (j) {
+      var ok = !!(j && j.t) || !!(A && A.token && A.token());
+      var c = document.getElementById('dv_signin');
+      if (ok) {
+        if (c && c.parentNode) c.parentNode.removeChild(c);
+        approve(id, true);            /* بيكمّل الموافقة على طول من غير تأكيد تاني */
+      } else {
+        msg('تعذّر تجديد الجلسة — اعمل تحديث للصفحة وسجّل دخول بحساب المدير');
+      }
+    }, function () { msg('تعذّر تجديد الجلسة — اعمل تحديث للصفحة'); });
   }
 
   function id0() { var A = api(); return A ? A.id() : (Date.now().toString(36) + Math.random().toString(36).slice(2, 5)); }
@@ -347,6 +380,13 @@
   function render() {
     css();
     setTimeout(load, 60);
+    /* بنجيب توكن النشر بدري عشان «موافق وانشر» تشتغل من أول دوسة */
+    setTimeout(function () {
+      try {
+        var A = api();
+        if (A && !A.token() && window.MSAuth && MSAuth.refreshAdmin) MSAuth.refreshAdmin();
+      } catch (e) {}
+    }, 200);
     var n = PEND.length || 0;
     return '<div class="pn"><h3>' + ico('users') + ' طلبات المطورين</h3>' +
       '<small style="color:var(--mut);display:block;margin-bottom:12px">دي التطبيقات اللي المطورين رفعوها من <a href="dev.html" target="_blank" rel="noopener">صفحة المطورين</a>. مفيش تطبيق بيظهر للناس غير لما تدوس «موافق وانشر».</small>' +
@@ -359,6 +399,7 @@
 
   function click(d) {
     if (d.dvOk) { approve(d.dvOk); return true; }
+    if (d.dvSignin) { reauth(d.dvSignin); return true; }
     if (d.dvNo) { reject(d.dvNo); return true; }
     if (d.dvReload !== undefined) { LOADED = false; paint(); load(); return true; }
     if (d.dvMore) {
