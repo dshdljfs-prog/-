@@ -14,6 +14,9 @@
 
   var SDK = 'https://www.gstatic.com/firebasejs/12.6.0/';
   var FILES_API = 'https://boda-devfiles.bod01276461885.workers.dev';
+  var GATE = 'https://boda-gateway.bod01276461885.workers.dev';
+  var RAW = 'https://raw.githubusercontent.com/dshdljfs-prog/-/main/';
+  var SCAN = {};            /* نتائج الفحص: id → {verdict, reasons} */
   var MAX_BYTES = 1024 * 1024 * 1024;    /* أقصى حجم APK = 1 جيجا (السيرفر بيقسّمه 20 ميجا للجزء) */
   var CHUNK = 480000;                     /* بايت في كل جزء (بيتحول base64 ~640 ألف حرف) */
   var ICON_MAX = 110000;                  /* أقصى حجم للأيقونة بعد الضغط */
@@ -174,6 +177,60 @@
     return '<div class="empty"><div class="ei">' + icon + '</div><b>' + esc(title) + '</b><small>' + esc(sub) + '</small></div>';
   }
 
+  /* ---------- الفحص التلقائي: بنطلب من السيرفر يشغّل الفحص، وبنستنى النتيجة ---------- */
+  var VERDICT_TXT = {
+    clean: 'الفحص: آمن',
+    dangerous: 'الفحص: خطر — اترفض',
+    uncertain: 'الفحص: محتاج مراجعة الإدارة'
+  };
+
+  function startScan(id, url, name) {
+    if (!id || !url || !U) return;
+    U.getIdToken().then(function (tk) {
+      return fetch(GATE + '/scan', {
+        method: 'POST', cache: 'no-store',
+        headers: { 'content-type': 'application/json', 'Authorization': 'Bearer ' + tk },
+        body: JSON.stringify({ id: id, url: url, name: name || '' })
+      });
+    }).then(function (r) {
+      if (!r.ok) throw new Error('scan ' + r.status);
+      say('fmsg', 'تم الإرسال. بيفحص التطبيق تلقائيًا دلوقتي…', 'info');
+      watchScan(id, 0);
+    }).catch(function () {
+      say('fmsg', 'تم الإرسال للمراجعة. (الفحص التلقائي مشتغلش، الإدارة هتشوفه)', 'ok');
+    });
+  }
+
+  function scanUrl(id) { return RAW + 'scans/' + encodeURIComponent(id) + '.json?t=' + Date.now(); }
+
+  function watchScan(id, n) {
+    if (n > 24) return;
+    setTimeout(function () {
+      fetch(scanUrl(id), { cache: 'no-store' }).then(function (r) {
+        if (!r.ok) throw new Error('no');
+        return r.json();
+      }).then(function (j) {
+        if (!j || !j.verdict) throw new Error('no');
+        SCAN[id] = j;
+        var t = VERDICT_TXT[j.verdict] || ('الفحص: ' + j.verdict);
+        if (j.published) t += ' — اتنشر في المتجر';
+        if (j.verdict === 'dangerous' && j.reasons && j.reasons.length) t += ' — ' + j.reasons[0];
+        say('fmsg', t, j.verdict === 'dangerous' ? 'err' : 'ok');
+        loadMine();
+      }).catch(function () { watchScan(id, n + 1); });
+    }, n === 0 ? 8000 : 15000);
+  }
+
+  function loadScans(list) {
+    list.forEach(function (a) {
+      if (a.status !== 'pending' || SCAN[a.id]) return;
+      fetch(scanUrl(a.id), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (j) {
+          if (j && j.verdict) { SCAN[a.id] = j; var b = $('mine'); if (b) renderMine(list); }
+        }).catch(function () {});
+    });
+  }
+
   function renderMine(list) {
     var box = $('mine');
     if (!list.length) {
@@ -187,7 +244,8 @@
       var meta = '<span class="chip">' + esc(a.cat || '—') + '</span>' +
         (a.ver ? '<span class="chip">إصدار ' + esc(a.ver) + '</span>' : '') +
         (a.apkSize ? '<span class="chip">' + esc(fsize(a.apkSize)) + '</span>' : '') +
-        (a.ts ? '<span class="chip">' + esc(when(a.ts)) + '</span>' : '');
+        (a.ts ? '<span class="chip">' + esc(when(a.ts)) + '</span>' : '') +
+        (SCAN[a.id] ? '<span class="chip">' + esc(VERDICT_TXT[SCAN[a.id].verdict] || '') + '</span>' : '');
       var extra = '';
       if (a.status === 'approved' && a.appId) {
         extra = '<div class="arow"><a class="mini" href="' + appLink(a.appId) + '" target="_blank" rel="noopener">شوفه في المتجر</a></div>';
@@ -216,6 +274,7 @@
       qs.forEach(function (d) { var v = d.data() || {}; v.id = d.id; out.push(v); });
       out.sort(function (x, y) { return (y.ts || 0) - (x.ts || 0); });
       renderMine(out);
+      loadScans(out);
     }, function (e) {
       if (box) box.innerHTML = emptyBox('!', 'تعذّر تحميل تطبيقاتك', (e && (e.code || e.message)) || 'جرّب تحديث الصفحة');
     });
@@ -303,6 +362,7 @@
     }).then(function () {
       $('barI').style.width = '100%';
       say('fmsg', 'تم إرسال التطبيق للمراجعة. هيظهر في المتجر بعد موافقة الإدارة.', 'ok');
+      try { startScan(id, apkUrl, name); } catch (e) {}
       resetForm();
       loadMine();
       setBusy(false);
