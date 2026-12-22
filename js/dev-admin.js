@@ -328,7 +328,7 @@
       var app = {
         id: appId, name: a.name, cat: cat, ver: a.ver || '1.0',
         size: a.apkSize ? fsize(a.apkSize) : '',
-        desc: a.desc || '', url: url, icon: iconPath,
+        desc: a.desc || '', url: url, src: url, icon: iconPath,
         shots: (a.shots || []).slice(0, 6), yt: a.yt || '',
         date: Date.now(), feat: false, rel: 0, dev: a.devEmail || ''
       };
