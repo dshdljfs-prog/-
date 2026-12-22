@@ -196,7 +196,7 @@
           if (!j || !j.verdict) return;
           SCAN[a.id] = j;
           var ref = db().collection('devApps').doc(a.id);
-          if (j.published && a.status === 'pending') {
+          if (j.published && a.status === 'pending' && a.kind !== 'update') {
             ref.update({ status: 'approved', appId: j.appId || '', decidedAt: Date.now(), note: '' })
               .then(load, function () { paint(); });
           } else if (j.verdict === 'dangerous' && a.status === 'pending') {
@@ -215,6 +215,9 @@
       a.apkSize ? fsize(a.apkSize) : (a.apkUrl ? 'رابط تحميل' : ''),
       a.ts ? when(a.ts) : ''
     ].filter(Boolean).map(function (c) { return '<span class="dv-chip">' + esc(c) + '</span>'; }).join('');
+    var isUpd = a.kind === 'update';
+    if (isUpd) chips += '<span class="dv-chip" style="border-color:rgba(245,179,1,.6)">تحديث ' +
+      (a.fromVer ? 'v' + esc(a.fromVer) + ' ← ' : '') + 'v' + esc(a.ver || '') + '</span>';
 
     var desc = String(a.desc || '');
     var longDesc = desc.length > 220;
@@ -226,7 +229,7 @@
           : '<span class="dv-ic">' + ico('apps') + '</span>') +
         '<div class="dv-tt"><span class="dv-nm">' + esc(a.name) + '</span>' +
           '<div class="dv-chips">' + chips + sc + '</div></div>' +
-        '<span class="dv-pill">مستني موافقتك</span>' +
+        '<span class="dv-pill">' + (isUpd ? 'تحديث مستني موافقتك' : 'مستني موافقتك') + '</span>' +
       '</div>' +
       '<div class="dv-dev"><span class="dv-av">' + esc(initial(a.devName || a.devEmail)) + '</span>' +
         '<span>المطور: <b>' + esc(a.devName || 'بدون اسم') + '</b> · <span dir="ltr">' + esc(a.devEmail || '—') + '</span></span></div>' +
@@ -234,7 +237,7 @@
       (desc ? '<div class="dv-desc" data-desc="' + esc(a.id) + '">' + esc(desc) + '</div>' +
         (longDesc ? '<button class="dv-more" data-dv-more="' + esc(a.id) + '">عرض الوصف كامل</button>' : '') : '') +
       '<div class="dv-acts">' +
-        '<button class="dv-ok" data-dv-ok="' + esc(a.id) + '">' + ico('check') + ' موافق وانشر في المتجر</button>' +
+        '<button class="dv-ok" data-dv-ok="' + esc(a.id) + '">' + ico('check') + (isUpd ? ' موافق وانشر التحديث' : ' موافق وانشر في المتجر') + '</button>' +
         '<button class="dv-no" data-dv-no="' + esc(a.id) + '">' + ico('x') + ' رفض</button>' +
       '</div></div>';
   }
@@ -244,7 +247,7 @@
     var meta = [a.cat || '', a.apkSize ? fsize(a.apkSize) : '', a.decidedAt ? when(a.decidedAt) : ''].filter(Boolean).join(' · ');
     return '<div class="dv-row"><span class="dv-dot" style="background:' + (ok ? '#16a34a' : '#dc2626') + '"></span>' +
       '<span style="flex:1;min-width:0"><b>' + esc(a.name) + '</b><br>' +
-      '<small style="color:var(--mut)">' + (ok ? 'اتنشر' : 'اترفض') + (meta ? ' · ' + esc(meta) : '') +
+      '<small style="color:var(--mut)">' + (ok ? (a.kind === 'update' ? 'اتنشر تحديث' : 'اتنشر') : 'اترفض') + (meta ? ' · ' + esc(meta) : '') +
       (a.note ? ' · ' + esc(a.note) : '') + '</small></span></div>';
   }
 
@@ -318,11 +321,54 @@
     [].forEach.call(document.querySelectorAll('#dv_list .dv-ok, #dv_list .dv-no'), function (b) { b.disabled = !!off; });
   }
 
+  /* ---------- نشر تحديث: بيعدّل نفس الإدخال في المتجر، مش بيضيف تطبيق جديد ---------- */
+  function applyUpdate(a, A) {
+    var ST = A.st();
+    var ap = (ST.apps || []).filter(function (x) { return x.id === a.targetAppId; })[0];
+    if (!ap) return Promise.reject(new Error('التطبيق الأصلي مش لاقيه في المتجر — ممكن اتمسح'));
+    if (!a.apkUrl) return Promise.reject(new Error('مفيش ملف في طلب التحديث'));
+    var oldVer = String(ap.ver || '');
+    msg('بننشر التحديث…', 1);
+    return A.commit(function () {
+      var S2 = A.st();
+      var x = (S2.apps || []).filter(function (y) { return y.id === a.targetAppId; })[0];
+      if (!x) throw new Error('التطبيق اختفى من المتجر أثناء النشر');
+      x.ver = String(a.ver || x.ver || '1.0').slice(0, 20);
+      if (a.apkSize) x.size = fsize(a.apkSize);
+      x.url = a.apkUrl;
+      x.src = a.apkUrl;
+      x.asset = '';
+      x.updAt = Date.now();
+      x.prevVer = oldVer;
+      if (a.whatsNew) x.whatsNew = String(a.whatsNew).slice(0, 600);
+    }).then(function (ok) {
+      if (!ok) throw new Error('النشر في المتجر فشل — اتأكد إنك داخل بحساب المدير');
+      return oldVer;
+    });
+  }
+
   function approve(id, skipConfirm) {
     if (BUSY) return;
     var A = api(); if (!A || !A.need('pub')) return;
     var a = PEND.filter(function (x) { return x.id === id; })[0];
     if (!a) return;
+    /* التحديث بيمشي في طريق تاني: بيحدّث التطبيق الموجود بدل ما ينشر تطبيق جديد */
+    if (a.kind === 'update') {
+      if (!skipConfirm && !confirm('هننشر تحديث «' + a.name + '» — ' + (a.fromVer ? 'v' + a.fromVer + ' ← ' : '') + 'v' + (a.ver || '') + '\nالملف القديم بيتشال والجديد بياخد مكانه. متأكد؟')) return;
+      BUSY = true; setBtns(true);
+      applyUpdate(a, A).then(function () {
+        return db().collection('devApps').doc(id).update({ status: 'approved', appId: a.targetAppId, decidedAt: Date.now(), note: '' });
+      }).then(function () {
+        BUSY = false; setBtns(false);
+        msg('اتنشر تحديث «' + a.name + '» v' + (a.ver || ''), 1);
+        load();
+      }, function (e) {
+        BUSY = false; setBtns(false);
+        msg('تعذّر نشر التحديث: ' + ((e && (e.message || e.code)) || 'خطأ غير معروف'));
+        load();
+      });
+      return;
+    }
     if (!skipConfirm && !confirm('هنشر «' + a.name + '» في المتجر ويظهر للناس. متأكد؟')) return;
     BUSY = true;
     setBtns(true);
