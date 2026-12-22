@@ -36,22 +36,6 @@
  },
  "apps": [
   {
-   "id": "mxyfyyohknk",
-   "name": "تطبيق تجربة لوحة المطورين",
-   "cat": "ألعاب",
-   "ver": "1.0",
-   "size": "59 كيلوبايت",
-   "desc": "تطبيق تجريبي بيتحذف بعد التجربة — للتأكد إن نشر المطورين بيمشي صح وإن التطبيق مايظهرش غير بعد موافقة الإدارة.",
-   "url": "uploads/dev-WDMGO1MrlYrmnldpzh3O-app.apk",
-   "icon": "",
-   "shots": [],
-   "yt": "",
-   "date": 1797928102673,
-   "feat": false,
-   "rel": 0,
-   "dev": "dshdljfs@gmail.com"
-  },
-  {
    "shots": [],
    "name": "Budah Chat",
    "cat": "تطبيقات",
@@ -242,7 +226,7 @@
    "color": "#ff0000"
   }
  ],
- "ver": 1797928102819,
+ "ver": 1797928146818,
  "sections": [],
  "bans": [],
  "admins": [
