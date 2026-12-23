@@ -155,7 +155,7 @@ section.block h2{font-size:1.15rem;margin:0 0 10px}
 .rel{display:flex;gap:10px;flex-wrap:wrap}
 .rel a{display:flex;align-items:center;gap:8px;border:1px solid var(--bd);border-radius:12px;padding:8px 12px;text-decoration:none;color:var(--tx);background:var(--soft);font-size:.95rem}
 .rel a img{width:32px;height:32px;border-radius:8px;object-fit:contain;background:#fff}
-.dlbox{position:relative;overflow:hidden;border:1px solid rgba(226,178,64,.4);border-radius:18px;padding:16px;margin:14px 0 8px;background:linear-gradient(180deg,#171512,#0c0b0a 70%);box-shadow:0 12px 30px rgba(0,0,0,.28)}.dlbox:before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(130% 90% at 50% -10%,rgba(245,196,81,.16),transparent 62%)}.dlbox .dlh{display:flex;align-items:center;gap:10px;margin-bottom:12px;position:relative}.dlbox .dli{width:42px;height:42px;flex:0 0 42px;border-radius:13px;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,rgba(245,196,81,.2),rgba(245,196,81,.06));border:1px solid rgba(245,196,81,.35);color:#f5c451;font-size:1.1rem}.dlbox .dlh b{display:block;color:#f8f4ea;font-size:1.05rem}.dlbox .dlh small{display:block;color:#b8ae9c;font-size:.8rem;margin-top:2px}a.dlbtn{position:relative;display:flex;align-items:center;justify-content:center;gap:8px;width:100%;text-decoration:none;border-radius:14px;padding:15px 18px;font-weight:800;font-size:1.04rem;color:#1b1407;background:linear-gradient(135deg,#ffe08a,#eab52f 52%,#c9961a);box-shadow:0 10px 26px rgba(224,172,46,.3),inset 0 1px 0 rgba(255,255,255,.5)}a.dlbtn:hover{filter:brightness(1.04)}.dlbox .dlmeta{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:11px;position:relative}.dlbox .dlmeta .tag{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09);color:#d6ccb8;font-size:.75rem}.dlbox .dlnote{margin-top:10px;text-align:center;font-size:.78rem;color:#9d9484;position:relative}.dlbox .dlnote a{color:#f5c451}
+.dlbox{position:relative;overflow:hidden;border:1px solid rgba(226,178,64,.4);border-radius:18px;padding:16px;margin:14px 0 8px;background:linear-gradient(180deg,#171512,#0c0b0a 70%);box-shadow:0 12px 30px rgba(0,0,0,.28)}.dlbox:before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(130% 90% at 50% -10%,rgba(245,196,81,.16),transparent 62%)}.dlbox .dlh{display:flex;align-items:center;gap:10px;margin-bottom:12px;position:relative}.dlbox .dli{width:42px;height:42px;flex:0 0 42px;border-radius:13px;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,rgba(245,196,81,.2),rgba(245,196,81,.06));border:1px solid rgba(245,196,81,.35);color:#f5c451;font-size:1.1rem}.dlbox .dlh b{display:block;color:#f8f4ea;font-size:1.05rem}.dlbox .dlh small{display:block;color:#b8ae9c;font-size:.8rem;margin-top:2px}a.dlbtn{position:relative;display:flex;align-items:center;justify-content:center;gap:8px;width:100%;text-decoration:none;border-radius:14px;padding:15px 18px;font-weight:800;font-size:1.04rem;color:#1b1407;background:linear-gradient(135deg,#ffe08a,#eab52f 52%,#c9961a);box-shadow:0 10px 26px rgba(224,172,46,.3),inset 0 1px 0 rgba(255,255,255,.5)}a.dlbtn:hover{filter:brightness(1.04)}.dlbox .dlmeta{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:11px;position:relative}.dlbox .dlmeta .tag{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09);color:#d6ccb8;font-size:.75rem}.dlbox .dlnote{margin-top:10px;text-align:center;font-size:.78rem;color:#9d9484;position:relative}.dlbox .dlnote a{color:#f5c451}.dlbox .pkgw{position:relative;margin-top:11px;border:1px solid rgba(246,196,83,.45);background:rgba(246,196,83,.10);border-radius:14px;padding:10px 12px;color:#f2e7cf;font-size:.83rem;line-height:1.75;text-align:start}.dlbox .pkgw b{color:#f6c453}
 .perms{display:flex;flex-wrap:wrap;gap:8px}
 .perms .tag{max-width:100%;white-space:normal;overflow-wrap:anywhere;word-break:break-word;line-height:1.5}
 footer{border-top:1px solid var(--bd);margin-top:26px;padding:16px 0 0;color:var(--mut);font-size:.9rem}
@@ -349,6 +349,14 @@ def page(app, related, noindex):
     meta_line = " · ".join(meta_bits)
     dl_attr = ' rel="nofollow noopener"' if is_http(app.get("url")) else ""
 
+    flip = PKG_FLIPS.get(aid)
+    pkg_note = ""
+    if flip:
+        was = (" (%s)" % esc(str(app.get("prevVer") or "").strip())) if str(app.get("prevVer") or "").strip() else ""
+        pkg_note = ('<div class="pkgw"><b>تنبيه قبل التحميل:</b> الإصدار %s بيتثبّت كتطبيق منفصل، '
+                    'مش تحديث للنسخة القديمة%s. بيانات النسخة القديمة مش بتتنقل، '
+                    'فسيبها متثبتة لحد ما تنقل اللي محتاجه.</div>' % (esc(ver or "الجديد"), was))
+
     return """<!doctype html>
 <html lang="ar" dir="rtl">
 <head>
@@ -399,6 +407,7 @@ def page(app, related, noindex):
   <div class="dlbox" id="download">
     <div class="dlh"><span class="dli">⬇</span><div><b>تحميل التطبيق</b><small>{name}{ver_txt_line}</small></div></div>
     <a class="dlbtn" href="{apk}"{dl_attr}>تحميل الآن{apk_ext}</a>
+    {pkg_note}
     <div class="dlmeta">{ver_tag}{size_tag}<span class="tag">فحص مبدئي</span><span class="tag">رابط مباشر</span></div>
     <div class="dlnote">لو التحميل ما بدأش، <a href="{apk}"{dl_attr}>اضغط هنا</a></div>
   </div>
@@ -430,8 +439,70 @@ def page(app, related, noindex):
         paras=paras(desc), shots_html=shots_html, rel_html=rel_html,
         perms_html=perms_html, whats_html=whats_html, stats_tags=stats_html(aid),
         ld=json.dumps(ld, ensure_ascii=False), crumb=json.dumps(crumb, ensure_ascii=False),
-        style=STYLE,
+        style=STYLE, pkg_note=pkg_note,
     )
+
+
+SCAN_RECS = None
+
+
+def load_scans():
+    """سجلات الفحص في scans/ — كل سجل فيه facts.package للإصدار اللي اتحمّل وقتها."""
+    out = []
+    if not os.path.isdir(SCANS):
+        return out
+    for fn in sorted(os.listdir(SCANS)):
+        if not fn.endswith(".json"):
+            continue
+        try:
+            with io_open(os.path.join(SCANS, fn)) as f:
+                r = json.load(f)
+        except Exception:
+            continue
+        pkg = str((r.get("facts") or {}).get("package") or "").strip()
+        if not pkg:
+            continue
+        out.append({"pkg": pkg, "at": int(r.get("at") or 0),
+                    "url": str(r.get("url") or "").strip(),
+                    "name": str(r.get("name") or "").strip()})
+    return out
+
+
+def pkg_flips(apps):
+    """{app_id: {"from": <اسم الحزمة القديم>, "to": <اسم الحزمة الحالي>}}.
+
+    التحديث اللي بيغيّر اسم الحزمة (package) مش تحديث: أندرويد بيعتبره تطبيق تاني،
+    فبيتثبّت جنب القديم وبيانات القديم مش بتتنقل. بنستنتجها من سجلات الفحص نفسها:
+    السجل اللي رابط ملفه هو ملف التطبيق الحالي = الحزمة الحالية، وأي سجل أقدم
+    لنفس التطبيق بحزمة مختلفة = الحزمة اللي قبلها.
+    """
+    global SCAN_RECS
+    if SCAN_RECS is None:
+        SCAN_RECS = load_scans()
+    flips = {}
+    for a in apps:
+        aid = a.get("id")
+        if not aid:
+            continue
+        name = str(a.get("name") or "").strip()
+        urls = {str(a.get("src") or "").strip(), str(a.get("url") or "").strip()}
+        urls.discard("")
+        mine, cur = [], None
+        for s in SCAN_RECS:
+            if s["url"] and s["url"] in urls and (not cur or s["at"] > cur["at"]):
+                cur = s
+            if name and s["name"] == name:
+                mine.append(s)
+        if not cur and mine:
+            cur = max(mine, key=lambda s: s["at"])
+        if not cur:
+            continue
+        older = [s for s in mine if s["at"] < cur["at"] and s["pkg"] != cur["pkg"]]
+        if not older:
+            continue
+        older = max(older, key=lambda s: s["at"])
+        flips[aid] = {"from": older["pkg"], "to": cur["pkg"]}
+    return flips
 
 
 def load_noindex():
@@ -488,7 +559,11 @@ def patch_index_html(apps):
     return "index.html اتحدّث (%d تطبيق)" % len(apps)
 
 
+PKG_FLIPS = {}
+
+
 def main():
+    global PKG_FLIPS
     data_path = os.path.join(ROOT, "data.json")
     D = json.load(open(data_path, encoding="utf-8"))
     apps = [a for a in D.get("apps", []) if a.get("id")]
@@ -503,6 +578,10 @@ def main():
     by_cat = {}
     for a in public:
         by_cat.setdefault(a.get("cat") or "", []).append(a)
+
+    PKG_FLIPS = pkg_flips(apps)
+    with open(os.path.join(ROOT, "pkg-flips.json"), "w", encoding="utf-8") as f:
+        json.dump(PKG_FLIPS, f, ensure_ascii=False, indent=1, sort_keys=True)
 
     app_dir = os.path.join(ROOT, "app")
     os.makedirs(app_dir, exist_ok=True)
