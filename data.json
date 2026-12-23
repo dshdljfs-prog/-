@@ -382,7 +382,7 @@
   }
  },
  "maint": {
-  "on": true,
+  "on": false,
   "msg": "الموقع تحت الصيانة حاليًا، نعود قريبًا ✨"
  },
  "ov": {
@@ -531,6 +531,14 @@
  },
  "cmHid": [],
  "videos": [
+  {
+   "id": "mx876000004",
+   "yid": "H7oePkdt6B0",
+   "url": "https://youtu.be/H7oePkdt6B0",
+   "thumb": "uploads/thumb_1223.jpg",
+   "title": "البلوتوث مش بيوصل بالسماعة؟ جرب ده قبل ما ترميها",
+   "date": 1798027200000
+  },
   {
    "id": "mx876000003",
    "yid": "C0SWgIYHTvo",
