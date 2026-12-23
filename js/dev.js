@@ -406,6 +406,8 @@
     $('u_cur').textContent = v ? 'الحالي: v' + v : '—';
     if ($('u_cnt')) $('u_cnt').textContent = (lv && lv.name) || (src && src.name) || '—';
   }
+  /* ملاحظة: التحديث ممكن يغيّر اسم حزمة التطبيق (المطور يبني بأداة تانية)، وساعتها
+     المستخدم لازم يمسح النسخة القديمة قبل ما ينزّل الجديدة. التفاصيل في js/dev-admin.js. */
   function sendUpdate() {
     if (busy || !U) return;
     var sel = $('u_app'), appId = sel ? sel.value : '';
