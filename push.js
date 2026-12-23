@@ -82,7 +82,14 @@
     return ready().then(function (reg) { return reg.pushManager.getSubscription(); });
   }
 
+  var INFLIGHT = null;
   function enable() {
+    if (INFLIGHT) return INFLIGHT;
+    INFLIGHT = enableOnce().then(function (r) { setTimeout(function () { INFLIGHT = null; }, 4000); return r; },
+      function (e) { INFLIGHT = null; throw e; });
+    return INFLIGHT;
+  }
+  function enableOnce() {
     if (!supported()) {
       box('<b>المتصفح ده مش بيدعم إشعارات الويب</b><br>جرّب كروم أو إيدج أو فايرفوكس على أندرويد، أو سفاري على الآيفون بعد إضافة المتجر للشاشة الرئيسية. الإشعارات جوه الموقع هتفضل شغالة عادي.');
       return Promise.resolve(false);
