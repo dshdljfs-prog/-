@@ -41,6 +41,28 @@ def io_open(path):
 SIZES = load_sizes()
 
 
+ABOUT_IMAGES = [
+    ("photos/boda-street.jpg", "بوده المكسيكي — الصورة الرسمية",
+     "بوده المكسيكي مطوّر تطبيقات أندرويد وصاحب متجر بوده المكسيكي"),
+    ("photos/boda-face.jpg", "بوده المكسيكي — صورة قريبة",
+     "بوده المكسيكي مطوّر تطبيقات أندرويد وصاحب متجر بوده المكسيكي"),
+    ("photos/boda-brand.jpg", "بوده المكسيكي — الشعار",
+     "بوده المكسيكي بشعار بوده المكسيكي وعلم المكسيك"),
+]
+
+
+def about_images_xml():
+    """صور صفحة about.html لخريطة الموقع (image sitemap)."""
+    out = []
+    for path, title, caption in ABOUT_IMAGES:
+        out.append(
+            "<image:image><image:loc>%s%s</image:loc><image:title>%s</image:title>"
+            "<image:caption>%s</image:caption></image:image>"
+            % (BASE, path, html.escape(title), html.escape(caption))
+        )
+    return "".join(out)
+
+
 def human_size(b):
     try:
         n = int(b)
@@ -605,13 +627,15 @@ def main():
             removed += 1
 
     today = datetime.date.today().strftime("%Y-%m-%d")
+    # صور صفحة «عن بوده المكسيكي» — بتتضاف كـ image:image عشان جوجل يفهرسها
+    about_url = "<loc>%sabout.html</loc><lastmod>%s</lastmod><priority>0.8</priority>" % (BASE, today) + about_images_xml()
     urls = [
         "<loc>%s</loc><lastmod>%s</lastmod><priority>1.0</priority>" % (BASE, today),
-        "<loc>%sabout.html</loc><lastmod>%s</lastmod><priority>0.8</priority>" % (BASE, today),
+        about_url,
     ]
     for a in public:
         urls.append("<loc>%sapp/%s/</loc><lastmod>%s</lastmod><priority>0.7</priority>" % (BASE, a["id"], iso_date(a.get("date"))))
-    sm = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+    sm = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n'
     sm += "\n".join("<url>%s</url>" % u for u in urls) + "\n</urlset>\n"
     with open(os.path.join(ROOT, "sitemap.xml"), "w", encoding="utf-8") as f:
         f.write(sm)
