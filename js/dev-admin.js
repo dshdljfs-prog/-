@@ -469,6 +469,7 @@
         x.updAt = Date.now();
         x.prevVer = oldVer;
         if (wn) x.whatsNew = wn;
+        logUpd(S2, x, oldVer, ver);
       }).then(function (ok) { if (!ok) throw new Error('النشر في المتجر فشل — اتأكد إنك داخل بحساب المدير'); });
     }).then(function () {
       updBusy = false; updApk = null;
@@ -480,6 +481,18 @@
       try { console.error('admin update', e); } catch (x) {}
       updMsg('تعذّر نشر التحديث: ' + ((e && (e.message || e.code)) || 'خطأ غير معروف'), 0);
     });
+  }
+
+  /* بنسجّل التحديث في قسم «التحديثات» بنفسنا — مش معتمدين على التقاط النشر */
+  function logUpd(S2, x, oldVer, newVer) {
+    try {
+      var list = Array.isArray(S2.upd) ? S2.upd.slice() : [];
+      list.push({ id: 'u' + x.id + '-' + Date.now(), t: Date.now(), kind: 'upd', appId: x.id,
+        name: x.name || '', ver: newVer || '', old: oldVer || '', icon: x.icon || '' });
+      S2.upd = list.slice(-200);
+      S2.upsnap = S2.upsnap || {};
+      S2.upsnap[x.id] = { ver: newVer || '', name: x.name || '' };
+    } catch (e) {}
   }
 
   /* ---------- نشر تحديث: بيعدّل نفس الإدخال في المتجر، مش بيضيف تطبيق جديد ---------- */
@@ -502,6 +515,7 @@
       x.updAt = Date.now();
       x.prevVer = oldVer;
       if (a.whatsNew) x.whatsNew = String(a.whatsNew).slice(0, 600);
+      logUpd(S2, x, oldVer, x.ver);
     }).then(function (ok) {
       if (!ok) throw new Error('النشر في المتجر فشل — اتأكد إنك داخل بحساب المدير');
       return oldVer;
