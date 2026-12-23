@@ -399,7 +399,7 @@ def page(app, related, noindex):
   <div class="dlbox" id="download">
     <div class="dlh"><span class="dli">⬇</span><div><b>تحميل التطبيق</b><small>{name}{ver_txt_line}</small></div></div>
     <a class="dlbtn" href="{apk}"{dl_attr}>تحميل الآن{apk_ext}</a>
-    <div class="dlmeta">{ver_tag}{size_tag}<span class="tag">ملف مفحوص</span><span class="tag">رابط مباشر</span></div>
+    <div class="dlmeta">{ver_tag}{size_tag}<span class="tag">فحص مبدئي</span><span class="tag">رابط مباشر</span></div>
     <div class="dlnote">لو التحميل ما بدأش، <a href="{apk}"{dl_attr}>اضغط هنا</a></div>
   </div>
   <p><a class="btn alt" href="{base}#app={aid}">افتح التطبيق في المتجر</a></p>
