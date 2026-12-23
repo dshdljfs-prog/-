@@ -447,6 +447,10 @@
     if (!ver) { updMsg('اكتب رقم الإصدار الجديد', 0); return; }
     if (String(app.ver || '') === ver) { updMsg('الإصدار الجديد لازم يبقى مختلف عن الحالي (v' + ver + ')', 0); return; }
     if (!updApk) { updMsg('اختار ملف APK جديد', 0); return; }
+    /* تأكيد بالاسم: الاستبدال مش بيحصل بالغلط */
+    var typed = prompt('هتستبدل ملف «' + app.name + '» (v' + (app.ver || '—') + ') بنسخة v' + ver + '.\nاكتب اسم التطبيق بالظبط للتأكيد:');
+    if (typed === null) return;
+    if (typed.trim() !== String(app.name || '').trim()) { updMsg('الاسم مش مطابق — مفيش حاجة اتنشرت', 0); return; }
     var u = window.firebase && firebase.auth && firebase.auth().currentUser;
     if (!u) { updMsg('سجّل دخول المدير الأول', 0); return; }
     updBusy = true;
@@ -501,6 +505,12 @@
     var ap = (ST.apps || []).filter(function (x) { return x.id === a.targetAppId; })[0];
     if (!ap) return Promise.reject(new Error('التطبيق الأصلي مش لاقيه في المتجر — ممكن اتمسح'));
     if (!a.apkUrl) return Promise.reject(new Error('مفيش ملف في طلب التحديث'));
+    /* التحديث لازم ييجي من صاحب التطبيق نفسه — طلب من حساب تاني مايستبدلش تطبيق حد */
+    var ownerMail = String(ap.dev || '').trim().toLowerCase();
+    var reqMail = String(a.devEmail || '').trim().toLowerCase();
+    if (ownerMail && reqMail && ownerMail !== reqMail) {
+      return Promise.reject(new Error('الطلب ده مش من صاحب التطبيق الأصلي، فمش هينفع يحدّثه. لو انت عايز تحدّثه بنفسك استخدم «تحديث تطبيق في المتجر».'));
+    }
     var oldVer = String(ap.ver || '');
     msg('بننشر التحديث…', 1);
     return A.commit(function () {
