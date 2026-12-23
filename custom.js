@@ -209,8 +209,9 @@
    - القسم بيقرأ من data.json مفتاح upd: [{id,t,kind,appId,name,ver,old,icon}]
    - التسجيل تلقائي: أول ما المدير يحفظ من اللوحة، الكود بيقارن التطبيقات بالنسخة
      اللي في upsnap ويضيف سطر «تطبيق جديد» أو «تحديث إصدار» قبل النشر.
-   - الإشعارات بتوصل والتطبيق مفتوح (تاب في الخلفية أو متثبت). لو الموقع مقفول
-     خالص مفيش إشعار — ده محتاج Web Push بسيرفر (VAPID) مش موجود على GitHub Pages.
+   - الإشعارات بقت Web Push حقيقي: بتوصل حتى لو الموقع مقفول، عن طريق
+     service worker (sw.js) + سيرفر Cloudflare Worker (worker/push-worker.js).
+     الكود اللي بيسجّل الزائر ويطلب الإشعارات في push.js.
    ========================================================================== */
 (function(){
  if(window.__msUpd)return;window.__msUpd=1;
@@ -290,6 +291,7 @@
   }catch(e){}
  }
  function ask(){
+  if(window.__msPush&&__msPush.supported&&__msPush.supported()){__msPush.enable().then(function(ok){if(ok)mount()});return}
   if(typeof Notification==='undefined'){toast('المتصفح ده مش بيدعم الإشعارات');return}
   if(Notification.permission==='granted'){toast('الإشعارات مفعّلة أصلًا ✓',1);return}
   if(Notification.permission==='denied'){toast('الإشعارات مقفولة من إعدادات المتصفح — افتح إعدادات الموقع وفعّلها');return}
@@ -333,7 +335,7 @@
    '<button class="btn ol msu-bell" data-msu-bell'+(on?' disabled':'')+'>'+ic(on?'check':'bell',16)+' '+(on?'الإشعارات مفعّلة':'فعّل الإشعارات')+'</button></div>'+
    (n?'<div class="msu-note">عندك '+n+' تحديث جديد من آخر زيارة</div>':'')+
    '<div class="msu-list">'+(l.length?l.map(row).join(''):'<div class="empty">مفيش تحديثات لسه</div>')+'</div>'+
-   '<div class="msu-hint">'+ic('warn',15)+'<span>الإشعارات بتوصل والتطبيق مفتوح (تاب في الخلفية أو متثبت على الشاشة). لو قفلت الموقع خالص مش هيوصلك إشعار — المتجر ثابت على GitHub Pages ومفيش سيرفر يبعت إشعار وهو مقفول.</span></div>';
+   '<div class="msu-hint">'+ic('bell',15)+'<span>الإشعارات بتوصل على التليفون والكمبيوتر حتى لو الموقع مقفول، بعد ما تدوس «فعّل الإشعارات» وتوافق على إذن المتصفح. على الآيفون والآيباد لازم تضيف المتجر للشاشة الرئيسية الأول (زر المشاركة ← «إضافة إلى الشاشة الرئيسية») وتفتحه من الأيقونة. في المتصفحات اللي مش بتدعم إشعارات الويب، أو لو الإشعارات مقفولة من إعدادات المتصفح، هتلاقي التحديثات جوه الموقع بس.</span></div>';
  }
  function markSeen(){
   var nt=newest();
@@ -407,8 +409,27 @@
      var b=JSON.parse(o.body);
      if(b&&b.path==='data.json'&&typeof b.content==='string'){
       var d=JSON.parse(b.content);
+      var _snap=Object.assign({},d.upsnap||{});
       try{if(window.__msUpdDiff)d=window.__msUpdDiff(d)}catch(e){}
       if((!Array.isArray(d.videos)||!d.videos.length)&&VIDS.length){d.videos=VIDS;o=Object.assign({},o,{body:JSON.stringify(Object.assign({},b,{content:JSON.stringify(d,null,1)}))})}
+      var _res=of(u,o);
+      try{
+       var _hadSnap=Object.keys(_snap).length>0;
+       if(_hadSnap&&_res&&_res.then)_res.then(function(r){
+        try{
+         if(!r||!r.ok||!window.__msPush||!_hadSnap)return;
+         var ch=[];
+         (d.apps||[]).forEach(function(a){
+          if(!a||!a.id)return;
+          var pv=_snap[a.id];
+          if(!pv)ch.push({kind:'new',appId:a.id,name:a.name||'',ver:a.ver||''});
+          else if(String(pv.ver||'')!==String(a.ver||''))ch.push({kind:'upd',appId:a.id,name:a.name||'',ver:a.ver||''});
+         });
+         if(ch.length)__msPush.publish(ch);
+        }catch(e){}
+       });
+      }catch(e){}
+      return _res;
      }else if(b&&b.path==='custom.js'&&typeof b.content==='string'&&b.content.indexOf('__msVid')<0){
       return of('custom.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(txt){
        if(txt&&txt.indexOf('__msVid')>-1)o=Object.assign({},o,{body:JSON.stringify(Object.assign({},b,{content:txt}))});
