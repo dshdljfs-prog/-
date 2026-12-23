@@ -266,7 +266,7 @@
    "color": "#ff0000"
   }
  ],
- "ver": 1797978875866,
+ "ver": 1797985629344,
  "sections": [],
  "bans": [],
  "admins": [
@@ -771,6 +771,10 @@
   "mv8s9eeas6v": {
    "ver": "1.0",
    "name": "تطبيق تشفير وفك تشفير"
+  },
+  "mxz7v5gdkn5": {
+   "ver": "1.1",
+   "name": "Almushaf_المصحف"
   }
  },
  "upd": [
@@ -809,6 +813,16 @@
    "name": "تطبيق تشفير وفك تشفير",
    "ver": "1.0",
    "icon": "14-icon-crypt.webp"
+  },
+  {
+   "id": "umxz7v5gdkn5-1797978852221",
+   "t": 1797978852221,
+   "kind": "upd",
+   "appId": "mxz7v5gdkn5",
+   "name": "Almushaf_المصحف",
+   "ver": "1.1",
+   "old": "1.0",
+   "icon": "uploads/dev-q76YKRHKkQzMu7lNzZGQ-icon.jpg"
   }
  ],
  "rm": [
