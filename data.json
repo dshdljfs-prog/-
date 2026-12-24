@@ -382,7 +382,7 @@
   }
  },
  "maint": {
-  "on": true,
+  "on": false,
   "msg": "الموقع تحت الصيانة حاليًا، نعود قريبًا ✨"
  },
  "ov": {
@@ -531,6 +531,14 @@
  },
  "cmHid": [],
  "videos": [
+  {
+   "id": "mx876000006",
+   "yid": "P-j7FzeNORQ",
+   "url": "https://youtu.be/P-j7FzeNORQ",
+   "thumb": "uploads/thumb_1224.jpg",
+   "title": "الشاشة بتقفل لوحدها؟ جرب ده قبل ما تروح للصيانة",
+   "date": 1798113600000
+  },
   {
    "id": "mx876000005",
    "yid": "mxzyeS8sSWU",
