@@ -382,7 +382,7 @@
   }
  },
  "maint": {
-  "on": true,
+  "on": false,
   "msg": "الموقع تحت الصيانة حاليًا، نعود قريبًا ✨"
  },
  "ov": {
@@ -531,6 +531,14 @@
  },
  "cmHid": [],
  "videos": [
+  {
+   "id": "mx876000007",
+   "yid": "AIYlGs4aYUQ",
+   "url": "https://youtu.be/AIYlGs4aYUQ",
+   "thumb": "uploads/thumb_1224_long.jpg",
+   "title": "البطارية بتخلص بسرعة؟ الحاجات اللي بتاكل الشحن وانت مش واخد بالك",
+   "date": 1798135200000
+  },
   {
    "id": "mx876000006",
    "yid": "P-j7FzeNORQ",
