@@ -382,7 +382,7 @@
   }
  },
  "maint": {
-  "on": true,
+  "on": false,
   "msg": "الموقع تحت الصيانة حاليًا، نعود قريبًا ✨"
  },
  "ov": {
@@ -531,6 +531,14 @@
  },
  "cmHid": [],
  "videos": [
+  {
+   "id": "mx876000009",
+   "yid": "Dv6-LdC2_i4",
+   "url": "https://youtu.be/Dv6-LdC2_i4",
+   "thumb": "uploads/thumb_1225_long.jpg",
+   "title": "الواي فاي بيقطع في البيت؟ الحاجات اللي بتقطع الشبكة والحل",
+   "date": 1798221600000
+  },
   {
    "id": "mx876000008",
    "yid": "3MWxjsgbEWc",
