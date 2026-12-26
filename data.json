@@ -382,7 +382,7 @@
   }
  },
  "maint": {
-  "on": true,
+  "on": false,
   "msg": "الموقع تحت الصيانة حاليًا، نعود قريبًا ✨"
  },
  "ov": {
@@ -531,6 +531,14 @@
  },
  "cmHid": [],
  "videos": [
+  {
+   "id": "mx876000010",
+   "yid": "axfdfvpf2eY",
+   "url": "https://youtu.be/axfdfvpf2eY",
+   "thumb": "uploads/thumb_1226.jpg",
+   "title": "الإشعارات مش بتوصل؟ جرب ده قبل ما تروح للصيانة",
+   "date": 1798286400000
+  },
   {
    "id": "mx876000009",
    "yid": "Dv6-LdC2_i4",
