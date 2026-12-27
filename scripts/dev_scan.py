@@ -648,17 +648,11 @@ def main():
                        "(التحديثات مابتنشرش تلقائي)")
 
     if v == "clean" and not upd_of:
-        try:
-            app = {"name": name, "apkName": os.path.basename(url.split("?")[0]), "cat": "تطبيقات", "src": url}
-            appid = "m" + base64.b32encode(hashlib.sha256(did.encode()).digest()).decode().lower()[:10].replace("=", "")
-            pub_url, ok = publish(app, local, appid)
-            rec["published"] = bool(ok)
-            rec["appId"] = appid
-            rec["download"] = pub_url
-        except Exception as e:
-            rec["verdict"] = "uncertain"
-            rec["reasons"] = ["الفحص نضيف بس النشر التلقائي فشل: %s" % e]
-            print("فشل النشر: %s" % e, file=sys.stderr)
+        # سياسة 27/12: مفيش نشر أوتوماتيك. الفحص النضيف بيسيب الطلب «مستني موافقة»
+        # وبيظهر في تبويب «طلبات المطورين» في لوحة التحكم بزرار «موافق وانشر في المتجر».
+        rec["published"] = False
+        rec["awaitingApproval"] = True
+        rec["note"] = "الفحص نضيف — الطلب مستني موافقة الإدارة قبل النشر (مفيش نشر تلقائي)"
 
     put_file("scans/%s.json" % safe(did, 40), json.dumps(rec, ensure_ascii=False, indent=1),
              "Dev scan: %s — %s" % (did, rec["verdict"]))
