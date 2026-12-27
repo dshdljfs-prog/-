@@ -18,6 +18,7 @@
     }catch(e){}
   }
   window.addEventListener('message',function(e){
+    if(e.origin!==location.origin)return;
     var d=e.data;
     if(!d||d.bodaAd!==1||typeof d.html!=='string')return;
     var root=document.getElementById('root');
