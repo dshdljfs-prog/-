@@ -382,7 +382,7 @@
   }
  },
  "maint": {
-  "on": true,
+  "on": false,
   "msg": "الموقع تحت الصيانة حاليًا، نعود قريبًا ✨"
  },
  "ov": {
@@ -531,6 +531,14 @@
  },
  "cmHid": [],
  "videos": [
+  {
+   "id": "mx876000016",
+   "yid": "WZUoyST6udA",
+   "url": "https://youtu.be/WZUoyST6udA",
+   "thumb": "uploads/thumb_1228_long.jpg",
+   "title": "الموبايل بيفصل لوحده؟ عشرة أسباب وإزاي تعرف السبب قبل الصيانة",
+   "date": 1798480800000
+  },
   {
    "id": "mx876000015",
    "yid": "ip5N0M_exGY",
