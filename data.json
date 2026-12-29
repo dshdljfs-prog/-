@@ -382,7 +382,7 @@
   }
  },
  "maint": {
-  "on": true,
+  "on": false,
   "msg": "الموقع تحت الصيانة حاليًا، نعود قريبًا ✨"
  },
  "ov": {
@@ -531,6 +531,14 @@
  },
  "cmHid": [],
  "videos": [
+  {
+   "id": "mx876000018",
+   "yid": "EM7RDdmJjWI",
+   "url": "https://youtu.be/EM7RDdmJjWI",
+   "thumb": "uploads/thumb_1229_short.jpg",
+   "title": "الصور مشوشة؟ ابدأ من العدسة قبل أي صيانة",
+   "date": 1798545600000
+  },
   {
    "id": "mx876000017",
    "yid": "N6K9OULmLPE",
