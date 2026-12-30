@@ -381,7 +381,7 @@
   }
  },
  "maint": {
-  "on": true,
+  "on": false,
   "msg": "الموقع تحت الصيانة حاليًا، نعود قريبًا ✨"
  },
  "ov": {
@@ -530,6 +530,14 @@
  },
  "cmHid": [],
  "videos": [
+  {
+   "id": "mx876000021",
+   "yid": "0IpiP0SxH4c",
+   "url": "https://youtu.be/0IpiP0SxH4c",
+   "thumb": "uploads/thumb_1230_long.jpg",
+   "title": "الشبكة بتقطع والمكالمات بتقع؟ جرب الحاجات دي قبل ما تغير الشركة",
+   "date": 1798653600000
+  },
   {
    "id": "mx876000020",
    "yid": "SQMxoaYqdGs",
