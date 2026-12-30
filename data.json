@@ -249,21 +249,20 @@
    "icon": "uploads/mvbibdw548e-1000246135.webp"
   },
   {
-   "id": "c4",
-   "name": "فيسبوك",
-   "desc": "تابع صفحتنا على فيسبوك",
-   "url": "https://www.facebook.com/share/1GogYKyH26/",
-   "kind": "fb",
-   "color": "#9b3fc4",
-   "icon": "uploads/mvbicpaqisr-1000246136.webp"
-  },
-  {
    "id": "mxdq1ty6q3s",
    "name": "يوتيوب",
    "desc": "تابع القناة على يوتيوب",
    "url": "https://www.youtube.com/@Boda_Mexican521",
    "kind": "link",
    "color": "#ff0000"
+  },
+  {
+   "id": "mxtt30dec26",
+   "name": "تيك توك",
+   "desc": "تابعنا على تيك توك",
+   "url": "https://www.tiktok.com/@mexicanstore.eg",
+   "kind": "tt",
+   "color": "#111111"
   }
  ],
  "ver": 1798359648597,
