@@ -168,27 +168,35 @@ async function openSeal(txt){var pr=PRIVK;if(!pr)return null;var o=JSON.parse(tx
 /* ---- Turnstile: حماية نماذج الرسائل والبلاغات (توكن بيتولد لكل إرسال) ---- */
 var TS_KEY='0x4AAAAAAG8ULPQLu2Xd3W29';
 function tsToken(){
- return new Promise(function(res){
-  var done=false,t0=Date.now();
-  function fin(t){if(done)return;done=true;res(t||'')}
-  (function wait(){
-   if(done)return;
-   try{
-    if(!window.turnstile){
-     if(Date.now()-t0>4000)return fin('');
-     return setTimeout(wait,200);
+  return new Promise(function(res){
+    var done=false,t0=Date.now(),d=null,id=null,waitTimer=null,limitTimer=null;
+    function cleanup(){
+      if(waitTimer){clearTimeout(waitTimer);waitTimer=null}
+      if(limitTimer){clearTimeout(limitTimer);limitTimer=null}
+      if(id&&window.turnstile){try{turnstile.remove(id)}catch(e){}id=null}
+      if(d){try{d.remove()}catch(e){}d=null}
     }
-    var d=document.createElement('div');
-    d.style.cssText='position:fixed;right:10px;bottom:10px;z-index:99999';
-    document.body.appendChild(d);
-    var id=turnstile.render(d,{sitekey:TS_KEY,appearance:'interaction-only',
-     callback:function(t){fin(t);setTimeout(function(){try{turnstile.remove(id)}catch(e){}try{d.remove()}catch(e){}},2000)},
-     'error-callback':function(){fin('')},
-     'timeout-callback':function(){fin('')}});
-    setTimeout(function(){fin('')},15000);
-   }catch(e){fin('')}
-  })();
- });
+    function fin(t){if(done)return;done=true;cleanup();res(t||'')}
+    function wait(){
+      if(done)return;
+      try{
+        if(!window.turnstile){
+          if(Date.now()-t0>4000)return fin('');
+          waitTimer=setTimeout(wait,200);return;
+        }
+        d=document.createElement('div');
+        d.style.cssText='position:fixed;right:10px;bottom:calc(var(--nav,64px) + env(safe-area-inset-bottom,0px) + 16px);z-index:99999;max-width:calc(100vw - 20px)';
+        document.body.appendChild(d);
+        limitTimer=setTimeout(function(){fin('')},15000);
+        id=turnstile.render(d,{sitekey:TS_KEY,appearance:'interaction-only',
+          callback:function(t){fin(t)},
+          'error-callback':function(){fin('')},
+          'timeout-callback':function(){fin('')}});
+        if(done)cleanup();
+      }catch(e){fin('')}
+    }
+    wait();
+  });
 }
 var ADM_TOK=null;
 window.__setAdmTok=function(t,p,u){ADM_TOK=t||null;if(t){setTimeout(function(){try{keyReady()}catch(e){}},0)}};
